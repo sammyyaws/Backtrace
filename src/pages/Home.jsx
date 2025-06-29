@@ -1,8 +1,11 @@
 import React from 'react'
-
+import Chartframe from '../components/Chartframe'
 function Home() {
   return (
-    <div className='text-3xl'>Hello welcome to the home page</div>
+    <>
+    <div>Backtesting</div>
+    <Chartframe/>
+    </>
   )
 }
 
