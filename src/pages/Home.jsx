@@ -1,10 +1,15 @@
 import React from 'react'
 import Chartframe from '../components/Chartframe'
+import Navbar from '../components/Navbar'
 function Home() {
   return (
     <>
-    <div>Backtesting</div>
-    <Chartframe/>
+    <Navbar/>
+
+    {/**frame container */}
+  <Chartframe/>
+    
+   
     </>
   )
 }

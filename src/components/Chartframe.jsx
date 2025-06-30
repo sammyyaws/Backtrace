@@ -17,12 +17,17 @@ useEffect(()=>{
 
     //using the createChart function which takes some parameters, first is the dom location to display the chart and the second is an object which is use to specify the dimension of the chart panel 
    const  chart=createChart(ChartContainerId.current,{
-    width:900,
-    height:500,
-   },bgStyles
-   
-
-)
+    width:ChartContainerId.current.clientWidth,
+    height:ChartContainerId.current.clientHeight,
+    bgStyles
+   }
+   )
+   //handling the chart resize
+   const handleResize=()=>{
+    chart.resize(ChartContainerId.current.clientWidth,ChartContainerId.current.clientHeight)
+   };
+   //adding eventlistener
+   window.addEventListener("resize",handleResize);
 
 const candles=chart.addSeries(CandlestickSeries,{
     upColor:"#4284f5",downColor:"#f54242", wickDownColor:'#08080d',wickUpColor:"#08080d",borderVisible:"false"
@@ -44,9 +49,18 @@ candles.setData([
 )
 chart.timeScale().fitContent()
 
-   //cleanup function
+   //cleanup functions
+//clean chart
+   const cleanChart=()=>{
+   chart.remove();
+   }
+//clean resizeEvent
+ const CleanChartResize=()=>{
+  window.removeEventListener("resize",handleResize)
+ }
   return ()=>{
-  chart.remove();
+  cleanChart();
+  CleanChartResize();
   };
 
 
