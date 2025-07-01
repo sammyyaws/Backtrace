@@ -11,5 +11,6 @@ export const NavBarClass=clsx(
     "p-3",
     "rounded-sm",
    "shadow-md",
+
   
 )
