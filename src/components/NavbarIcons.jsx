@@ -2,7 +2,7 @@ import React from 'react'
 import { MdCandlestickChart } from "react-icons/md";
 import { AiOutlineLineChart } from "react-icons/ai";
 import { MdOutlineAreaChart } from "react-icons/md";
-function ChartTypeIcon({iconType}) {
+function NavbarIcon({iconType}) {
 switch(iconType){
     case 'linechart':
         return (<div className='mx-1 p-1 border-1 border-slate-600 rounded-md shadow-md'><AiOutlineLineChart/></div>);
@@ -15,7 +15,9 @@ switch(iconType){
         return(<></>);
     case "heikinashichart":
         return(<></>);
+    case "min1":
+        return(<></>);
 }
 }
 
-export default ChartTypeIcon
+export default NavbarIcon

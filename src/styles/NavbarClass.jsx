@@ -8,7 +8,7 @@ export const NavBarClass=clsx(
     "bg-white",
     "flex",
     "flex-row",
-    "p-3",
+    "p-1",
     "rounded-sm",
    "shadow-md",
 

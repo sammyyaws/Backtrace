@@ -1,7 +1,7 @@
 import React from 'react'
 import { NavBarClass } from '../styles/NavbarClass'
 import { Navbarsessions } from '../styles/NavbarSessions'
-import ChartTypeIcon from './ChartypeIcon'
+import NavbarIcon from './NavbarIcons'
 import { ChartTypeIconsClass } from '../styles/ChartTypeIconsClass'
 import clsx from 'clsx'
 function Navbar() {
@@ -10,9 +10,9 @@ function Navbar() {
     <nav className={NavBarClass} dir="ltr"> 
        {/**chart type picker*/}
      <div className={clsx(Navbarsessions,ChartTypeIconsClass)}>
- <ChartTypeIcon iconType='candlestickchart'/>
-<ChartTypeIcon iconType='linechart'/>
-<ChartTypeIcon iconType='areachart'/>
+ <NavbarIcon iconType='candlestickchart'/>
+<NavbarIcon iconType='linechart'/>
+<NavbarIcon iconType='areachart'/>
      </div>
     {/**timeframe picker */}
      <div className={Navbarsessions}>Timeframes</div>
