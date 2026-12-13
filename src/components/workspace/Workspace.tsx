@@ -7,6 +7,7 @@ import DrawingDialog from "@/components/drawing/DrawingDialog";
 import IndicatorLibrary from "@/components/indicators/IndicatorLibrary";
 import IndicatorSettingsDialog from "@/components/indicators/IndicatorSettingsDialog";
 import DrawingHint from "@/components/drawing/DrawingHint";
+import FavoritesBar from "@/components/drawing/FavoritesBar";
 import ToolFlyout from "@/components/drawing/ToolFlyout";
 import { useAppSelector } from "@/store/hooks";
 import { useWorkspaceService } from "@/store/persistence/usePersistence";
@@ -42,6 +43,7 @@ export default function Workspace() {
             <ChartCanvas />
             <DrawingBar />
             <DrawingHint />
+            <FavoritesBar />
             <ToolFlyout />
             <MobileDock />
           </div>

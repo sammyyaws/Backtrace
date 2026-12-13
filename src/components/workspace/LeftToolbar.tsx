@@ -1,11 +1,11 @@
 "use client";
 
 import clsx from "clsx";
-import { PiArrowUUpLeft, PiArrowUUpRight, PiEye, PiEyeSlash, PiMagnet, PiStack, PiTrash } from "react-icons/pi";
+import { PiArrowUUpLeft, PiArrowUUpRight, PiEye, PiEyeSlash, PiMagnet, PiStack, PiStar, PiStarFill, PiTrash } from "react-icons/pi";
 import { CATEGORY_ICONS, POINTER_MODES } from "@/config/drawingTools";
 import { CATEGORIES } from "@/lib/drawing/registry";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { setKeepDrawing, setMagnet } from "@/store/slices/drawingPrefsSlice";
+import { setFavoritesBar, setKeepDrawing, setMagnet } from "@/store/slices/drawingPrefsSlice";
 import { clearInstrument, redo, setHideAll, undo } from "@/store/slices/drawingsSlice";
 import { setPointerMode } from "@/store/slices/toolsSlice";
 import { setToolMenu } from "@/store/slices/uiSlice";
@@ -22,7 +22,7 @@ export default function LeftToolbar({ className }: { className?: string }) {
   const pointerMode = useAppSelector((s) => s.tools.pointerMode);
   const activeToolId = useAppSelector((s) => s.tools.activeToolId);
   const toolMenu = useAppSelector((s) => s.ui.toolMenu);
-  const { magnet, keepDrawing } = useAppSelector((s) => s.drawingPrefs);
+  const { magnet, keepDrawing, favoritesBar, favorites } = useAppSelector((s) => s.drawingPrefs);
   const hideAll = useAppSelector((s) => s.drawings.hideAll);
   const canUndo = useAppSelector((s) => s.drawings.past.length > 0);
   const canRedo = useAppSelector((s) => s.drawings.future.length > 0);
@@ -46,6 +46,14 @@ export default function LeftToolbar({ className }: { className?: string }) {
         );
       })}
       <Divider vertical={false} />
+      <ToolButton
+        label={favorites.length === 0 ? "Favourites bar (star tools in the picker first)" : favoritesBar.visible ? "Hide favourites bar" : "Show favourites bar"}
+        active={favoritesBar.visible && favorites.length > 0}
+        // With no favourites yet, open the picker's Favourites tab so the user sees how to add some.
+        onClick={() => (favorites.length === 0 ? dispatch(setToolMenu("favorites")) : dispatch(setFavoritesBar({ visible: !favoritesBar.visible })))}
+      >
+        {favoritesBar.visible && favorites.length > 0 ? <PiStarFill size={17} /> : <PiStar size={17} />}
+      </ToolButton>
       <ToolButton label={`Magnet: snap to candle prices (${magnet ? "on" : "off"})`} active={magnet} onClick={() => dispatch(setMagnet(!magnet))}>
         <PiMagnet size={17} />
       </ToolButton>

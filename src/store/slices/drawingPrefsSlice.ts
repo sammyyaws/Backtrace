@@ -32,8 +32,24 @@ export interface DrawingPrefsState {
   magnet: boolean;
   /** Stay in the drawing tool after finishing a drawing. */
   keepDrawing: boolean;
+  /** Floating favourites bar on the chart (Drawing Tools Spec §8 "favourite tools"). */
+  favoritesBar: FavoritesBarPrefs;
   loaded: boolean;
 }
+
+/**
+ * Where the favourites bar sits, as fractions (0..1) of the chart area, so it stays in place when the
+ * window or phone rotates. `x`/`y` are the bar's top-left corner.
+ */
+export interface FavoritesBarPrefs {
+  visible: boolean;
+  x: number;
+  y: number;
+}
+
+export const DEFAULT_FAVORITES_BAR: FavoritesBarPrefs = { visible: true, x: 0.3, y: 0.1 };
+
+const unitOr = (v: unknown, d: number) => (typeof v === "number" && v >= 0 && v <= 1 ? v : d);
 
 export const initialDrawingPrefs: DrawingPrefsState = {
   recentColors: [],
@@ -45,6 +61,7 @@ export const initialDrawingPrefs: DrawingPrefsState = {
   templates: [],
   magnet: false,
   keepDrawing: false,
+  favoritesBar: DEFAULT_FAVORITES_BAR,
   loaded: false,
 };
 
@@ -80,6 +97,10 @@ export function sanitizePrefs(raw: unknown): DrawingPrefsState {
     templates,
     magnet: typeof r.magnet === "boolean" ? r.magnet : d.magnet,
     keepDrawing: typeof r.keepDrawing === "boolean" ? r.keepDrawing : d.keepDrawing,
+    favoritesBar: (() => {
+      const b = (r.favoritesBar && typeof r.favoritesBar === "object" ? r.favoritesBar : {}) as Record<string, unknown>;
+      return { visible: typeof b.visible === "boolean" ? b.visible : DEFAULT_FAVORITES_BAR.visible, x: unitOr(b.x, DEFAULT_FAVORITES_BAR.x), y: unitOr(b.y, DEFAULT_FAVORITES_BAR.y) };
+    })(),
     loaded: true,
   };
 }
@@ -112,6 +133,18 @@ const slice = createSlice({
     rememberToolStyle(state, action: PayloadAction<{ toolId: string; style: DrawingStyle }>) {
       state.toolStyles[action.payload.toolId] = action.payload.style;
     },
+    /** Move a favourite one place left/up (-1) or right/down (+1); the bar shows them in this order. */
+    moveFavorite(state, action: PayloadAction<{ id: string; dir: -1 | 1 }>) {
+      const i = state.favorites.indexOf(action.payload.id);
+      const j = i + action.payload.dir;
+      if (i < 0 || j < 0 || j >= state.favorites.length) return;
+      [state.favorites[i], state.favorites[j]] = [state.favorites[j], state.favorites[i]];
+    },
+    /** Show/hide or move the favourites bar. */
+    setFavoritesBar(state, action: PayloadAction<Partial<FavoritesBarPrefs>>) {
+      const next = { ...state.favoritesBar, ...action.payload };
+      state.favoritesBar = { visible: !!next.visible, x: unitOr(next.x, state.favoritesBar.x), y: unitOr(next.y, state.favoritesBar.y) };
+    },
     toggleFavorite(state, action: PayloadAction<string>) {
       state.favorites = state.favorites.includes(action.payload)
         ? state.favorites.filter((t) => t !== action.payload)
@@ -140,6 +173,6 @@ const slice = createSlice({
 
 export const {
   prefsLoaded, colorUsed, addCustomColor, removeCustomColor, moveCustomColor, setDefaultColor, rememberToolStyle,
-  toggleFavorite, toolUsed, saveTemplate, deleteTemplate, setMagnet, setKeepDrawing,
+  toggleFavorite, moveFavorite, setFavoritesBar, toolUsed, saveTemplate, deleteTemplate, setMagnet, setKeepDrawing,
 } = slice.actions;
 export default slice.reducer;

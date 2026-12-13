@@ -2,13 +2,13 @@
 
 import clsx from "clsx";
 import { useMemo, useState } from "react";
-import { MdClose, MdSearch } from "react-icons/md";
+import { MdArrowDownward, MdArrowUpward, MdClose, MdSearch } from "react-icons/md";
 import { PiStar, PiStarFill } from "react-icons/pi";
 import { CATEGORY_ICONS } from "@/config/drawingTools";
 import { CATEGORIES, getTool, TOOLS } from "@/lib/drawing/registry";
 import type { AnyTool } from "@/lib/drawing/types";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { toggleFavorite } from "@/store/slices/drawingPrefsSlice";
+import { moveFavorite, setFavoritesBar, toggleFavorite } from "@/store/slices/drawingPrefsSlice";
 import { setActiveTool } from "@/store/slices/toolsSlice";
 import { setToolMenu } from "@/store/slices/uiSlice";
 
@@ -27,7 +27,7 @@ export default function ToolFlyout() {
 
 function Panel({ initial, onClose }: { initial: string; onClose: () => void }) {
   const dispatch = useAppDispatch();
-  const { favorites, recentTools } = useAppSelector((s) => s.drawingPrefs);
+  const { favorites, recentTools, favoritesBar } = useAppSelector((s) => s.drawingPrefs);
   const activeToolId = useAppSelector((s) => s.tools.activeToolId);
   const [tab, setTab] = useState(initial);
   const [query, setQuery] = useState("");
@@ -93,13 +93,26 @@ function Panel({ initial, onClose }: { initial: string; onClose: () => void }) {
           </div>
         )}
 
+        {!query && tab === "favorites" && (
+          // The favourites bar on the chart shows these tools in this order.
+          <label className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2 text-xs text-muted">
+            <input
+              type="checkbox"
+              checked={favoritesBar.visible}
+              onChange={(e) => dispatch(setFavoritesBar({ visible: e.target.checked }))}
+              className="h-3.5 w-3.5 accent-[var(--color-accent)]"
+            />
+            Show favourites bar on the chart
+          </label>
+        )}
+
         <ul className="min-h-0 flex-1 overflow-y-auto py-1">
           {tools.length === 0 && (
             <li className="px-4 py-6 text-center text-xs text-muted">
               {query ? "No drawing tool matches." : tab === "favorites" ? "Star a tool to keep it here." : "Tools you use will appear here."}
             </li>
           )}
-          {tools.map((t) => {
+          {tools.map((t, i) => {
             const fav = favorites.includes(t.id);
             const Icon = CATEGORY_ICONS[t.category];
             return (
@@ -114,6 +127,16 @@ function Panel({ initial, onClose }: { initial: string; onClose: () => void }) {
                   <span className="min-w-0 flex-1 truncate">{t.name}</span>
                   {t.shortcut && <kbd className="shrink-0 rounded border border-line px-1 text-[10px] text-muted max-md:hidden">{t.shortcut}</kbd>}
                 </button>
+                {!query && tab === "favorites" && (
+                  <span className="flex shrink-0 items-center">
+                    <button type="button" aria-label={`Move ${t.name} up`} title="Move up" disabled={i === 0} onClick={() => dispatch(moveFavorite({ id: t.id, dir: -1 }))} className="p-1.5 text-muted hover:text-fg disabled:opacity-30">
+                      <MdArrowUpward size={14} />
+                    </button>
+                    <button type="button" aria-label={`Move ${t.name} down`} title="Move down" disabled={i === tools.length - 1} onClick={() => dispatch(moveFavorite({ id: t.id, dir: 1 }))} className="p-1.5 text-muted hover:text-fg disabled:opacity-30">
+                      <MdArrowDownward size={14} />
+                    </button>
+                  </span>
+                )}
                 <button
                   type="button"
                   aria-label={fav ? `Remove ${t.name} from favourites` : `Add ${t.name} to favourites`}

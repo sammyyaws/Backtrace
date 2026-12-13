@@ -46,6 +46,14 @@ screen points ──► tool.build(ctx) ──► Shape[]  (PolyShape | TextShap
 - While drafting, `padDraft` fills un-clicked anchors with the cursor so tools never see too few anchors.
 - A second finger aborts the gesture so pinch-zoom keeps working.
 
+### Favourites bar
+
+Tools starred in the picker appear in a floating **favourites bar** on the chart (Drawing Tools Spec §8), in the
+order set in the picker's Favourites tab (up/down arrows there). One click activates a tool; clicking it again
+leaves it. Drag the bar by its grip; × hides it and the star button in the left toolbar shows it again. Its
+visibility and position (fractions of the chart area) are saved with the user's drawing preferences
+(`drawingPrefs.favoritesBar`). Component: `src/components/drawing/FavoritesBar.tsx`.
+
 ### Pointer modes vs tools
 
 Cursor, crosshair, select and eraser are pointer modes (`toolsSlice.pointerMode`), not registry tools.
