@@ -1,6 +1,7 @@
-import { createSlice } from "@reduxjs/toolkit";
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import { THEMES, type Theme } from "@/config/theme";
 
-export type Theme = "dark" | "light";
+export type { Theme };
 
 export interface UiState {
   theme: Theme;
@@ -18,8 +19,12 @@ const uiSlice = createSlice({
   name: "ui",
   initialState,
   reducers: {
+    /** Cycles through THEMES in src/config/theme.ts. */
     toggleTheme(state) {
-      state.theme = state.theme === "dark" ? "light" : "dark";
+      state.theme = THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length];
+    },
+    setTheme(state, action: PayloadAction<Theme>) {
+      state.theme = action.payload;
     },
     toggleRightSidebar(state) {
       state.rightSidebarOpen = !state.rightSidebarOpen;
@@ -30,5 +35,5 @@ const uiSlice = createSlice({
   },
 });
 
-export const { toggleTheme, toggleRightSidebar, toggleBottomPanel } = uiSlice.actions;
+export const { toggleTheme, setTheme, toggleRightSidebar, toggleBottomPanel } = uiSlice.actions;
 export default uiSlice.reducer;

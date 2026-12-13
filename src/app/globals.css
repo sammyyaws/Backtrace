@@ -3,9 +3,34 @@
 /* Theme is driven by a .dark class on the workspace root (Redux ui.theme), not the OS setting. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * Design tokens. Components use these (bg-panel, border-line, text-accent, ...)
+ * instead of raw colours, so a theme change happens here only.
+ * Chart-canvas colours live in src/config/theme.ts.
+ */
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --color-canvas: #f1f5f9;      /* app background behind panels */
+  --color-panel: #ffffff;       /* toolbars, sidebars */
+  --color-raised: #f8fafc;      /* popovers, menus */
+  --color-hover: #e2e8f0;       /* hover / active fill */
+  --color-line: #e2e8f0;        /* borders, dividers */
+  --color-fg: #0f172a;          /* primary text */
+  --color-muted: #64748b;       /* secondary text */
+  --color-accent: #0284c7;      /* brand / active state */
+}
+
+.dark {
+  --color-canvas: #0b0e14;
+  --color-panel: #131722;
+  --color-raised: #1a1f2b;
+  --color-hover: #1e2533;
+  --color-line: #232a37;
+  --color-fg: #e2e8f0;
+  --color-muted: #8b95a5;
+  --color-accent: #38bdf8;
 }
 
 html,
@@ -14,5 +39,5 @@ body {
 }
 
 body {
-  @apply bg-[#0b0e14] font-sans text-slate-100 antialiased;
+  @apply bg-canvas font-sans text-fg antialiased;
 }

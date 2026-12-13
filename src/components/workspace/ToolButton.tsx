@@ -16,11 +16,10 @@ export default function ToolButton({ active, label, children, className, ...rest
       aria-label={label}
       aria-pressed={active}
       className={clsx(
-        "flex h-8 min-w-8 items-center justify-center gap-1 rounded px-1.5 text-sm transition-colors",
-        "text-slate-600 hover:bg-slate-200 hover:text-slate-900",
-        "dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white",
+        "flex h-8 min-w-8 items-center justify-center gap-1 rounded px-1.5 text-sm text-muted transition-colors",
+        "hover:bg-hover hover:text-fg",
         "disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent",
-        active && "bg-slate-200 text-sky-600 dark:bg-slate-800 dark:text-sky-400",
+        active && "bg-hover text-accent",
         className,
       )}
       {...rest}

@@ -1,0 +1,32 @@
+# Extending Backtrace
+
+Each kind of feature has a single place to change. If a change needs edits in several unrelated files, that's a sign a registry or config is missing, so add one rather than spreading the change.
+
+| I want to add… | Where | Steps |
+| --- | --- | --- |
+| A chart type (Renko, area, baseline…) | `src/lib/chart-types/` | Create `renko.ts` exporting `defineChartType({...})`, then add it to `CHART_TYPES` in `index.ts`. The toolbar, store and chart pick it up automatically. |
+| A market data provider | `src/lib/market/providers/` | Implement `MarketDataProvider` (`types.ts`), register it in `providers/index.ts`, and add its id to `ProviderId` in `lib/market/types.ts`. |
+| Instruments | `src/lib/market/instruments.ts` | Add entries (later served by `/api/instruments/`). Use a provider-qualified id such as `oanda:EURUSD`. |
+| A timeframe | `src/lib/market/timeframes.ts` | Add it to `TIMEFRAMES` and `TIMEFRAME_GROUPS`. If the provider doesn't serve it natively, it is built from smaller candles automatically. |
+| A theme or colour change | `src/app/globals.css` and `src/config/theme.ts` | UI colours are CSS tokens (`bg-panel`, `border-line`, `text-accent`…), and chart colours are in `CHART_PALETTES`. For a new theme, add it to `THEMES`, `CHART_PALETTES` and a `.<name> { … }` token block. |
+| A drawing tool group or tool | `src/config/drawingTools.ts` | Add the entry. The left toolbar renders the list. Set `available: true` once the engine supports it. |
+| A bottom panel tab | `src/config/bottomPanel.ts` | Add the entry, and give it a `component` when the feature exists. |
+| A toolbar section | `src/components/workspace/TopToolbar.tsx` | Each section is a small component (`ChartTypePicker`, `EditActions`, `WorkspaceActions`). Add a new one and place it in the header. |
+| A sidebar section | `src/components/workspace/RightSidebar.tsx` | Create a component (like `Watchlist.tsx`) and stack it inside. |
+| Redux state for a feature | `src/store/slices/` | Create the slice and register it in `rootReducer` in `store/store.ts`. |
+| A backend API (Django) | `src/store/api/` | Create an RTK Query API, then register its reducer and middleware in `store/store.ts`. |
+| A page | `src/app/` | Pages that need Redux go under `src/app/(app)/`, so they inherit the store and loading skeleton. Static pages (landing, docs) go outside it. |
+
+## Planned registries (Phase 2)
+
+The same pattern will be used for:
+
+- **Indicators:** `src/lib/indicators/<name>.ts`, each with its parameters, a pure `calculate(candles, params)` function (unit-tested, no chart code), and how it renders (overlay or separate pane).
+- **Drawing tools:** `src/lib/drawing/tools/<name>.ts`, each with its anchor points in time and price coordinates, hit-testing, rendering through a Lightweight Charts series primitive, and default style.
+
+## Rules of thumb
+
+- `src/lib/` contains no React and no chart rendering, except `chart-types`. It's plain TypeScript and easy to unit-test.
+- Components read config and registries; they don't hard-code lists of features.
+- Don't use raw colours in components. Use the tokens.
+- Every new calculation (aggregation, indicator, transform) gets a test next to it (`*.test.ts`).

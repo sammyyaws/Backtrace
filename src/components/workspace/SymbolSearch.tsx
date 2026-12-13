@@ -31,7 +31,7 @@ export default function SymbolSearch() {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex h-8 items-center gap-1.5 rounded px-2 text-sm font-semibold text-slate-800 hover:bg-slate-200 dark:text-slate-100 dark:hover:bg-slate-800"
+        className="flex h-8 items-center gap-1.5 rounded px-2 text-sm font-semibold text-fg hover:bg-hover"
         title="Symbol search"
       >
         <MdSearch size={18} />
@@ -39,14 +39,14 @@ export default function SymbolSearch() {
       </button>
 
       {open && (
-        <div className="absolute left-0 top-9 z-30 w-80 rounded-md border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
+        <div className="absolute left-0 top-9 z-30 w-80 rounded-md border border-line bg-raised shadow-xl">
           <input
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
             placeholder="Search symbol or name"
-            className="w-full border-b border-slate-200 bg-transparent px-3 py-2 text-sm outline-none dark:border-slate-700 dark:text-slate-100"
+            className="w-full border-b border-line bg-transparent px-3 py-2 text-sm text-fg outline-none placeholder:text-muted"
           />
           <ul className="max-h-80 overflow-y-auto py-1">
             {results.map((i) => (
@@ -59,19 +59,19 @@ export default function SymbolSearch() {
                     setOpen(false);
                     setQuery("");
                   }}
-                  className="flex w-full items-center justify-between px-3 py-1.5 text-left text-sm hover:bg-slate-100 disabled:opacity-40 dark:hover:bg-slate-800"
+                  className="flex w-full items-center justify-between px-3 py-1.5 text-left text-sm hover:bg-hover disabled:opacity-40"
                 >
                   <span className="min-w-0 truncate">
-                    <span className="font-medium text-slate-800 dark:text-slate-100">{i.symbol}</span>
-                    <span className="ml-2 text-slate-500">{i.name}</span>
+                    <span className="font-medium text-fg">{i.symbol}</span>
+                    <span className="ml-2 text-muted">{i.name}</span>
                   </span>
-                  <span className="ml-2 shrink-0 text-xs text-slate-500">
+                  <span className="ml-2 shrink-0 text-xs text-muted">
                     {i.status === "active" ? `${i.assetClass} · ${i.exchange}` : "no data yet"}
                   </span>
                 </button>
               </li>
             ))}
-            {results.length === 0 && <li className="px-3 py-2 text-sm text-slate-500">No matches</li>}
+            {results.length === 0 && <li className="px-3 py-2 text-sm text-muted">No matches</li>}
           </ul>
         </div>
       )}

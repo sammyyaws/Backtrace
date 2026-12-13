@@ -2,7 +2,7 @@
 
 A free, web-based financial charting and technical analysis platform, built as an open alternative to TradingView. It has no artificial limits on drawings, indicators or workspaces.
 
-See [`docs/SRS.md`](docs/SRS.md) for the full Software Requirements Specification.
+See [`docs/SRS.md`](docs/SRS.md) for the full Software Requirements Specification and [`docs/EXTENDING.md`](docs/EXTENDING.md) for where to add new features.
 
 ## Stack
 
@@ -33,9 +33,11 @@ src/
     page.tsx                 Landing page
     (app)/layout.tsx         Redux store for the interactive routes
     (app)/chart/page.tsx     Chart workspace
+  config/                    Feature lists and theme palettes (drawing tools, bottom tabs, chart colours)
   components/
-    workspace/               Top toolbar, left drawing toolbar, right watchlist, bottom panel
-    chart/                   Chart canvas, OHLC legend, chart themes
+    workspace/               Top toolbar, left drawing toolbar, right sidebar + watchlist, bottom panel
+    chart/                   Chart canvas, OHLC legend, chart options
+  lib/chart-types/           Chart type registry: one file per type
   lib/market/                Provider-independent market data layer (no UI)
     types.ts                 Candle, Instrument, ChartType
     timeframes.ts            Timeframes and fetch planning (native vs aggregated)

@@ -34,5 +34,3 @@ export interface Instrument {
 }
 
 export type ProviderId = "binance" | "unassigned";
-
-export type ChartType = "candlestick" | "bar" | "line" | "heikinAshi";

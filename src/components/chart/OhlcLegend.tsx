@@ -1,24 +1,25 @@
+import type { ChartPalette } from "@/config/theme";
 import type { Timeframe } from "@/lib/market/timeframes";
 import type { Candle, Instrument } from "@/lib/market/types";
-import { CANDLE_COLORS } from "./chartTheme";
 
 interface Props {
   instrument?: Instrument;
   timeframe: Timeframe;
   candle?: Candle;
+  palette: ChartPalette;
 }
 
 /** Candle information on hover (SRS §3.2.1). */
-export default function OhlcLegend({ instrument, timeframe, candle }: Props) {
+export default function OhlcLegend({ instrument, timeframe, candle, palette }: Props) {
   const p = instrument?.pricePrecision ?? 2;
   const fmt = (n: number) => n.toFixed(p);
-  const color = candle && candle.close >= candle.open ? CANDLE_COLORS.up : CANDLE_COLORS.down;
+  const color = candle && candle.close >= candle.open ? palette.up : palette.down;
 
   return (
     <div className="pointer-events-none absolute left-3 top-2 z-10 flex flex-wrap items-baseline gap-x-3 text-xs">
-      <span className="font-semibold text-slate-800 dark:text-slate-100">
+      <span className="font-semibold text-fg">
         {instrument?.symbol ?? "—"} · {timeframe}
-        {instrument && <span className="ml-1 font-normal text-slate-500">{instrument.exchange}</span>}
+        {instrument && <span className="ml-1 font-normal text-muted">{instrument.exchange}</span>}
       </span>
       {candle && (
         <span className="flex gap-2 tabular-nums" style={{ color }}>
@@ -27,7 +28,7 @@ export default function OhlcLegend({ instrument, timeframe, candle }: Props) {
           <span>L {fmt(candle.low)}</span>
           <span>C {fmt(candle.close)}</span>
           {candle.volume !== undefined && <span>V {candle.volume.toLocaleString()}</span>}
-          <span className="text-slate-500">{new Date(candle.time * 1000).toISOString().replace("T", " ").slice(0, 19)} UTC</span>
+          <span className="text-muted">{new Date(candle.time * 1000).toISOString().replace("T", " ").slice(0, 19)} UTC</span>
         </span>
       )}
     </div>

@@ -1,21 +1,21 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import { DEFAULT_INSTRUMENT_ID } from "@/lib/market/instruments";
 import type { Timeframe } from "@/lib/market/timeframes";
-import type { ChartType } from "@/lib/market/types";
+import { DEFAULT_CHART_TYPE, type ChartTypeId } from "@/lib/chart-types";
 
 export type PriceScaleMode = "regular" | "log";
 
 export interface ChartState {
   instrumentId: string;
   timeframe: Timeframe;
-  chartType: ChartType;
+  chartType: ChartTypeId;
   priceScaleMode: PriceScaleMode;
 }
 
 const initialState: ChartState = {
   instrumentId: DEFAULT_INSTRUMENT_ID,
   timeframe: "1H",
-  chartType: "candlestick",
+  chartType: DEFAULT_CHART_TYPE,
   priceScaleMode: "regular",
 };
 
@@ -29,7 +29,7 @@ const chartSlice = createSlice({
     setTimeframe(state, action: PayloadAction<Timeframe>) {
       state.timeframe = action.payload;
     },
-    setChartType(state, action: PayloadAction<ChartType>) {
+    setChartType(state, action: PayloadAction<ChartTypeId>) {
       state.chartType = action.payload;
     },
     togglePriceScaleMode(state) {

@@ -1,38 +1,27 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { BsCursor } from "react-icons/bs";
-import { MdOutlineTextFields, MdOutlineStraighten } from "react-icons/md";
-import { PiCrosshairSimple, PiLineSegment, PiRectangle } from "react-icons/pi";
-import { TbMathFunction } from "react-icons/tb";
+import { DRAWING_GROUPS, POINTER_MODES } from "@/config/drawingTools";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { setPointerMode } from "@/store/slices/toolsSlice";
+import Divider from "./Divider";
 import ToolButton from "./ToolButton";
 
-type Pointer = "cursor" | "crosshair";
-
-const PHASE2_TOOLS: { label: string; icon: ReactNode }[] = [
-  { label: "Line tools", icon: <PiLineSegment size={18} /> },
-  { label: "Geometric shapes", icon: <PiRectangle size={18} /> },
-  { label: "Fibonacci tools", icon: <TbMathFunction size={18} /> },
-  { label: "Measurement tools", icon: <MdOutlineStraighten size={18} /> },
-  { label: "Text and annotations", icon: <MdOutlineTextFields size={18} /> },
-];
-
-/** Left drawing toolbar (SRS §3.1.2). Phase 1: selection controls only. */
+/** Left drawing toolbar (SRS §3.1.2). Renders src/config/drawingTools.ts. */
 export default function LeftToolbar() {
-  const [pointer, setPointer] = useState<Pointer>("crosshair");
+  const dispatch = useAppDispatch();
+  const pointerMode = useAppSelector((s) => s.tools.pointerMode);
 
   return (
-    <aside className="flex w-11 shrink-0 flex-col items-center gap-1 border-r border-slate-200 bg-white py-2 dark:border-slate-800 dark:bg-[#131722]">
-      <ToolButton label="Cursor" active={pointer === "cursor"} onClick={() => setPointer("cursor")}>
-        <BsCursor size={16} />
-      </ToolButton>
-      <ToolButton label="Crosshair" active={pointer === "crosshair"} onClick={() => setPointer("crosshair")}>
-        <PiCrosshairSimple size={18} />
-      </ToolButton>
-      <div className="my-1 h-px w-6 bg-slate-300 dark:bg-slate-700" />
-      {PHASE2_TOOLS.map((t) => (
-        <ToolButton key={t.label} label={`${t.label} (Phase 2)`} disabled>
-          {t.icon}
+    <aside className="flex w-11 shrink-0 flex-col items-center gap-1 border-r border-line bg-panel py-2">
+      {POINTER_MODES.map(({ id, label, icon: Icon }) => (
+        <ToolButton key={id} label={label} active={pointerMode === id} onClick={() => dispatch(setPointerMode(id))}>
+          <Icon size={17} />
+        </ToolButton>
+      ))}
+      <Divider vertical={false} />
+      {DRAWING_GROUPS.map(({ id, label, icon: Icon, available }) => (
+        <ToolButton key={id} label={available ? label : `${label} (Phase 2)`} disabled={!available}>
+          <Icon size={18} />
         </ToolButton>
       ))}
     </aside>
