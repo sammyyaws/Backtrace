@@ -7,9 +7,11 @@ import { defineChartType } from "./types";
 export const candleColors = (p: ChartPalette) => ({
   upColor: p.up,
   downColor: p.down,
-  wickUpColor: p.up,
-  wickDownColor: p.down,
-  borderVisible: false,
+  wickUpColor: p.wickUp ?? p.up,
+  wickDownColor: p.wickDown ?? p.down,
+  borderVisible: p.borderUp !== undefined || p.borderDown !== undefined,
+  borderUpColor: p.borderUp ?? p.up,
+  borderDownColor: p.borderDown ?? p.down,
 });
 
 export const toOhlcData = (candles: readonly Candle[]) =>

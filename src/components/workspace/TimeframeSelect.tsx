@@ -15,7 +15,7 @@ export default function TimeframeSelect() {
       aria-label="Timeframe"
       value={timeframe}
       onChange={(e) => isTimeframe(e.target.value) && dispatch(setTimeframe(e.target.value))}
-      className="h-8 rounded bg-transparent px-1 text-sm font-medium text-fg hover:bg-hover [&>optgroup]:bg-raised"
+      className="h-8 rounded bg-transparent px-1 max-md:h-9 max-md:w-16 max-md:px-0.5 text-sm font-medium text-fg hover:bg-hover [&>optgroup]:bg-raised"
     >
       {TIMEFRAME_GROUPS.map((g) => (
         <optgroup key={g.label} label={g.label}>

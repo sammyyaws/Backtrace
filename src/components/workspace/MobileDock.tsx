@@ -6,7 +6,7 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setMobileWatchlistOpen, toggleBottomPanel, toggleMobileDock } from "@/store/slices/uiSlice";
 import LeftToolbar from "./LeftToolbar";
 import ToolButton from "./ToolButton";
-import Watchlist from "./Watchlist";
+import SidebarContent from "./SidebarContent";
 
 /**
  * Phone layout (below the `md` breakpoint). The sidebars are hidden so the chart
@@ -43,7 +43,7 @@ export default function MobileDock() {
           </aside>
 
           {watchlistOpen && (
-            <section className="absolute bottom-0 right-11 top-0 z-20 flex w-64 max-w-[calc(100%-5.5rem)] flex-col border-l border-line bg-panel shadow-lg">
+            <section className="absolute bottom-0 right-11 top-0 z-20 flex w-72 max-w-[calc(100%-5.5rem)] flex-col border-l border-line bg-panel shadow-lg">
               <div className="flex h-10 shrink-0 items-center justify-between border-b border-line pl-3 pr-1.5">
                 <span className="text-xs font-semibold uppercase tracking-wide text-muted">Watchlist</span>
                 <ToolButton label="Close watchlist" onClick={() => dispatch(setMobileWatchlistOpen(false))}>
@@ -51,9 +51,7 @@ export default function MobileDock() {
                 </ToolButton>
               </div>
               {/* Picking a symbol closes the panel so the chart is visible again. */}
-              <div className="flex min-h-0 flex-1 flex-col" onClick={() => dispatch(setMobileWatchlistOpen(false))}>
-                <Watchlist />
-              </div>
+              <SidebarContent onSelect={() => dispatch(setMobileWatchlistOpen(false))} />
             </section>
           )}
         </>

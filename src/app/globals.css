@@ -20,6 +20,8 @@
   --color-fg: #0f172a;          /* primary text */
   --color-muted: #64748b;       /* secondary text */
   --color-accent: #0284c7;      /* brand / active state */
+  --color-up: #16a34a;          /* price up (text) */
+  --color-down: #dc2626;        /* price down (text) */
 }
 
 .dark {
@@ -31,6 +33,8 @@
   --color-fg: #e2e8f0;
   --color-muted: #8b95a5;
   --color-accent: #38bdf8;
+  --color-up: #26a69a;
+  --color-down: #ef5350;
 }
 
 html,

@@ -1,16 +1,18 @@
 "use client";
 
-import { MdDarkMode, MdInstallMobile, MdFullscreen, MdLightMode, MdOutlineDashboard, MdOutlineSave, MdRedo, MdUndo } from "react-icons/md";
+import { MdDarkMode, MdInstallMobile, MdFullscreen, MdLightMode, MdOutlineDashboard, MdRedo, MdUndo } from "react-icons/md";
 import { TbMathFunction } from "react-icons/tb";
 import { CHART_TYPES } from "@/lib/chart-types";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setChartType } from "@/store/slices/chartSlice";
 import { toggleTheme } from "@/store/slices/uiSlice";
 import { useInstallPrompt } from "@/components/pwa/useInstallPrompt";
+import ChartSettings from "./ChartSettings";
 import Divider from "./Divider";
 import SymbolSearch from "./SymbolSearch";
 import TimeframeSelect from "./TimeframeSelect";
 import ToolButton from "./ToolButton";
+import WorkspaceMenu from "./WorkspaceMenu";
 
 /**
  * Top navigation toolbar (SRS §3.1.1). Built from small sections:
@@ -18,7 +20,7 @@ import ToolButton from "./ToolButton";
  */
 export default function TopToolbar() {
   return (
-    <header className="flex h-11 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-line bg-panel px-2 max-md:h-12 max-md:px-1">
+    <header className="flex h-11 shrink-0 items-center gap-0.5 max-md:overflow-x-auto border-b border-line bg-panel px-2 max-md:h-12 max-md:px-1">
       <span className="mr-2 text-sm font-bold tracking-wide text-accent max-md:hidden">BACKTRACE</span>
       <SymbolSearch />
       <Divider />
@@ -82,10 +84,9 @@ function WorkspaceActions() {
       <ToolButton label="Layouts (coming soon)" disabled className="max-md:hidden">
         <MdOutlineDashboard size={18} />
       </ToolButton>
-      <ToolButton label="Save workspace (coming soon)" disabled className="max-md:hidden">
-        <MdOutlineSave size={18} />
-      </ToolButton>
-      <ToolButton label="Switch theme" onClick={() => dispatch(toggleTheme())}>
+      <WorkspaceMenu />
+      <ChartSettings />
+      <ToolButton label="Switch theme" onClick={() => dispatch(toggleTheme())} className="max-md:hidden">
         {theme === "dark" ? <MdLightMode size={18} /> : <MdDarkMode size={18} />}
       </ToolButton>
       <ToolButton label="Fullscreen" onClick={toggleFullscreen} className="max-md:hidden">

@@ -17,6 +17,12 @@ export interface ChartPalette {
   line: string;
   areaTop: string;
   areaBottom: string;
+  crosshair: string;
+  /** Optional per-part candle colours; each falls back to `up` / `down`. */
+  wickUp?: string;
+  wickDown?: string;
+  borderUp?: string;
+  borderDown?: string;
 }
 
 export const CHART_PALETTES: Record<Theme, ChartPalette> = {
@@ -30,6 +36,7 @@ export const CHART_PALETTES: Record<Theme, ChartPalette> = {
     line: "#3b82f6",
     areaTop: "rgba(59,130,246,0.35)",
     areaBottom: "rgba(59,130,246,0.02)",
+    crosshair: "#758696",
   },
   light: {
     background: "#ffffff",
@@ -41,5 +48,6 @@ export const CHART_PALETTES: Record<Theme, ChartPalette> = {
     line: "#2563eb",
     areaTop: "rgba(37,99,235,0.3)",
     areaBottom: "rgba(37,99,235,0.02)",
+    crosshair: "#9598a1",
   },
 };

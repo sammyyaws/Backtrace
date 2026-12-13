@@ -1,16 +1,29 @@
 "use client";
 
 import ChartCanvas from "@/components/chart/ChartCanvas";
+import { useEffect } from "react";
 import { useAppSelector } from "@/store/hooks";
+import { useWorkspaceService } from "@/store/persistence/usePersistence";
 import BottomPanel from "./BottomPanel";
 import LeftToolbar from "./LeftToolbar";
 import MobileDock from "./MobileDock";
 import RightSidebar from "./RightSidebar";
 import TopToolbar from "./TopToolbar";
+import WorkspaceSkeleton from "./WorkspaceSkeleton";
 
 /** Main chart workspace (SRS §3.1, §9.3): the chart gets the largest share of the screen. */
 export default function Workspace() {
   const theme = useAppSelector((s) => s.ui.theme);
+  const status = useAppSelector((s) => s.workspace.status);
+  const service = useWorkspaceService();
+
+  // Restore the saved workspace and start autosaving (local-first, SRS §3.7.1).
+  useEffect(() => {
+    void service.init();
+  }, [service]);
+
+  // Wait for the saved state so the chart doesn't load defaults and then reload.
+  if (status === "loading") return <WorkspaceSkeleton />;
 
   return (
     // The theme name is a class that switches the CSS tokens in globals.css.

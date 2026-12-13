@@ -2,7 +2,7 @@ import { aggregateCandles } from "./aggregate";
 import { getInstrument } from "./instruments";
 import { getProvider } from "./providers";
 import { planTimeframe, timeframeSeconds, type Timeframe } from "./timeframes";
-import type { Candle } from "./types";
+import type { Candle, Quote } from "./types";
 import { validateCandles } from "./validate";
 
 export interface LoadCandlesArgs {
@@ -42,4 +42,33 @@ export async function loadCandles({ instrumentId, timeframe, limit = 500 }: Load
   const { candles } = validateCandles(raw);
   if (plan.factor === 1) return candles;
   return aggregateCandles(candles, timeframeSeconds(timeframe)!);
+}
+
+/**
+ * Latest 24h quotes for a set of instruments. Instruments without a provider or
+ * data are simply absent from the result: the UI shows "no data" rather than a made-up price.
+ */
+export async function loadQuotes(instrumentIds: string[]): Promise<Record<string, Quote>> {
+  const byProvider = new Map<string, { instrumentId: string; providerSymbol: string }[]>();
+  for (const id of instrumentIds) {
+    const instrument = getInstrument(id);
+    if (!instrument || instrument.status !== "active") continue;
+    const group = byProvider.get(instrument.provider) ?? [];
+    group.push({ instrumentId: id, providerSymbol: instrument.providerSymbol });
+    byProvider.set(instrument.provider, group);
+  }
+
+  const result: Record<string, Quote> = {};
+  await Promise.all(
+    [...byProvider].map(async ([providerId, members]) => {
+      const provider = getProvider(providerId as never);
+      if (!provider?.getQuotes) return;
+      const quotes = await provider.getQuotes(members.map((m) => m.providerSymbol));
+      for (const { instrumentId, providerSymbol } of members) {
+        const q = quotes.get(providerSymbol);
+        if (q) result[instrumentId] = { instrumentId, ...q };
+      }
+    }),
+  );
+  return result;
 }

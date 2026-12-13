@@ -31,7 +31,7 @@ export default function SymbolSearch() {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex h-8 items-center gap-1.5 rounded px-2 text-sm font-semibold text-fg hover:bg-hover"
+        className="flex h-8 items-center gap-1.5 rounded px-2 max-md:h-9 max-md:gap-1 max-md:px-1 text-sm font-semibold text-fg hover:bg-hover"
         title="Symbol search"
       >
         <MdSearch size={18} />

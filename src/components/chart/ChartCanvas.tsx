@@ -9,7 +9,7 @@ import {
   type MouseEventParams,
 } from "lightweight-charts";
 import { MdCenterFocusStrong, MdLastPage } from "react-icons/md";
-import { CHART_PALETTES } from "@/config/theme";
+import { resolvePalette } from "@/lib/appearance";
 import { getChartType, type MountedSeries } from "@/lib/chart-types";
 import { getInstrument } from "@/lib/market/instruments";
 import { useGetCandlesQuery } from "@/store/api/marketApi";
@@ -32,7 +32,8 @@ export default function ChartCanvas() {
   const { instrumentId, timeframe, chartType, priceScaleMode } = useAppSelector((s) => s.chart);
   const pointerMode = useAppSelector((s) => s.tools.pointerMode);
   const theme = useAppSelector((s) => s.ui.theme);
-  const palette = CHART_PALETTES[theme];
+  const appearance = useAppSelector((s) => s.appearance);
+  const palette = useMemo(() => resolvePalette(theme, appearance), [theme, appearance]);
   const instrument = getInstrument(instrumentId);
 
   const { data: candles, isFetching, error } = useGetCandlesQuery({ instrumentId, timeframe });
@@ -59,10 +60,10 @@ export default function ChartCanvas() {
     };
   }, []);
 
-  // Theme.
+  // Theme and appearance settings.
   useEffect(() => {
-    chartRef.current?.applyOptions(chartOptions(palette));
-  }, [palette]);
+    chartRef.current?.applyOptions(chartOptions(palette, appearance));
+  }, [palette, appearance]);
 
   // Pointer mode (left toolbar).
   useEffect(() => {

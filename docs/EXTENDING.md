@@ -12,10 +12,13 @@ Each kind of feature has a single place to change. If a change needs edits in se
 | A drawing tool group or tool | `src/config/drawingTools.ts` | Add the entry. The left toolbar renders the list. Set `available: true` once the engine supports it. |
 | A bottom panel tab | `src/config/bottomPanel.ts` | Add the entry, and give it a `component` when the feature exists. |
 | A toolbar section | `src/components/workspace/TopToolbar.tsx` | Each section is a small component (`ChartTypePicker`, `EditActions`, `WorkspaceActions`). Add a new one and place it in the header. |
-| A sidebar section | `src/components/workspace/RightSidebar.tsx` | Create a component (like `Watchlist.tsx`) and stack it inside. |
+| A sidebar section | `src/components/workspace/SidebarContent.tsx` | Create a component (like `Watchlist.tsx` or `InstrumentInfo.tsx`) and render it there. Desktop sidebar and the phone panel both use it. |
 | Redux state for a feature | `src/store/slices/` | Create the slice and register it in `rootReducer` in `store/store.ts`. |
 | A backend API (Django) | `src/store/api/` | Create an RTK Query API, then register its reducer and middleware in `store/store.ts`. |
 | A page | `src/app/` | Pages that need Redux go under `src/app/(app)/`, so they inherit the store and loading skeleton. Static pages (landing, docs) go outside it. |
+| Something a workspace should remember | `src/store/persistence/types.ts`, `snapshot.ts` | Add the field to `WorkspaceSnapshot`, validate it in `sanitizeSnapshot`, and have its slice handle `workspaceApplied` (`extraReducers`). Autosave in `WorkspaceService.ts` also needs its state added to `track()`. Add a new IndexedDB store only in a **new** `DB_VERSION` block in `persistence/db.ts`. |
+| A chart customisation option | `src/lib/appearance.ts` | Colours: add an entry to `COLOR_FIELDS` (the settings dialog renders it). Other options: add to `AppearanceState`, `DEFAULT_APPEARANCE`, `sanitizeAppearance`, then `chartOptions.ts` and `ChartSettings.tsx`. |
+| A price/quote source | `src/lib/market/providers/` | Implement the optional `getQuotes` on the provider; watchlist prices and the info panel pick it up. |
 | An app icon, name or install setting (PWA) | `src/app/manifest.ts`, `public/icons/` | Edit the manifest; replace the PNGs (192, 512, maskable 512, plus `public/apple-touch-icon.png`). |
 | Offline caching rules | `public/sw.js` | Change a strategy in the `fetch` handler, then bump `VERSION` so old caches are dropped. The service worker only registers in production builds. |
 

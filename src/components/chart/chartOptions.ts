@@ -1,16 +1,34 @@
-import { ColorType, type ChartOptions, type DeepPartial } from "lightweight-charts";
+import { ColorType, LineStyle, type ChartOptions, type DeepPartial } from "lightweight-charts";
 import type { ChartPalette } from "@/config/theme";
+import type { AppearanceState, CrosshairStyle } from "@/lib/appearance";
 
-/** Chart-level options derived from the active palette (SRS §3.6). */
-export function chartOptions(p: ChartPalette): DeepPartial<ChartOptions> {
+const LINE_STYLES: Record<CrosshairStyle, LineStyle> = {
+  solid: LineStyle.Solid,
+  dashed: LineStyle.Dashed,
+  dotted: LineStyle.Dotted,
+};
+
+/** Chart-level options from the resolved palette and the user's appearance settings (SRS §3.6). */
+export function chartOptions(p: ChartPalette, a: AppearanceState): DeepPartial<ChartOptions> {
+  const crosshairLine = { color: p.crosshair, style: LINE_STYLES[a.crosshairStyle], labelBackgroundColor: p.crosshair };
   return {
     layout: {
       background: { type: ColorType.Solid, color: p.background },
       textColor: p.text,
       attributionLogo: true,
     },
-    grid: { vertLines: { color: p.grid }, horzLines: { color: p.grid } },
-    rightPriceScale: { borderColor: p.border },
-    timeScale: { borderColor: p.border, timeVisible: true, secondsVisible: true },
+    grid: {
+      vertLines: { color: p.grid, visible: a.gridVisible },
+      horzLines: { color: p.grid, visible: a.gridVisible },
+    },
+    crosshair: { vertLine: crosshairLine, horzLine: crosshairLine },
+    rightPriceScale: { borderColor: p.border, visible: a.priceScaleVisible },
+    timeScale: {
+      borderColor: p.border,
+      visible: a.timeScaleVisible,
+      timeVisible: true,
+      secondsVisible: true,
+      barSpacing: a.barSpacing,
+    },
   };
 }

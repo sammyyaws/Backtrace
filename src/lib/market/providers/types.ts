@@ -1,4 +1,4 @@
-import type { Candle, ProviderId } from "../types";
+import type { Candle, ProviderId, Quote } from "../types";
 import type { Timeframe } from "../timeframes";
 
 export interface CandleRequest {
@@ -23,4 +23,6 @@ export interface MarketDataProvider {
   /** Whether the data is real-time, delayed, or historical only (SRS §13.10). */
   dataKind: "live" | "delayed" | "historical";
   getCandles(req: CandleRequest): Promise<Candle[]>;
+  /** Optional: 24h summaries for several provider symbols at once. Keyed by providerSymbol. */
+  getQuotes?(providerSymbols: string[]): Promise<Map<string, Omit<Quote, "instrumentId">>>;
 }

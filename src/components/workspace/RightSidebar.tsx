@@ -5,11 +5,11 @@ import { MdChevronLeft, MdChevronRight } from "react-icons/md";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { toggleRightSidebar } from "@/store/slices/uiSlice";
 import ToolButton from "./ToolButton";
-import Watchlist from "./Watchlist";
+import SidebarContent from "./SidebarContent";
 
 /**
- * Collapsible right sidebar (SRS §3.1.4). Holds the watchlist now; more
- * sections (instrument info, drawings panel) can be stacked inside.
+ * Collapsible right sidebar (SRS §3.1.4). Its content (watchlist, instrument
+ * info; later the drawings panel) is composed in SidebarContent.
  */
 export default function RightSidebar() {
   const dispatch = useAppDispatch();
@@ -24,7 +24,7 @@ export default function RightSidebar() {
           {open ? <MdChevronRight size={18} /> : <MdChevronLeft size={18} />}
         </ToolButton>
       </div>
-      {open && <Watchlist />}
+      {open && <SidebarContent />}
     </aside>
   );
 }

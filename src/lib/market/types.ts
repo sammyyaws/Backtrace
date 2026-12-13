@@ -12,6 +12,18 @@ export interface Candle {
   volume?: number;
 }
 
+/** 24h market summary for an instrument (watchlist prices, SRS §3.5, instrument info §3.1.4). */
+export interface Quote {
+  instrumentId: string;
+  last: number;
+  change: number;
+  /** Percent, e.g. 1.25 means +1.25%. */
+  changePercent: number;
+  high: number;
+  low: number;
+  volume?: number;
+}
+
 export type AssetClass = "forex" | "commodity" | "index" | "crypto" | "stock";
 
 export type InstrumentStatus = "active" | "unavailable";

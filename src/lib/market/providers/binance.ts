@@ -1,4 +1,4 @@
-import type { Candle } from "../types";
+import type { Candle, Quote } from "../types";
 import type { Timeframe } from "../timeframes";
 import type { CandleRequest, MarketDataProvider } from "./types";
 
@@ -15,6 +15,35 @@ const INTERVALS: Partial<Record<Timeframe, string>> = {
   "1H": "1h", "2H": "2h", "4H": "4h",
   "1D": "1d", "1W": "1w", "1M": "1M",
 };
+
+interface Ticker24h {
+  symbol: string;
+  lastPrice: string;
+  priceChange: string;
+  priceChangePercent: string;
+  highPrice: string;
+  lowPrice: string;
+  volume: string;
+}
+
+/** Map Binance 24h tickers to quotes; rows with non-numeric prices are dropped, never guessed. */
+export function parseTickers(rows: Ticker24h[]): Map<string, Omit<Quote, "instrumentId">> {
+  const out = new Map<string, Omit<Quote, "instrumentId">>();
+  for (const r of rows) {
+    const quote = {
+      last: Number(r.lastPrice),
+      change: Number(r.priceChange),
+      changePercent: Number(r.priceChangePercent),
+      high: Number(r.highPrice),
+      low: Number(r.lowPrice),
+      volume: Number(r.volume),
+    };
+    if ([quote.last, quote.change, quote.changePercent, quote.high, quote.low].every(Number.isFinite)) {
+      out.set(r.symbol, { ...quote, volume: Number.isFinite(quote.volume) ? quote.volume : undefined });
+    }
+  }
+  return out;
+}
 
 type Kline = [number, string, string, string, string, string, ...unknown[]];
 
@@ -44,5 +73,13 @@ export const binanceProvider: MarketDataProvider = {
       close: Number(close),
       volume: Number(volume),
     }));
+  },
+
+  async getQuotes(providerSymbols: string[]) {
+    if (providerSymbols.length === 0) return new Map();
+    const params = new URLSearchParams({ symbols: JSON.stringify(providerSymbols) });
+    const res = await fetch(`${BASE_URL}/ticker/24hr?${params}`);
+    if (!res.ok) throw new Error(`Binance request failed (${res.status})`);
+    return parseTickers((await res.json()) as Ticker24h[]);
   },
 };

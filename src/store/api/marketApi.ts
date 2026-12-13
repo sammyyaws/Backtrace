@@ -1,6 +1,6 @@
 import { createApi, fakeBaseQuery } from "@reduxjs/toolkit/query/react";
-import { loadCandles, type LoadCandlesArgs } from "@/lib/market/service";
-import type { Candle } from "@/lib/market/types";
+import { loadCandles, loadQuotes, type LoadCandlesArgs } from "@/lib/market/service";
+import type { Candle, Quote } from "@/lib/market/types";
 
 /**
  * RTK Query layer over the provider-independent market service.
@@ -19,7 +19,17 @@ export const marketApi = createApi({
         }
       },
     }),
+    /** 24h quotes for a list of instrument ids; pass a sorted list so equal lists share one cache entry. */
+    getQuotes: builder.query<Record<string, Quote>, string[]>({
+      async queryFn(instrumentIds) {
+        try {
+          return { data: await loadQuotes(instrumentIds) };
+        } catch (err) {
+          return { error: err instanceof Error ? err.message : "Failed to load prices" };
+        }
+      },
+    }),
   }),
 });
 
-export const { useGetCandlesQuery } = marketApi;
+export const { useGetCandlesQuery, useGetQuotesQuery } = marketApi;
