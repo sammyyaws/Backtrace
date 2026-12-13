@@ -1,12 +1,63 @@
-# React + Vite
+# Backtrace
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A free, web-based financial charting and technical analysis platform, built as an open alternative to TradingView. It has no artificial limits on drawings, indicators or workspaces.
 
-Currently, two official plugins are available:
+See [`docs/SRS.md`](docs/SRS.md) for the full Software Requirements Specification.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Stack
 
-## Expanding the ESLint configuration
+| Area | Technology |
+| --- | --- |
+| Frontend | Next.js 16 (App Router), TypeScript, Tailwind CSS 4 |
+| State | Redux Toolkit, RTK Query |
+| Charts | TradingView Lightweight Charts 5 |
+| Tests | Vitest |
+| Backend (planned) | Django, DRF, PostgreSQL, Redis, Celery, Channels |
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Getting started
+
+```bash
+npm install
+npm run dev        # http://localhost:3000 → open /chart
+```
+
+Other scripts: `npm run build`, `npm run lint`, `npm run typecheck`, `npm test`.
+
+Copy `.env.example` to `.env.local` to override the market data endpoint.
+
+## Project structure
+
+```
+src/
+  app/
+    page.tsx                 Landing page
+    (app)/layout.tsx         Redux store for the interactive routes
+    (app)/chart/page.tsx     Chart workspace
+  components/
+    workspace/               Top toolbar, left drawing toolbar, right watchlist, bottom panel
+    chart/                   Chart canvas, OHLC legend, chart themes
+  lib/market/                Provider-independent market data layer (no UI)
+    types.ts                 Candle, Instrument, ChartType
+    timeframes.ts            Timeframes and fetch planning (native vs aggregated)
+    aggregate.ts             Lower → higher timeframe aggregation
+    validate.ts              OHLC validation, de-duplication, ordering
+    heikinAshi.ts            Heikin Ashi transform
+    instruments.ts           Seed instrument list
+    providers/               Data provider adapters (Binance for now)
+    service.ts               loadCandles(): provider → validate → aggregate
+  store/                     Redux store, slices, RTK Query API
+docs/SRS.md                  Requirements specification
+```
+
+## Architecture notes
+
+- **Provider-independent market data:** the chart only uses `loadCandles()`. Adding a provider means writing an adapter in `lib/market/providers/`. The Django `/api/market-data/` endpoint will replace the direct Binance call.
+- **Timeframes:** timeframes the provider doesn't serve directly (5s, 15s, 30s, 45m, 3H) are built from smaller candles. Missing candles are never filled in.
+- **Honest data:** instruments without a configured provider (forex, indices, gold) are listed but disabled, never shown with simulated prices.
+- **Chart and analysis are separate:** indicator and drawing engines (Phase 2) will live in their own modules and use time and price coordinates, not screen pixels.
+
+## Roadmap
+
+- **Phase 1, charting foundation:** workspace layout, chart types (candles, OHLC bars, line, Heikin Ashi), timeframes, symbol search, OHLC legend, dark and light themes, log scale *(in progress)*. Still to do: watchlist CRUD and prices, chart customisation, workspace persistence (IndexedDB first, then cloud).
+- **Phase 2, drawing and indicator engine.**
+- **Phase 3, market replay. Phase 4, backtesting. Phase 5, advanced features.**
