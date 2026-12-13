@@ -13,11 +13,13 @@ import { resolvePalette } from "@/lib/appearance";
 import { getChartType, type MountedSeries } from "@/lib/chart-types";
 import { getInstrument } from "@/lib/market/instruments";
 import { useGetCandlesQuery } from "@/store/api/marketApi";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { useAppDispatch, useAppSelector, useAppStore } from "@/store/hooks";
 import { togglePriceScaleMode } from "@/store/slices/chartSlice";
 import { chartOptions } from "./chartOptions";
 import OhlcLegend from "./OhlcLegend";
 import ChartControl from "./ChartControl";
+import { DrawingController } from "./drawing/DrawingController";
+import { DrawingEngine } from "./drawing/DrawingEngine";
 
 /**
  * Hosts the Lightweight Charts instance. Chart types come from the registry in
@@ -25,9 +27,12 @@ import ChartControl from "./ChartControl";
  */
 export default function ChartCanvas() {
   const dispatch = useAppDispatch();
+  const store = useAppStore();
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const mountedRef = useRef<MountedSeries | null>(null);
+  /** Drawing engine: paints drawings inside the chart and handles drawing gestures (components/chart/drawing). */
+  const engineRef = useRef<DrawingEngine | null>(null);
 
   const { instrumentId, timeframe, chartType, priceScaleMode } = useAppSelector((s) => s.chart);
   const pointerMode = useAppSelector((s) => s.tools.pointerMode);
@@ -52,13 +57,21 @@ export default function ChartCanvas() {
     const onMove = (p: MouseEventParams) => setHoverTime(p.time !== undefined ? (p.time as number) : null);
     chart.subscribeCrosshairMove(onMove);
 
+    const engine = new DrawingEngine(store);
+    const controller = new DrawingController(engine, containerRef.current);
+    controller.start();
+    engineRef.current = engine;
+
     return () => {
+      controller.stop();
+      engine.dispose();
+      engineRef.current = null;
       chart.unsubscribeCrosshairMove(onMove);
       chart.remove();
       chartRef.current = null;
       mountedRef.current = null;
     };
-  }, []);
+  }, [store]);
 
   // Theme and appearance settings.
   useEffect(() => {
@@ -93,7 +106,20 @@ export default function ChartCanvas() {
         minMove: instrument?.tickSize ?? 0.01,
       },
     });
+    // The series is re-created on type/instrument/theme change, so drawings re-attach every time.
+    engineRef.current?.attach(chart, mountedRef.current.series);
   }, [chartType, instrument, palette]);
+
+  // Drawing engine inputs: candles (for time mapping and magnet), price format, colours for handles.
+  useEffect(() => {
+    engineRef.current?.setCandles(candles ?? []);
+  }, [candles]);
+  useEffect(() => {
+    engineRef.current?.setPrecision(instrument?.pricePrecision ?? 2);
+  }, [instrument]);
+  useEffect(() => {
+    engineRef.current?.setPalette({ background: palette.background, accent: "#2962ff" });
+  }, [palette]);
 
   // Data.
   useEffect(() => {

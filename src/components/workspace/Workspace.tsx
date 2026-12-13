@@ -2,6 +2,10 @@
 
 import ChartCanvas from "@/components/chart/ChartCanvas";
 import { useEffect } from "react";
+import DrawingBar from "@/components/drawing/DrawingBar";
+import DrawingDialog from "@/components/drawing/DrawingDialog";
+import DrawingHint from "@/components/drawing/DrawingHint";
+import ToolFlyout from "@/components/drawing/ToolFlyout";
 import { useAppSelector } from "@/store/hooks";
 import { useWorkspaceService } from "@/store/persistence/usePersistence";
 import BottomPanel from "./BottomPanel";
@@ -34,12 +38,16 @@ export default function Workspace() {
         <main className="flex min-w-0 flex-1 flex-col">
           <div className="relative min-h-0 flex-1">
             <ChartCanvas />
+            <DrawingBar />
+            <DrawingHint />
+            <ToolFlyout />
             <MobileDock />
           </div>
           <BottomPanel />
         </main>
         <RightSidebar />
       </div>
+      <DrawingDialog />
     </div>
   );
 }

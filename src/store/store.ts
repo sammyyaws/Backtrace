@@ -2,6 +2,8 @@ import { combineReducers, configureStore } from "@reduxjs/toolkit";
 import { setupListeners } from "@reduxjs/toolkit/query";
 import appearanceReducer from "./slices/appearanceSlice";
 import chartReducer from "./slices/chartSlice";
+import drawingPrefsReducer from "./slices/drawingPrefsSlice";
+import drawingsReducer from "./slices/drawingsSlice";
 import toolsReducer from "./slices/toolsSlice";
 import uiReducer from "./slices/uiSlice";
 import watchlistReducer from "./slices/watchlistSlice";
@@ -19,6 +21,8 @@ const rootReducer = combineReducers({
   appearance: appearanceReducer,
   watchlists: watchlistReducer,
   workspace: workspaceReducer,
+  drawings: drawingsReducer,
+  drawingPrefs: drawingPrefsReducer,
   tools: toolsReducer,
   ui: uiReducer,
   [marketApi.reducerPath]: marketApi.reducer,

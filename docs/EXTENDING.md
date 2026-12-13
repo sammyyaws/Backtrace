@@ -9,7 +9,9 @@ Each kind of feature has a single place to change. If a change needs edits in se
 | Instruments | `src/lib/market/instruments.ts` | Add entries (later served by `/api/instruments/`). Use a provider-qualified id such as `oanda:EURUSD`. |
 | A timeframe | `src/lib/market/timeframes.ts` | Add it to `TIMEFRAMES` and `TIMEFRAME_GROUPS`. If the provider doesn't serve it natively, it is built from smaller candles automatically. |
 | A theme or colour change | `src/app/globals.css` and `src/config/theme.ts` | UI colours are CSS tokens (`bg-panel`, `border-line`, `text-accent`…), and chart colours are in `CHART_PALETTES`. For a new theme, add it to `THEMES`, `CHART_PALETTES` and a `.<name> { … }` token block. |
-| A drawing tool group or tool | `src/config/drawingTools.ts` | Add the entry. The left toolbar renders the list. Set `available: true` once the engine supports it. |
+| A drawing tool | `src/lib/drawing/tools/<category>.ts` | Add a `defineTool` entry; the registry, flyout and tests pick it up. See `docs/DRAWING_ENGINE.md`. |
+| A drawing category or pointer mode | `src/lib/drawing/registry.ts`, `src/config/drawingTools.ts` | Category list and its icon / pointer-mode list. |
+| User drawing preferences (colours, templates, favourites) | `src/store/slices/drawingPrefsSlice.ts` | Persisted in IndexedDB `meta["drawingPrefs"]`. |
 | A bottom panel tab | `src/config/bottomPanel.ts` | Add the entry, and give it a `component` when the feature exists. |
 | A toolbar section | `src/components/workspace/TopToolbar.tsx` | Each section is a small component (`ChartTypePicker`, `EditActions`, `WorkspaceActions`). Add a new one and place it in the header. |
 | A sidebar section | `src/components/workspace/SidebarContent.tsx` | Create a component (like `Watchlist.tsx` or `InstrumentInfo.tsx`) and render it there. Desktop sidebar and the phone panel both use it. |

@@ -31,7 +31,7 @@ export default function MobileDock() {
           {/* Right rail: one icon per panel. */}
           <aside className="absolute right-0 top-0 z-20 flex flex-col items-center gap-1 border-l border-b border-line bg-panel p-1 shadow-lg">
             <ToolButton
-              label="Watchlist"
+              label="Watchlist and drawings"
               active={watchlistOpen}
               onClick={() => dispatch(setMobileWatchlistOpen(!watchlistOpen))}
             >
@@ -45,7 +45,7 @@ export default function MobileDock() {
           {watchlistOpen && (
             <section className="absolute bottom-0 right-11 top-0 z-20 flex w-72 max-w-[calc(100%-5.5rem)] flex-col border-l border-line bg-panel shadow-lg">
               <div className="flex h-10 shrink-0 items-center justify-between border-b border-line pl-3 pr-1.5">
-                <span className="text-xs font-semibold uppercase tracking-wide text-muted">Watchlist</span>
+                <span className="text-xs font-semibold uppercase tracking-wide text-muted">Panels</span>
                 <ToolButton label="Close watchlist" onClick={() => dispatch(setMobileWatchlistOpen(false))}>
                   <MdClose size={18} />
                 </ToolButton>

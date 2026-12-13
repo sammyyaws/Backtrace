@@ -11,6 +11,10 @@ export interface UiState {
   mobileDockOpen: boolean;
   /** Mobile only: the watchlist panel opened from the right rail. */
   mobileWatchlistOpen: boolean;
+  /** The drawing tool picker (flyout / bottom sheet): which tab it opens on, or null when closed. */
+  toolMenu: string | null;
+  /** The full drawing settings dialog (all options of the selected drawing). */
+  drawingDialogOpen: boolean;
 }
 
 const initialState: UiState = {
@@ -19,6 +23,8 @@ const initialState: UiState = {
   bottomPanelOpen: false,
   mobileDockOpen: false,
   mobileWatchlistOpen: false,
+  toolMenu: null,
+  drawingDialogOpen: false,
 };
 
 const uiSlice = createSlice({
@@ -45,6 +51,12 @@ const uiSlice = createSlice({
     setMobileWatchlistOpen(state, action: PayloadAction<boolean>) {
       state.mobileWatchlistOpen = action.payload;
     },
+    setToolMenu(state, action: PayloadAction<string | null>) {
+      state.toolMenu = action.payload;
+    },
+    setDrawingDialogOpen(state, action: PayloadAction<boolean>) {
+      state.drawingDialogOpen = action.payload;
+    },
   },
 });
 
@@ -55,5 +67,7 @@ export const {
   toggleBottomPanel,
   toggleMobileDock,
   setMobileWatchlistOpen,
+  setToolMenu,
+  setDrawingDialogOpen,
 } = uiSlice.actions;
 export default uiSlice.reducer;

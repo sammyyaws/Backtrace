@@ -48,3 +48,13 @@ body {
   overscroll-behavior: none;
   touch-action: manipulation;
 }
+
+/* Cursor while drawing or hovering a drawing. The chart sets its own cursors on inner elements, so override them. */
+[data-draw-cursor="crosshair"],
+[data-draw-cursor="crosshair"] * {
+  cursor: crosshair !important;
+}
+[data-draw-cursor="pointer"],
+[data-draw-cursor="pointer"] * {
+  cursor: pointer !important;
+}

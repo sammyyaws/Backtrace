@@ -2,6 +2,7 @@ import { nanoid } from "@reduxjs/toolkit";
 import type { AppStore } from "../store";
 import { workspaceApplied } from "../actions";
 import { setTheme } from "../slices/uiSlice";
+import { prefsLoaded, sanitizePrefs, type DrawingPrefsState } from "../slices/drawingPrefsSlice";
 import { DEFAULT_WATCHLIST_ID, watchlistsLoaded, type WatchlistState } from "../slices/watchlistSlice";
 import {
   persistenceUnavailable,
@@ -45,18 +46,30 @@ export class WorkspaceService {
 
   private track() {
     const s = this.store.getState();
-    return { chart: s.chart, appearance: s.appearance, watchlists: s.watchlists, theme: s.ui.theme };
+    return {
+      chart: s.chart,
+      appearance: s.appearance,
+      watchlists: s.watchlists,
+      theme: s.ui.theme,
+      // Only the data part of drawings is saved; selection, clipboard and undo history are session-only.
+      drawingsById: s.drawings.byId,
+      drawingsOrder: s.drawings.order,
+      prefs: s.drawingPrefs,
+    };
   }
 
   private changed() {
     const a = this.baseline;
     const b = this.track();
-    return a.chart !== b.chart || a.appearance !== b.appearance || a.watchlists !== b.watchlists || a.theme !== b.theme;
+    return (
+      a.chart !== b.chart || a.appearance !== b.appearance || a.watchlists !== b.watchlists || a.theme !== b.theme ||
+      a.drawingsById !== b.drawingsById || a.drawingsOrder !== b.drawingsOrder || a.prefs !== b.prefs
+    );
   }
 
   private snapshot(): WorkspaceSnapshot {
-    const { chart, appearance, watchlists } = this.state;
-    return { chart, appearance, activeWatchlistId: watchlists.activeId };
+    const { chart, appearance, watchlists, drawings } = this.state;
+    return { chart, appearance, activeWatchlistId: watchlists.activeId, drawings: { byId: drawings.byId, order: drawings.order } };
   }
 
   /** Restore saved state, then start autosaving. Safe to call more than once. */
@@ -66,12 +79,14 @@ export class WorkspaceService {
     const { dispatch } = this.store;
 
     try {
-      const [records, lists, activeId, theme] = await Promise.all([
+      const [records, lists, activeId, theme, prefs] = await Promise.all([
         db.listWorkspaces(),
         db.listWatchlists(),
         db.getMeta<string>("activeWorkspaceId"),
         db.getMeta<string>("theme"),
+        db.getMeta<unknown>("drawingPrefs"),
       ]);
+      dispatch(prefsLoaded(sanitizePrefs(prefs)));
 
       if (lists.length > 0) {
         dispatch(watchlistsLoaded({ lists: lists.map(({ id, name, instrumentIds }) => ({ id, name, instrumentIds })), activeId: DEFAULT_WATCHLIST_ID }));
@@ -137,13 +152,19 @@ export class WorkspaceService {
         name: meta.name,
         createdAt: meta.createdAt,
         updatedAt,
-        snapshot: { chart: current.chart, appearance: current.appearance, activeWatchlistId: current.watchlists.activeId },
+        snapshot: {
+          chart: current.chart,
+          appearance: current.appearance,
+          activeWatchlistId: current.watchlists.activeId,
+          drawings: { byId: current.drawingsById, order: current.drawingsOrder },
+        },
       });
       if (this.writtenWatchlists !== current.watchlists.lists) {
         await db.replaceWatchlists(current.watchlists.lists.map(toWatchlistRecord));
         this.writtenWatchlists = current.watchlists.lists;
       }
       await db.setMeta("theme", current.theme);
+      if (current.prefs.loaded) await db.setMeta("drawingPrefs", stripPrefs(current.prefs));
       dispatch(workspaceSaved({ id: activeId, updatedAt }));
     } catch {
       dispatch(setSaveState("error"));
@@ -221,6 +242,13 @@ export class WorkspaceService {
     }
   }
 }
+
+/** Preferences as stored (without the in-memory `loaded` flag). */
+const stripPrefs = (prefs: DrawingPrefsState): Omit<DrawingPrefsState, "loaded"> => {
+  const { loaded, ...rest } = prefs;
+  void loaded;
+  return rest;
+};
 
 const toMeta = ({ id, name, createdAt, updatedAt }: WorkspaceRecord): WorkspaceMeta => ({ id, name, createdAt, updatedAt });
 const toWatchlistRecord = (l: WatchlistState["lists"][number], order: number): WatchlistRecord => ({ ...l, order });
