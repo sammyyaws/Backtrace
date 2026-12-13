@@ -17,11 +17,11 @@ export default function SymbolSearch() {
 
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent) => {
+    const close = (e: PointerEvent) => {
       if (!boxRef.current?.contains(e.target as Node)) setOpen(false);
     };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
   }, [open]);
 
   const results = searchInstruments(query);
@@ -39,16 +39,16 @@ export default function SymbolSearch() {
       </button>
 
       {open && (
-        <div className="absolute left-0 top-9 z-30 w-80 rounded-md border border-line bg-raised shadow-xl">
+        <div className="absolute left-0 top-9 z-30 w-80 max-md:fixed max-md:inset-x-2 max-md:top-12 max-md:w-auto rounded-md border border-line bg-raised shadow-xl">
           <input
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
             placeholder="Search symbol or name"
-            className="w-full border-b border-line bg-transparent px-3 py-2 text-sm text-fg outline-none placeholder:text-muted"
+            className="w-full border-b border-line bg-transparent px-3 py-2 text-sm max-md:text-base text-fg outline-none placeholder:text-muted"
           />
-          <ul className="max-h-80 overflow-y-auto py-1">
+          <ul className="max-h-80 max-md:max-h-[60dvh] overflow-y-auto py-1">
             {results.map((i) => (
               <li key={i.id}>
                 <button
@@ -59,7 +59,7 @@ export default function SymbolSearch() {
                     setOpen(false);
                     setQuery("");
                   }}
-                  className="flex w-full items-center justify-between px-3 py-1.5 text-left text-sm hover:bg-hover disabled:opacity-40"
+                  className="flex w-full items-center justify-between px-3 py-1.5 max-md:py-2.5 text-left text-sm hover:bg-hover disabled:opacity-40"
                 >
                   <span className="min-w-0 truncate">
                     <span className="font-medium text-fg">{i.symbol}</span>

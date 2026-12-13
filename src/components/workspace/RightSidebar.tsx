@@ -16,7 +16,8 @@ export default function RightSidebar() {
   const open = useAppSelector((s) => s.ui.rightSidebarOpen);
 
   return (
-    <aside className={clsx("flex shrink-0 flex-col border-l border-line bg-panel", open ? "w-72" : "w-11")}>
+    // Desktop/tablet only; phones get the floating dock instead (MobileDock).
+    <aside className={clsx("flex shrink-0 flex-col border-l border-line bg-panel max-md:hidden", open ? "w-72" : "w-11")}>
       <div className="flex h-10 items-center justify-between border-b border-line px-1.5">
         {open && <span className="pl-1 text-xs font-semibold uppercase tracking-wide text-muted">Watchlist</span>}
         <ToolButton label={open ? "Collapse sidebar" : "Expand sidebar"} onClick={() => dispatch(toggleRightSidebar())}>

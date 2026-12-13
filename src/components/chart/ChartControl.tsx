@@ -18,7 +18,7 @@ export default function ChartControl({ label, active, onClick, children }: Props
       aria-pressed={active}
       onClick={onClick}
       className={clsx(
-        "rounded px-2 py-1 text-xs font-medium hover:bg-hover hover:text-fg",
+        "flex items-center justify-center rounded px-2 py-1 text-xs font-medium hover:bg-hover hover:text-fg max-md:min-h-9 max-md:min-w-9",
         active ? "text-accent" : "text-muted",
       )}
     >

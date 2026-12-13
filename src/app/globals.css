@@ -40,4 +40,7 @@ body {
 
 body {
   @apply bg-canvas font-sans text-fg antialiased;
+  /* Dragging the chart must not scroll/refresh the page, and double-tap must not zoom it. */
+  overscroll-behavior: none;
+  touch-action: manipulation;
 }

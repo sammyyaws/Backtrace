@@ -1,18 +1,22 @@
 "use client";
 
+import clsx from "clsx";
 import { DRAWING_GROUPS, POINTER_MODES } from "@/config/drawingTools";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setPointerMode } from "@/store/slices/toolsSlice";
 import Divider from "./Divider";
 import ToolButton from "./ToolButton";
 
-/** Left drawing toolbar (SRS §3.1.2). Renders src/config/drawingTools.ts. */
-export default function LeftToolbar() {
+/**
+ * Left drawing toolbar (SRS §3.1.2). Renders src/config/drawingTools.ts.
+ * `className` lets the mobile dock reuse it as an overlay rail.
+ */
+export default function LeftToolbar({ className }: { className?: string }) {
   const dispatch = useAppDispatch();
   const pointerMode = useAppSelector((s) => s.tools.pointerMode);
 
   return (
-    <aside className="flex w-11 shrink-0 flex-col items-center gap-1 border-r border-line bg-panel py-2">
+    <aside className={clsx("flex w-11 shrink-0 flex-col items-center gap-1 border-r border-line bg-panel py-2", className)}>
       {POINTER_MODES.map(({ id, label, icon: Icon }) => (
         <ToolButton key={id} label={label} active={pointerMode === id} onClick={() => dispatch(setPointerMode(id))}>
           <Icon size={17} />

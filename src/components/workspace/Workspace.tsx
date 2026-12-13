@@ -4,6 +4,7 @@ import ChartCanvas from "@/components/chart/ChartCanvas";
 import { useAppSelector } from "@/store/hooks";
 import BottomPanel from "./BottomPanel";
 import LeftToolbar from "./LeftToolbar";
+import MobileDock from "./MobileDock";
 import RightSidebar from "./RightSidebar";
 import TopToolbar from "./TopToolbar";
 
@@ -13,13 +14,14 @@ export default function Workspace() {
 
   return (
     // The theme name is a class that switches the CSS tokens in globals.css.
-    <div className={`${theme} flex h-dvh flex-col overflow-hidden bg-canvas text-fg`}>
+    <div className={`${theme} flex h-dvh flex-col overflow-hidden bg-canvas pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-fg`}>
       <TopToolbar />
       <div className="flex min-h-0 flex-1">
-        <LeftToolbar />
+        <LeftToolbar className="max-md:hidden" />
         <main className="flex min-w-0 flex-1 flex-col">
-          <div className="min-h-0 flex-1">
+          <div className="relative min-h-0 flex-1">
             <ChartCanvas />
+            <MobileDock />
           </div>
           <BottomPanel />
         </main>

@@ -16,6 +16,8 @@ Each kind of feature has a single place to change. If a change needs edits in se
 | Redux state for a feature | `src/store/slices/` | Create the slice and register it in `rootReducer` in `store/store.ts`. |
 | A backend API (Django) | `src/store/api/` | Create an RTK Query API, then register its reducer and middleware in `store/store.ts`. |
 | A page | `src/app/` | Pages that need Redux go under `src/app/(app)/`, so they inherit the store and loading skeleton. Static pages (landing, docs) go outside it. |
+| An app icon, name or install setting (PWA) | `src/app/manifest.ts`, `public/icons/` | Edit the manifest; replace the PNGs (192, 512, maskable 512, plus `public/apple-touch-icon.png`). |
+| Offline caching rules | `public/sw.js` | Change a strategy in the `fetch` handler, then bump `VERSION` so old caches are dropped. The service worker only registers in production builds. |
 
 ## Planned registries (Phase 2)
 

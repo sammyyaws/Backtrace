@@ -17,7 +17,14 @@ export default function BottomPanel() {
   const Content = active?.component;
 
   return (
-    <section className="shrink-0 border-t border-line bg-panel">
+    <section
+      className={clsx(
+        "shrink-0 border-t border-line bg-panel",
+        // Phones: no always-on strip eating chart height; open it as a sheet over the chart.
+        "max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:pb-[env(safe-area-inset-bottom)] max-md:shadow-2xl",
+        !open && "max-md:hidden",
+      )}
+    >
       <div className="flex h-9 items-center gap-1 px-2">
         {BOTTOM_PANEL_TABS.map((t) => (
           <button
@@ -42,7 +49,7 @@ export default function BottomPanel() {
         </ToolButton>
       </div>
       {open && (
-        <div className="h-40 overflow-auto">
+        <div className="h-40 max-md:h-[40dvh] overflow-auto">
           {Content ? (
             <Content />
           ) : (
