@@ -22,7 +22,8 @@ export function isTimeframeSupported(instrumentId: string, timeframe: Timeframe)
  * Load validated candles for an instrument and timeframe, aggregating from a
  * smaller native timeframe when the provider doesn't serve it directly.
  */
-export async function loadCandles({ instrumentId, timeframe, limit = 500 }: LoadCandlesArgs): Promise<Candle[]> {
+// 1000 bars (the provider maximum) gives indicators enough history to warm up (Indicator SRS §13).
+export async function loadCandles({ instrumentId, timeframe, limit = 1000 }: LoadCandlesArgs): Promise<Candle[]> {
   const instrument = getInstrument(instrumentId);
   if (!instrument) throw new Error(`Unknown instrument ${instrumentId}`);
   if (instrument.status !== "active") throw new Error(`${instrument.symbol}: no data provider configured yet`);

@@ -3,6 +3,7 @@ import type { AppStore } from "../store";
 import { workspaceApplied } from "../actions";
 import { setTheme } from "../slices/uiSlice";
 import { prefsLoaded, sanitizePrefs, type DrawingPrefsState } from "../slices/drawingPrefsSlice";
+import { indicatorPrefsLoaded, sanitizeIndicatorPrefs, type IndicatorPrefsState } from "../slices/indicatorPrefsSlice";
 import { DEFAULT_WATCHLIST_ID, watchlistsLoaded, type WatchlistState } from "../slices/watchlistSlice";
 import {
   persistenceUnavailable,
@@ -55,6 +56,8 @@ export class WorkspaceService {
       drawingsById: s.drawings.byId,
       drawingsOrder: s.drawings.order,
       prefs: s.drawingPrefs,
+      indicators: s.indicators,
+      indicatorPrefs: s.indicatorPrefs,
     };
   }
 
@@ -63,13 +66,14 @@ export class WorkspaceService {
     const b = this.track();
     return (
       a.chart !== b.chart || a.appearance !== b.appearance || a.watchlists !== b.watchlists || a.theme !== b.theme ||
-      a.drawingsById !== b.drawingsById || a.drawingsOrder !== b.drawingsOrder || a.prefs !== b.prefs
+      a.drawingsById !== b.drawingsById || a.drawingsOrder !== b.drawingsOrder || a.prefs !== b.prefs ||
+      a.indicators !== b.indicators || a.indicatorPrefs !== b.indicatorPrefs
     );
   }
 
   private snapshot(): WorkspaceSnapshot {
-    const { chart, appearance, watchlists, drawings } = this.state;
-    return { chart, appearance, activeWatchlistId: watchlists.activeId, drawings: { byId: drawings.byId, order: drawings.order } };
+    const { chart, appearance, watchlists, drawings, indicators } = this.state;
+    return { chart, appearance, activeWatchlistId: watchlists.activeId, drawings: { byId: drawings.byId, order: drawings.order }, indicators };
   }
 
   /** Restore saved state, then start autosaving. Safe to call more than once. */
@@ -79,14 +83,16 @@ export class WorkspaceService {
     const { dispatch } = this.store;
 
     try {
-      const [records, lists, activeId, theme, prefs] = await Promise.all([
+      const [records, lists, activeId, theme, prefs, indicatorPrefs] = await Promise.all([
         db.listWorkspaces(),
         db.listWatchlists(),
         db.getMeta<string>("activeWorkspaceId"),
         db.getMeta<string>("theme"),
         db.getMeta<unknown>("drawingPrefs"),
+        db.getMeta<unknown>("indicatorPrefs"),
       ]);
       dispatch(prefsLoaded(sanitizePrefs(prefs)));
+      dispatch(indicatorPrefsLoaded(sanitizeIndicatorPrefs(indicatorPrefs)));
 
       if (lists.length > 0) {
         dispatch(watchlistsLoaded({ lists: lists.map(({ id, name, instrumentIds }) => ({ id, name, instrumentIds })), activeId: DEFAULT_WATCHLIST_ID }));
@@ -157,6 +163,7 @@ export class WorkspaceService {
           appearance: current.appearance,
           activeWatchlistId: current.watchlists.activeId,
           drawings: { byId: current.drawingsById, order: current.drawingsOrder },
+          indicators: current.indicators,
         },
       });
       if (this.writtenWatchlists !== current.watchlists.lists) {
@@ -165,6 +172,7 @@ export class WorkspaceService {
       }
       await db.setMeta("theme", current.theme);
       if (current.prefs.loaded) await db.setMeta("drawingPrefs", stripPrefs(current.prefs));
+      if (current.indicatorPrefs.loaded) await db.setMeta("indicatorPrefs", stripIndicatorPrefs(current.indicatorPrefs));
       dispatch(workspaceSaved({ id: activeId, updatedAt }));
     } catch {
       dispatch(setSaveState("error"));
@@ -264,3 +272,5 @@ export function getWorkspaceService(store: AppStore): WorkspaceService {
   }
   return service;
 }
+
+const stripIndicatorPrefs = (prefs: IndicatorPrefsState): Omit<IndicatorPrefsState, "loaded"> => ({ favorites: prefs.favorites, recent: prefs.recent });

@@ -4,6 +4,8 @@ import ChartCanvas from "@/components/chart/ChartCanvas";
 import { useEffect } from "react";
 import DrawingBar from "@/components/drawing/DrawingBar";
 import DrawingDialog from "@/components/drawing/DrawingDialog";
+import IndicatorLibrary from "@/components/indicators/IndicatorLibrary";
+import IndicatorSettingsDialog from "@/components/indicators/IndicatorSettingsDialog";
 import DrawingHint from "@/components/drawing/DrawingHint";
 import ToolFlyout from "@/components/drawing/ToolFlyout";
 import { useAppSelector } from "@/store/hooks";
@@ -48,6 +50,8 @@ export default function Workspace() {
         <RightSidebar />
       </div>
       <DrawingDialog />
+      <IndicatorLibrary />
+      <IndicatorSettingsDialog />
     </div>
   );
 }

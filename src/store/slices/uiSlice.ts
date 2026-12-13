@@ -15,6 +15,10 @@ export interface UiState {
   toolMenu: string | null;
   /** The full drawing settings dialog (all options of the selected drawing). */
   drawingDialogOpen: boolean;
+  /** Indicator library (search and add) open. */
+  indicatorLibraryOpen: boolean;
+  /** Indicator whose settings dialog is open, or null. */
+  indicatorDialogId: string | null;
 }
 
 const initialState: UiState = {
@@ -25,6 +29,8 @@ const initialState: UiState = {
   mobileWatchlistOpen: false,
   toolMenu: null,
   drawingDialogOpen: false,
+  indicatorLibraryOpen: false,
+  indicatorDialogId: null,
 };
 
 const uiSlice = createSlice({
@@ -57,6 +63,12 @@ const uiSlice = createSlice({
     setDrawingDialogOpen(state, action: PayloadAction<boolean>) {
       state.drawingDialogOpen = action.payload;
     },
+    setIndicatorLibraryOpen(state, action: PayloadAction<boolean>) {
+      state.indicatorLibraryOpen = action.payload;
+    },
+    setIndicatorDialog(state, action: PayloadAction<string | null>) {
+      state.indicatorDialogId = action.payload;
+    },
   },
 });
 
@@ -69,5 +81,7 @@ export const {
   setMobileWatchlistOpen,
   setToolMenu,
   setDrawingDialogOpen,
+  setIndicatorLibraryOpen,
+  setIndicatorDialog,
 } = uiSlice.actions;
 export default uiSlice.reducer;

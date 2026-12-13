@@ -20,6 +20,8 @@ import OhlcLegend from "./OhlcLegend";
 import ChartControl from "./ChartControl";
 import { DrawingController } from "./drawing/DrawingController";
 import { DrawingEngine } from "./drawing/DrawingEngine";
+import { IndicatorChartAdapter } from "./indicators/IndicatorChartAdapter";
+import IndicatorLegends from "./indicators/IndicatorLegends";
 
 /**
  * Hosts the Lightweight Charts instance. Chart types come from the registry in
@@ -33,6 +35,9 @@ export default function ChartCanvas() {
   const mountedRef = useRef<MountedSeries | null>(null);
   /** Drawing engine: paints drawings inside the chart and handles drawing gestures (components/chart/drawing). */
   const engineRef = useRef<DrawingEngine | null>(null);
+  /** Indicator engine: calculators, series, panes and legends (components/chart/indicators). */
+  const [indicators, setIndicators] = useState<IndicatorChartAdapter | null>(null);
+  const indicatorsRef = useRef<IndicatorChartAdapter | null>(null);
 
   const { instrumentId, timeframe, chartType, priceScaleMode } = useAppSelector((s) => s.chart);
   const pointerMode = useAppSelector((s) => s.tools.pointerMode);
@@ -62,7 +67,15 @@ export default function ChartCanvas() {
     controller.start();
     engineRef.current = engine;
 
+    const adapter = new IndicatorChartAdapter(chart, store, containerRef.current);
+    adapter.start();
+    indicatorsRef.current = adapter;
+    setIndicators(adapter);
+
     return () => {
+      adapter.dispose();
+      indicatorsRef.current = null;
+      setIndicators(null);
       controller.stop();
       engine.dispose();
       engineRef.current = null;
@@ -108,7 +121,14 @@ export default function ChartCanvas() {
     });
     // The series is re-created on type/instrument/theme change, so drawings re-attach every time.
     engineRef.current?.attach(chart, mountedRef.current.series);
+    // Indicators are re-created after the candles so they draw on top of them.
+    indicatorsRef.current?.setMainSeries(mountedRef.current.series);
   }, [chartType, instrument, palette]);
+
+  // Indicator inputs: the candles they calculate on, and the instrument's price decimals.
+  useEffect(() => {
+    indicatorsRef.current?.setMarket({ candles: candles ?? [], instrumentId, timeframe, pricePrecision: instrument?.pricePrecision ?? 2 });
+  }, [candles, instrumentId, timeframe, instrument, indicators]);
 
   // Drawing engine inputs: candles (for time mapping and magnet), price format, colours for handles.
   useEffect(() => {
@@ -132,10 +152,13 @@ export default function ChartCanvas() {
   }, [candles]);
 
   return (
-    <div className="relative h-full w-full">
+    // `isolate`: the chart library gives its pane separators a high z-index; keep that inside the chart
+    // so dialogs and menus always open above it.
+    <div className="relative isolate h-full w-full">
       <div ref={containerRef} className="absolute inset-0" />
 
       <OhlcLegend instrument={instrument} timeframe={timeframe} candle={legendCandle} palette={palette} />
+      {indicators && <IndicatorLegends adapter={indicators} />}
 
       {(isFetching || error) && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center text-sm text-muted">

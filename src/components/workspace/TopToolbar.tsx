@@ -7,6 +7,7 @@ import { TbMathFunction } from "react-icons/tb";
 import { CHART_TYPES } from "@/lib/chart-types";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setChartType } from "@/store/slices/chartSlice";
+import { setIndicatorLibraryOpen } from "@/store/slices/uiSlice";
 import { toggleTheme } from "@/store/slices/uiSlice";
 import { useInstallPrompt } from "@/components/pwa/useInstallPrompt";
 import ChartSettings from "./ChartSettings";
@@ -29,6 +30,7 @@ export default function TopToolbar() {
       <TimeframeSelect />
       <Divider />
       <ChartTypePicker />
+      <IndicatorsButton />
       <Divider className="max-md:hidden" />
       <EditActions />
       <div className="ml-auto flex items-center gap-0.5">
@@ -140,13 +142,22 @@ function ChartTypeMenu() {
   );
 }
 
-/** Indicators and undo/redo: present in the layout, wired up in Phase 2. */
+/** Opens the indicator library (Indicator SRS §3). Icon only on phones. */
+function IndicatorsButton() {
+  const dispatch = useAppDispatch();
+  const count = useAppSelector((s) => s.indicators.order.length);
+  return (
+    <ToolButton label="Indicators" onClick={() => dispatch(setIndicatorLibraryOpen(true))} className="relative">
+      <TbMathFunction size={18} /> <span className="text-xs max-md:hidden">Indicators</span>
+      {count > 0 && <span className="absolute right-0 top-0.5 rounded-full bg-accent px-1 text-[9px] leading-3 text-white md:hidden">{count}</span>}
+    </ToolButton>
+  );
+}
+
+/** Undo/redo: present in the layout, wired up later. */
 function EditActions() {
   return (
     <div className="flex items-center gap-0.5 max-md:hidden">
-      <ToolButton label="Indicators (coming in Phase 2)" disabled>
-        <TbMathFunction size={18} /> <span className="text-xs">Indicators</span>
-      </ToolButton>
       <ToolButton label="Undo (coming soon)" disabled>
         <MdUndo size={18} />
       </ToolButton>
