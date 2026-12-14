@@ -10,7 +10,7 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt
 
 COPY . .
-RUN useradd --create-home --uid 1000 app && DJANGO_DEBUG=true python manage.py collectstatic --noinput >/dev/null
+RUN useradd --create-home --uid 1000 app && DJANGO_DEBUG=true python manage.py collectstatic --noinput --clear >/dev/null
 USER app
 
 EXPOSE 8000

@@ -54,6 +54,7 @@ python manage.py makemigrations --check --dry-run
 
 - `DJANGO_DEBUG=false`, a long random `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` set.
 - `FRONTEND_ORIGINS` = the site's exact origin (e.g. `https://backtrace.app`), or CSRF checks fail.
+- Static files (admin styling) are served by WhiteNoise from the API itself; the Docker build runs `collectstatic`. Without Docker, run `python manage.py collectstatic --noinput --clear` after each deploy.
 - HTTPS everywhere (auth cookies are `Secure` when DEBUG is off). Consider `SECURE_HSTS_SECONDS`.
 - `REDIS_URL` (required for live data, WebSockets across processes and Celery).
 - `MARKET_DATA_CREDENTIALS_KEY` set once and kept (encrypts provider credentials).

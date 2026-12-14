@@ -76,6 +76,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # serves /static/ (admin CSS/JS) under uvicorn
     "apps.core.middleware.ApiTrailingSlashMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -286,8 +287,19 @@ TIME_ZONE = "UTC"  # stored times are UTC (SRS §6.2); display zones are a user 
 USE_I18N = True
 USE_TZ = True
 
+# Static files (the admin's CSS/JS) are served by WhiteNoise from the API process itself; uvicorn and
+# gunicorn don't serve them. In production they come from STATIC_ROOT (`collectstatic`, done in the
+# Dockerfile) with hashed, compressed, long-cached names. In DEBUG they are read straight from the apps,
+# so nothing goes stale after a Django upgrade or a code change.
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
+WHITENOISE_USE_FINDERS = DEBUG
+WHITENOISE_AUTOREFRESH = DEBUG
+WHITENOISE_MANIFEST_STRICT = False  # a missing manifest entry falls back to the plain name instead of a 500
 
 LOGGING = {
     "version": 1,
