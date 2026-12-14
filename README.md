@@ -1,69 +1,35 @@
-# Backtrace
+# Backtrace — backend
 
-A free, web-based financial charting and technical analysis platform, built as an open alternative to TradingView. It has no artificial limits on drawings, indicators or workspaces.
-
-See [`docs/SRS.md`](docs/SRS.md) for the full Software Requirements Specification and [`docs/EXTENDING.md`](docs/EXTENDING.md) for where to add new features.
-
-## Stack
+The Django API for [Backtrace](https://github.com/sammyyaws/Backtrace), a free, web-based charting and
+technical analysis platform. This branch holds the backend only; the Next.js frontend lives on `main`.
 
 | Area | Technology |
 | --- | --- |
-| Frontend | Next.js 16 (App Router), TypeScript, Tailwind CSS 4 |
-| State | Redux Toolkit, RTK Query |
-| Charts | TradingView Lightweight Charts 5 |
-| Tests | Vitest |
-| Backend | Django 6, Django REST Framework, PostgreSQL 16, JWT in httpOnly cookies (`backend/`) |
+| API | Django 6, Django REST Framework |
+| Database | PostgreSQL 16 |
+| Auth | JWT in httpOnly cookies |
+| Local stack | Docker Compose |
 
 ## Getting started
 
 ```bash
-npm install
-npm run dev        # http://localhost:3000 → open /chart
+docker compose up --build                              # PostgreSQL + API on http://localhost:8000
+docker compose exec api python manage.py createsuperuser
 ```
 
-Other scripts: `npm run build`, `npm run lint`, `npm run typecheck`, `npm test`.
+Or run it without Docker: see [backend/README.md](backend/README.md).
+Interactive API docs: `http://localhost:8000/api/docs/`.
 
-Copy `.env.example` to `.env.local` to override the market data endpoint.
-
-Accounts and cloud saving need the Django API: see [backend/README.md](backend/README.md) (or
-`docker compose up --build`), then set `BACKEND_URL=http://localhost:8000` in `.env.local`.
-How it works: [docs/BACKEND.md](docs/BACKEND.md).
-
-## Project structure
+## Layout
 
 ```
-src/
-  app/
-    page.tsx                 Landing page
-    (app)/layout.tsx         Redux store for the interactive routes
-    (app)/chart/page.tsx     Chart workspace
-  config/                    Feature lists and theme palettes (drawing tools, bottom tabs, chart colours)
-  components/
-    workspace/               Top toolbar, left drawing toolbar, right sidebar + watchlist, bottom panel
-    chart/                   Chart canvas, OHLC legend, chart options
-  lib/chart-types/           Chart type registry: one file per type
-  lib/market/                Provider-independent market data layer (no UI)
-    types.ts                 Candle, Instrument, ChartType
-    timeframes.ts            Timeframes and fetch planning (native vs aggregated)
-    aggregate.ts             Lower → higher timeframe aggregation
-    validate.ts              OHLC validation, de-duplication, ordering
-    heikinAshi.ts            Heikin Ashi transform
-    instruments.ts           Seed instrument list
-    providers/               Data provider adapters (Binance for now)
-    service.ts               loadCandles(): provider → validate → aggregate
-  store/                     Redux store, slices, RTK Query API
-docs/SRS.md                  Requirements specification
+backend/            Django project (config/, apps/, Dockerfile, requirements)
+docker-compose.yml  PostgreSQL + API for local development
+docs/BACKEND.md     How the API works (auth, endpoints, limits)
+docs/SRS.md         Software Requirements Specification
 ```
 
-## Architecture notes
+## Connecting the frontend
 
-- **Provider-independent market data:** the chart only uses `loadCandles()`. Adding a provider means writing an adapter in `lib/market/providers/`. The Django `/api/market-data/` endpoint will replace the direct Binance call.
-- **Timeframes:** timeframes the provider doesn't serve directly (5s, 15s, 30s, 45m, 3H) are built from smaller candles. Missing candles are never filled in.
-- **Honest data:** instruments without a configured provider (forex, indices, gold) are listed but disabled, never shown with simulated prices.
-- **Chart and analysis are separate:** indicator and drawing engines (Phase 2) will live in their own modules and use time and price coordinates, not screen pixels.
-
-## Roadmap
-
-- **Phase 1, charting foundation:** workspace layout, chart types (candles, OHLC bars, line, Heikin Ashi), timeframes, symbol search, OHLC legend, dark and light themes, log scale *(in progress)*. Still to do: watchlist CRUD and prices, chart customisation, workspace persistence (IndexedDB first, then cloud).
-- **Phase 2, drawing and indicator engine.**
-- **Phase 3, market replay. Phase 4, backtesting. Phase 5, advanced features.**
+On `main`, set `BACKEND_URL=http://localhost:8000` in `.env.local` and run `npm run dev`; Next forwards
+`/api/*` to this API so cookies stay same-origin.

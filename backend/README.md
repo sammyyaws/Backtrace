@@ -20,7 +20,7 @@ python manage.py createsuperuser                        # for /admin/
 python manage.py runserver 8000
 ```
 
-Then in the repo root, create `.env.local` with `BACKEND_URL=http://localhost:8000` and run `npm run dev`.
+Then in the frontend (`main` branch), create `.env.local` with `BACKEND_URL=http://localhost:8000` and run `npm run dev`.
 The site forwards `/api/*` to Django, so login cookies work on `http://localhost:3000`.
 
 ## Docker

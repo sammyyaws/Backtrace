@@ -1,5 +1,5 @@
-# Local stack: PostgreSQL + the Django API. Run the Next.js site with `npm run dev` and
-# BACKEND_URL=http://localhost:8000 in .env.local.
+# Local stack: PostgreSQL + the Django API. The Next.js frontend (main branch) connects with
+# BACKEND_URL=http://localhost:8000 in its .env.local.
 #
 #   docker compose up --build
 #   docker compose exec api python manage.py createsuperuser
