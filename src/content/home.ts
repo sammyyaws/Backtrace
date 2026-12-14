@@ -28,7 +28,7 @@ export const HERO = {
   headline: "Technical analysis, built around your trading style.",
   description:
     "Backtrace brings charting, drawing tools and technical indicators into one workspace. Analyse the markets your way, with tools that adapt to your approach.",
-  primary: { label: "Start analysing", href: "/register" },
+  primary: { label: "Start analysing", href: "/chart" },
   secondary: { label: "Explore features", href: "#features" },
 };
 
