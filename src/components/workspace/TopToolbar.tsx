@@ -8,6 +8,7 @@ import { CHART_TYPES } from "@/lib/chart-types";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setChartType } from "@/store/slices/chartSlice";
 import { setIndicatorLibraryOpen } from "@/store/slices/uiSlice";
+import { setPriceActionEnabled } from "@/store/slices/priceActionSlice";
 import { toggleTheme } from "@/store/slices/uiSlice";
 import { useInstallPrompt } from "@/components/pwa/useInstallPrompt";
 import ChartSettings from "./ChartSettings";
@@ -31,6 +32,7 @@ export default function TopToolbar() {
       <Divider />
       <ChartTypePicker />
       <IndicatorsButton />
+      <PriceActionButton />
       <Divider className="max-md:hidden" />
       <EditActions />
       <div className="ml-auto flex items-center gap-0.5">
@@ -150,6 +152,18 @@ function IndicatorsButton() {
     <ToolButton label="Indicators" onClick={() => dispatch(setIndicatorLibraryOpen(true))} className="relative">
       <TbMathFunction size={18} /> <span className="text-xs max-md:hidden">Indicators</span>
       {count > 0 && <span className="absolute right-0 top-0.5 rounded-full bg-accent px-1 text-[9px] leading-3 text-white md:hidden">{count}</span>}
+    </ToolButton>
+  );
+}
+
+/** Switches automatic price action on/off (details and layers are in the Price action panel). */
+function PriceActionButton() {
+  const dispatch = useAppDispatch();
+  const on = useAppSelector((s) => s.priceAction.enabled);
+  return (
+    <ToolButton label={on ? "Price action: on (click to turn off)" : "Price action: off (click to turn on)"} active={on} onClick={() => dispatch(setPriceActionEnabled(!on))}>
+      <span className="text-[11px] font-semibold tracking-tight">PA</span>
+      <span className="text-xs max-md:hidden">Price action</span>
     </ToolButton>
   );
 }

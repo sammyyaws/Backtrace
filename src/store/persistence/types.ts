@@ -1,6 +1,7 @@
 import type { AppearanceState } from "@/lib/appearance";
 import type { DrawingsData } from "@/lib/drawing/sanitize";
 import type { IndicatorsData } from "@/lib/indicators";
+import type { PriceActionSettings } from "@/lib/priceaction/display";
 import type { ChartState } from "../slices/chartSlice";
 
 /**
@@ -15,6 +16,8 @@ export interface WorkspaceSnapshot {
   drawings: DrawingsData;
   /** Indicator instances and panes (Indicator Engine SRS §16). */
   indicators: IndicatorsData;
+  /** Price action display settings (Price Action SRS §18.5). */
+  priceAction: PriceActionSettings;
 }
 
 /** A workspace as stored in IndexedDB. */
