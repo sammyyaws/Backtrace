@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { useMemo, useState } from "react";
 import { MdArrowDownward, MdArrowUpward, MdClose, MdSearch } from "react-icons/md";
 import { PiStar, PiStarFill } from "react-icons/pi";
-import { CATEGORY_ICONS } from "@/config/drawingTools";
+import { CATEGORY_ICONS, toolIcon } from "@/config/drawingTools";
 import { CATEGORIES, getTool, TOOLS } from "@/lib/drawing/registry";
 import type { AnyTool } from "@/lib/drawing/types";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -114,7 +114,7 @@ function Panel({ initial, onClose }: { initial: string; onClose: () => void }) {
           )}
           {tools.map((t, i) => {
             const fav = favorites.includes(t.id);
-            const Icon = CATEGORY_ICONS[t.category];
+            const Icon = toolIcon(t);
             return (
               <li key={t.id} className="group flex items-center">
                 <button

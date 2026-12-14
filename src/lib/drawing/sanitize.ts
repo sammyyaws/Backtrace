@@ -9,7 +9,22 @@ import type { Anchor, Drawing } from "./types";
  * but they render nothing.
  */
 
-export const MAX_DRAWINGS = 5000;
+/**
+ * PERFORMANCE SAFEGUARD (SRS §10.2 "unlimited drawings subject to documented performance
+ * safeguards"): one workspace holds at most DRAWING_LIMIT drawings across all its symbols. Every
+ * drawing is hit-tested and checked for visibility on each frame, and saved with the workspace, so
+ * a cap keeps the chart responsive and saves fast. The app warns from DRAWING_WARN_AT, and at the
+ * limit it REFUSES new drawings, pastes and duplicates with a clear message. It never deletes any.
+ */
+export const DRAWING_LIMIT = 5000;
+export const DRAWING_WARN_AT = 4500;
+/**
+ * Loading never silently drops drawings at DRAWING_LIMIT (a workspace may legitimately be at the
+ * limit). This much higher ceiling only protects against corrupted data, and is logged if hit.
+ */
+const MAX_STORED = 100_000;
+/** @deprecated use DRAWING_LIMIT */
+export const MAX_DRAWINGS = DRAWING_LIMIT;
 const MAX_ANCHORS = 2000;
 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -67,7 +82,11 @@ export function sanitizeDrawings(raw: unknown): DrawingsData {
   const source = r.byId && typeof r.byId === "object" ? (r.byId as Record<string, unknown>) : {};
   const ids = [...list.filter((x): x is string => typeof x === "string"), ...Object.keys(source)];
   for (const id of ids) {
-    if (byId[id] || order.length >= MAX_DRAWINGS) continue;
+    if (byId[id]) continue;
+    if (order.length >= MAX_STORED) {
+      console.warn(`[drawings] more than ${MAX_STORED} drawings in saved data; the rest were not loaded (data looks corrupted)`);
+      break;
+    }
     const d = sanitizeDrawing(source[id]);
     if (d && d.id === id) {
       byId[id] = d;

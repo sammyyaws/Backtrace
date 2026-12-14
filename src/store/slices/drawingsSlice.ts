@@ -1,6 +1,6 @@
 import { createSlice, current, nanoid, type PayloadAction } from "@reduxjs/toolkit";
 import type { Anchor, Drawing, DrawingStyle } from "@/lib/drawing/types";
-import { EMPTY_DRAWINGS, type DrawingsData } from "@/lib/drawing/sanitize";
+import { DRAWING_LIMIT, EMPTY_DRAWINGS, type DrawingsData } from "@/lib/drawing/sanitize";
 import { workspaceApplied } from "../actions";
 
 /**
@@ -27,6 +27,11 @@ export interface DrawingsState extends DrawingsData {
   hideAll: boolean;
   /** Key of the last coalesced edit, so a slider drag becomes one undo step. */
   lastKey: string | null;
+  /**
+   * Time (ms) a new drawing, paste or duplicate was last refused because the workspace is at the
+   * drawing limit. The limit notice uses it to explain why nothing appeared. Not saved.
+   */
+  limitHitAt: number | null;
 }
 
 const HISTORY_LIMIT = 200;
@@ -40,7 +45,15 @@ const initialState: DrawingsState = {
   txn: null,
   hideAll: false,
   lastKey: null,
+  limitHitAt: null,
 };
+
+/** Would adding `n` drawings go over the per-workspace limit? Records the refusal if so. */
+function overLimit(state: S, n: number): boolean {
+  if (state.order.length + n <= DRAWING_LIMIT) return false;
+  state.limitHitAt = Date.now();
+  return true;
+}
 
 type S = DrawingsState;
 
@@ -84,6 +97,7 @@ const drawingsSlice = createSlice({
   reducers: {
     addDrawing(state, action: PayloadAction<Drawing>) {
       const d = action.payload;
+      if (overLimit(state, 1)) return;
       record(state, `Add ${d.name}`);
       state.byId[d.id] = d;
       state.order.push(d.id);
@@ -189,6 +203,8 @@ const drawingsSlice = createSlice({
     /** Paste the clipboard onto `instrumentId`, shifted by dTime/dPrice so copies don't hide the originals. */
     paste(state, action: PayloadAction<{ instrumentId: string; dTime: number; dPrice: number }>) {
       if (state.clipboard.length === 0) return;
+      // All or nothing: a half-pasted group would be confusing.
+      if (overLimit(state, state.clipboard.length)) return;
       record(state, "Paste");
       const groupMap = new Map<string, string>();
       const created: string[] = [];
@@ -213,6 +229,7 @@ const drawingsSlice = createSlice({
     duplicateSelection(state, action: PayloadAction<{ dTime: number; dPrice: number }>) {
       const sources = state.selectedIds.map((id) => state.byId[id]).filter(Boolean);
       if (sources.length === 0) return;
+      if (overLimit(state, sources.length)) return;
       record(state, "Duplicate");
       const groupMap = new Map<string, string>();
       const created: string[] = [];

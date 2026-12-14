@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { useMemo, useState } from "react";
 import { MdSearch } from "react-icons/md";
 import { PiArrowLineDown, PiArrowLineUp, PiEye, PiEyeSlash, PiLinkSimple, PiLinkSimpleBreak, PiLockSimple, PiLockSimpleOpen, PiTrash } from "react-icons/pi";
-import { CATEGORY_ICONS } from "@/config/drawingTools";
+import { toolIcon } from "@/config/drawingTools";
 import { getTool } from "@/lib/drawing/registry";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { groupSelection, removeDrawings, reorder, setSelection, toggleSelection, ungroupSelection, updateDrawing } from "@/store/slices/drawingsSlice";
@@ -56,7 +56,7 @@ export default function DrawingsPanel() {
         <ul className="min-h-0 flex-1 overflow-y-auto" aria-label="Drawings">
           {items.map((d) => {
             const tool = getTool(d.tool);
-            const Icon = tool ? CATEGORY_ICONS[tool.category] : undefined;
+            const Icon = tool ? toolIcon(tool) : undefined;
             const isSel = selectedIds.includes(d.id);
             return (
               <li key={d.id} className={clsx("group flex items-center gap-1 border-b border-line/50 pl-2 pr-1", isSel ? "bg-hover" : "hover:bg-hover/60")}>

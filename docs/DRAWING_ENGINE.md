@@ -48,11 +48,26 @@ screen points ──► tool.build(ctx) ──► Shape[]  (PolyShape | TextShap
 
 ### Favourites bar
 
-Tools starred in the picker appear in a floating **favourites bar** on the chart (Drawing Tools Spec §8), in the
-order set in the picker's Favourites tab (up/down arrows there). One click activates a tool; clicking it again
+Tools starred in the picker appear in a floating **favourites bar** on the chart (Drawing Tools Spec §8), as icons
+(the name is in the tooltip), in the order set in the picker's Favourites tab (up/down arrows there). One click activates a tool; clicking it again
 leaves it. Drag the bar by its grip; × hides it and the star button in the left toolbar shows it again. Its
 visibility and position (fractions of the chart area) are saved with the user's drawing preferences
 (`drawingPrefs.favoritesBar`). Component: `src/components/drawing/FavoritesBar.tsx`.
+
+### Tool icons
+
+Every tool has its own icon (`TOOL_ICONS` in `src/config/drawingTools.ts`), used by the picker, the favourites bar
+and the Drawings panel. A test (`src/config/drawingTools.test.ts`) fails if a tool has no icon or two tools share one.
+
+### Drawing limit (performance safeguard)
+
+A workspace holds at most **5,000 drawings** across all its symbols (`DRAWING_LIMIT` in `lib/drawing/sanitize.ts`).
+Every drawing is checked on each frame and saved with the workspace, so the cap keeps the chart responsive.
+- From 4,500 drawings an amber note shows the count (dismissable).
+- At the limit, new drawings, pastes and duplicates are **refused** (a paste or duplicate that would go over is
+  refused as a whole) and a red note explains why. Nothing is ever deleted automatically.
+- Loading a saved workspace never drops drawings at the limit; only a far higher ceiling (100,000) guards against
+  corrupted data, and it is logged if hit.
 
 ### Pointer modes vs tools
 

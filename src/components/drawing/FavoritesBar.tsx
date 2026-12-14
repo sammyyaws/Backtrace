@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { useLayoutEffect, useRef, useState } from "react";
 import { MdClose, MdEdit } from "react-icons/md";
 import { PiDotsSixVertical } from "react-icons/pi";
-import { CATEGORY_ICONS } from "@/config/drawingTools";
+import { toolIcon } from "@/config/drawingTools";
 import { getTool } from "@/lib/drawing/registry";
 import type { AnyTool } from "@/lib/drawing/types";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -16,7 +16,8 @@ import { setToolMenu } from "@/store/slices/uiSlice";
  * Favourites bar (Drawing Tools Spec §8 "favourite tools").
  *
  * A small floating bar over the chart with the tools the user starred in the tool picker, in the
- * order they arranged them there. One tap activates a tool; tapping the active tool again leaves it.
+ * order they arranged them there, shown as icons only (the name is in the tooltip and read out by
+ * screen readers). One tap activates a tool; tapping the active tool again leaves it.
  *
  * - Drag it by the grip (mouse or touch). Its position is saved as a fraction of the free space in
  *   the chart area, so it stays inside the chart when the window resizes or the phone rotates.
@@ -106,22 +107,22 @@ export default function FavoritesBar() {
       </div>
       <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto">
         {tools.map((t) => {
-          const Icon = CATEGORY_ICONS[t.category];
+          const Icon = toolIcon(t);
           const active = activeToolId === t.id;
           return (
             <button
               key={t.id}
               type="button"
               aria-pressed={active}
+              aria-label={t.name}
               title={t.shortcut ? `${t.name} (${t.shortcut})` : t.name}
               onClick={() => dispatch(setActiveTool(active ? null : t.id))}
               className={clsx(
-                "flex h-8 shrink-0 items-center gap-1.5 rounded px-2 text-xs",
+                "flex h-8 w-8 shrink-0 items-center justify-center rounded max-md:h-9 max-md:w-9",
                 active ? "bg-accent/15 text-accent" : "text-fg hover:bg-hover",
               )}
             >
-              <Icon size={15} className={active ? "text-accent" : "text-muted"} />
-              <span className="max-w-[7rem] truncate max-md:max-w-[4.5rem]">{t.name}</span>
+              <Icon size={18} />
             </button>
           );
         })}

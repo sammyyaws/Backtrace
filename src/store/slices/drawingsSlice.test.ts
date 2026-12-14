@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { makeStore } from "../store";
 import { workspaceApplied } from "../actions";
 import { defaultSnapshot, sanitizeSnapshot } from "../persistence/snapshot";
-import { sanitizeDrawings } from "@/lib/drawing/sanitize";
+import { DRAWING_LIMIT, sanitizeDrawings } from "@/lib/drawing/sanitize";
 import { DEFAULT_STYLE } from "@/lib/drawing/style";
 import type { Drawing } from "@/lib/drawing/types";
-import {
-  addDrawing, beginTransaction, copySelection, endTransaction, groupSelection, paste, redo, removeDrawings, reorder,
+import reducer, {
+  addDrawing, beginTransaction, copySelection, duplicateSelection, endTransaction, groupSelection, paste, redo, removeDrawings, reorder,
   setSelection, undo, updateDrawing,
 } from "./drawingsSlice";
 import { addCustomColor, colorUsed, moveCustomColor, sanitizePrefs } from "./drawingPrefsSlice";
@@ -141,5 +141,44 @@ describe("drawingPrefsSlice", () => {
     expect(p.favorites).toEqual(["trendline"]);
     expect(p.toolStyles).toEqual({});
     expect(p.magnet).toBe(false);
+  });
+});
+
+describe("drawing limit (performance safeguard)", () => {
+  // Fill a workspace to the limit directly through the reducer, then try to add more.
+  const fill = (n: number) => {
+    let s = reducer(undefined, { type: "init" });
+    const byId: Record<string, Drawing> = {};
+    const order: string[] = [];
+    for (let i = 0; i < n; i++) { const d = mk(`d${i}`); byId[d.id] = d; order.push(d.id); }
+    s = { ...s, byId, order };
+    return s;
+  };
+  const mk = (id: string): Drawing => ({ id, tool: "trendline", name: "Trend Line", instrumentId: "x", anchors: [{ time: 1, price: 1 }, { time: 2, price: 2 }], style: { ...DEFAULT_STYLE }, props: {}, visible: true, locked: false, createdAt: 0, updatedAt: 0 });
+
+  it("refuses new drawings at the limit and records why", () => {
+    const s = reducer(fill(DRAWING_LIMIT), addDrawing(mk("extra")));
+    expect(s.order).toHaveLength(DRAWING_LIMIT);
+    expect(s.byId.extra).toBeUndefined();
+    expect(s.limitHitAt).not.toBeNull();
+  });
+
+  it("allows drawing up to the limit", () => {
+    const s = reducer(fill(DRAWING_LIMIT - 1), addDrawing(mk("last")));
+    expect(s.order).toHaveLength(DRAWING_LIMIT);
+    expect(s.limitHitAt).toBeNull();
+  });
+
+  it("refuses a paste or duplicate that would go over, as a whole", () => {
+    let s = fill(DRAWING_LIMIT - 1);
+    s = reducer(s, setSelection(["d0", "d1"]));
+    s = reducer(s, duplicateSelection({ dTime: 1, dPrice: 1 }));
+    expect(s.order).toHaveLength(DRAWING_LIMIT - 1);
+    expect(s.limitHitAt).not.toBeNull();
+  });
+
+  it("loading a workspace at the limit never drops drawings", () => {
+    const data = fill(DRAWING_LIMIT);
+    expect(sanitizeDrawings({ byId: data.byId, order: data.order }).order).toHaveLength(DRAWING_LIMIT);
   });
 });
