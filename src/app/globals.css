@@ -10,6 +10,8 @@
  */
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Public site (homepage, auth): one variable family, width axis used for headlines. */
+  --font-brand: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --color-canvas: #f1f5f9;      /* app background behind panels */
@@ -57,4 +59,13 @@ body {
 [data-draw-cursor="pointer"],
 [data-draw-cursor="pointer"] * {
   cursor: pointer !important;
+}
+
+/* Public pages scroll normally (the chart workspace locks overscroll for drag gestures). */
+.public-site {
+  overscroll-behavior: auto;
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  .public-site { scroll-behavior: auto; }
 }
