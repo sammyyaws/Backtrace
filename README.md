@@ -29,6 +29,16 @@ Accounts and cloud saving need the Django API, which lives on the `backend` bran
 (`git checkout backend`, then see `backend/README.md` and `docs/BACKEND.md` there). Run it, then set
 `BACKEND_URL=http://localhost:8000` in `.env.local`.
 
+### Cloud sync
+
+The app is local-first: everything is saved to IndexedDB on the device, logged in or not. When a
+user is logged in, `src/store/persistence/CloudSync.ts` copies workspaces, watchlists and
+preferences to their account in the background and downloads changes made on other devices
+(on login, on focus and when coming back online). If two devices edit the same workspace, nothing is
+lost: this device's version is kept as "<name> (this device)". Logging out removes the account's
+data from the device. API calls go through `src/lib/api/client.ts`, which renews the 15-minute
+login token automatically.
+
 ## Project structure
 
 ```

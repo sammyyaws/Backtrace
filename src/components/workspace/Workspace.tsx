@@ -11,7 +11,7 @@ import DrawingLimitNotice from "@/components/drawing/DrawingLimitNotice";
 import FavoritesBar from "@/components/drawing/FavoritesBar";
 import ToolFlyout from "@/components/drawing/ToolFlyout";
 import { useAppSelector } from "@/store/hooks";
-import { useWorkspaceService } from "@/store/persistence/usePersistence";
+import { useCloudSync, useWorkspaceService } from "@/store/persistence/usePersistence";
 import BottomPanel from "./BottomPanel";
 import LeftToolbar from "./LeftToolbar";
 import MobileDock from "./MobileDock";
@@ -24,11 +24,13 @@ export default function Workspace() {
   const theme = useAppSelector((s) => s.ui.theme);
   const status = useAppSelector((s) => s.workspace.status);
   const service = useWorkspaceService();
+  const cloud = useCloudSync();
 
-  // Restore the saved workspace and start autosaving (local-first, SRS §3.7.1).
+  // Restore the saved workspace and start autosaving (local-first, SRS §3.7.1),
+  // then, if someone is logged in, sync with their account.
   useEffect(() => {
-    void service.init();
-  }, [service]);
+    void service.init().then(() => cloud.start());
+  }, [service, cloud]);
 
   // Wait for the saved state so the chart doesn't load defaults and then reload.
   if (status === "loading") return <WorkspaceSkeleton />;

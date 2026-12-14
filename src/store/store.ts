@@ -1,5 +1,6 @@
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 import { setupListeners } from "@reduxjs/toolkit/query";
+import accountReducer from "./slices/accountSlice";
 import appearanceReducer from "./slices/appearanceSlice";
 import chartReducer from "./slices/chartSlice";
 import drawingPrefsReducer from "./slices/drawingPrefsSlice";
@@ -19,6 +20,7 @@ import { marketApi } from "./api/marketApi";
  * its reducer here and its middleware below.
  */
 const rootReducer = combineReducers({
+  account: accountReducer,
   chart: chartReducer,
   appearance: appearanceReducer,
   watchlists: watchlistReducer,

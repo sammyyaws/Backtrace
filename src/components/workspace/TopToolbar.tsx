@@ -18,6 +18,7 @@ import Divider from "./Divider";
 import SymbolSearch from "./SymbolSearch";
 import TimeframeSelect from "./TimeframeSelect";
 import ToolButton from "./ToolButton";
+import AccountMenu from "./AccountMenu";
 import WorkspaceMenu from "./WorkspaceMenu";
 
 /**
@@ -201,6 +202,7 @@ function WorkspaceActions() {
       <ToolButton label="Fullscreen" onClick={toggleFullscreen} className="max-md:hidden">
         <MdFullscreen size={20} />
       </ToolButton>
+      <AccountMenu />
     </>
   );
 }

@@ -24,6 +24,22 @@ export interface WorkspaceRecord {
   createdAt: number;
   updatedAt: number;
   snapshot: WorkspaceSnapshot;
+  /**
+   * Set once the workspace is in an account: which account, the server version this device last
+   * saw (sent as baseVersion, so a stale device can't overwrite newer work) and the name the
+   * server has. Missing for workspaces that only exist on this device.
+   */
+  cloud?: CloudLink;
+  /** True while this device has changes the account doesn't have yet. */
+  dirty?: boolean;
+  /** Goes up on every local save; lets sync tell whether the record changed while it was uploading. */
+  rev?: number;
+}
+
+export interface CloudLink {
+  userId: string;
+  version: number;
+  name: string;
 }
 
 /** A watchlist as stored in IndexedDB. `order` keeps the user's list order. */
