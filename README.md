@@ -12,7 +12,7 @@ See [`docs/SRS.md`](docs/SRS.md) for the full Software Requirements Specificatio
 | State | Redux Toolkit, RTK Query |
 | Charts | TradingView Lightweight Charts 5 |
 | Tests | Vitest |
-| Backend | Django 6, Django REST Framework, PostgreSQL 16, JWT in httpOnly cookies (`backend/`) |
+| Backend | Django 6, Django REST Framework, PostgreSQL 16, JWT in httpOnly cookies (on the `backend` branch) |
 
 ## Getting started
 
@@ -25,9 +25,9 @@ Other scripts: `npm run build`, `npm run lint`, `npm run typecheck`, `npm test`.
 
 Copy `.env.example` to `.env.local` to override the market data endpoint.
 
-Accounts and cloud saving need the Django API: see [backend/README.md](backend/README.md) (or
-`docker compose up --build`), then set `BACKEND_URL=http://localhost:8000` in `.env.local`.
-How it works: [docs/BACKEND.md](docs/BACKEND.md).
+Accounts and cloud saving need the Django API, which lives on the `backend` branch
+(`git checkout backend`, then see `backend/README.md` and `docs/BACKEND.md` there). Run it, then set
+`BACKEND_URL=http://localhost:8000` in `.env.local`.
 
 ## Project structure
 

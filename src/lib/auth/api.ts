@@ -1,5 +1,5 @@
 /**
- * Client for the auth endpoints of the Django API (backend/apps/accounts).
+ * Client for the auth endpoints of the Django API (`backend` branch, backend/apps/accounts).
  *
  *   GET  {API}/auth/csrf            sets the csrftoken cookie
  *   POST {API}/auth/login           { email, password, remember }

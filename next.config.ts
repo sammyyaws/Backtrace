@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   /**
-   * Forward /api/* to the Django backend (backend/), so the API is same-origin: auth cookies stay
+   * Forward /api/* to the Django backend (on the `backend` branch), so the API is same-origin: auth cookies stay
    * first-party and no CORS is needed. Set BACKEND_URL (e.g. http://localhost:8000) to enable it.
    * Without it, /api/* answers 404 and the app keeps working locally without accounts.
    */
