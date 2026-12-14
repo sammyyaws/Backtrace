@@ -8,3 +8,11 @@ dj-database-url==3.1.2
 drf-spectacular==0.30.0
 httpx==0.29.0
 gunicorn==27.0.1
+# Data Engine: live WebSockets, background jobs, credential encryption
+channels==4.3.2
+channels-redis==4.3.0
+uvicorn[standard]==0.54.0
+websockets==17.4
+celery==5.7.0
+redis==8.2.1
+cryptography==50.0.1

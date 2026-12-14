@@ -8,12 +8,13 @@ technical analysis platform. This branch holds the backend only; the Next.js fro
 | API | Django 6, Django REST Framework |
 | Database | PostgreSQL 16 |
 | Auth | JWT in httpOnly cookies |
-| Local stack | Docker Compose |
+| Market data | Data Engine: own historical repository, Celery jobs, live feeds, WebSockets (Channels + Redis) |
+| Local stack | Docker Compose (PostgreSQL, Redis, API, feed worker, Celery) |
 
 ## Getting started
 
 ```bash
-docker compose up --build                              # PostgreSQL + API on http://localhost:8000
+docker compose up --build                              # PostgreSQL, Redis, API on :8000, feeds, Celery
 docker compose exec api python manage.py createsuperuser
 ```
 
@@ -26,6 +27,7 @@ Interactive API docs: `http://localhost:8000/api/docs/`.
 backend/            Django project (config/, apps/, Dockerfile, requirements)
 docker-compose.yml  PostgreSQL + API for local development
 docs/BACKEND.md     How the API works (auth, endpoints, limits)
+docs/DATA_ENGINE.md Market data: providers, repository, jobs, live feeds, WebSocket protocol
 docs/SRS.md         Software Requirements Specification
 ```
 

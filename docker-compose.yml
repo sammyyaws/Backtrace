@@ -1,5 +1,5 @@
-# Local stack: PostgreSQL + the Django API. The Next.js frontend (main branch) connects with
-# BACKEND_URL=http://localhost:8000 in its .env.local.
+# Local stack: PostgreSQL, Redis, the Django API (HTTP + WebSockets), the live feed worker and Celery.
+# The Next.js frontend (main branch) connects with BACKEND_URL=http://localhost:8000 in its .env.local.
 #
 #   docker compose up --build
 #   docker compose exec api python manage.py createsuperuser
@@ -19,18 +19,56 @@ services:
       interval: 5s
       retries: 10
 
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
   api:
     build: ./backend
     depends_on:
       db:
         condition: service_healthy
-    environment:
+      redis:
+        condition: service_healthy
+    environment: &backend-env
       DJANGO_DEBUG: "true"
       DATABASE_URL: postgres://backtrace:backtrace@db:5432/backtrace
+      REDIS_URL: redis://redis:6379/0
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,api
       FRONTEND_ORIGINS: http://localhost:3000
     ports:
       - "8000:8000"
+
+  # Live market data: one long-lived process holding the provider connections.
+  feeds:
+    build: ./backend
+    command: python manage.py run_feeds
+    depends_on:
+      - api
+    environment: *backend-env
+    restart: unless-stopped
+
+  # History preloading, backfills, gap scans, roll-ups, retention.
+  worker:
+    build: ./backend
+    command: celery -A config worker -l info --concurrency 2
+    depends_on:
+      - api
+    environment: *backend-env
+    restart: unless-stopped
+
+  beat:
+    build: ./backend
+    command: celery -A config beat -l info --schedule /tmp/celerybeat-schedule
+    depends_on:
+      - api
+    environment: *backend-env
+    restart: unless-stopped
 
 volumes:
   pgdata:

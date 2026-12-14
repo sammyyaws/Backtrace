@@ -1,55 +1,246 @@
-"""Binance spot klines (public, no key). https://developers.binance.com/docs/binance-spot-api-docs/rest-api"""
+"""
+Binance spot (public market data, no key needed).
+REST: https://developers.binance.com/docs/binance-spot-api-docs/rest-api
+Streams: https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams
+
+Before public or commercial use, check Binance's terms for storage, display and redistribution and
+record the outcome on the Provider row (spec §22).
+"""
+
+import asyncio
+import json
+import logging
+from decimal import Decimal
 
 import httpx
 from django.conf import settings
 
-from .base import Candle, MarketDataProvider, ProviderError
+from ..schemas import Candle, CandleEvent, Quote, QuoteEvent
+from ..validation import to_decimal
+from .base import ProviderAdapter, ProviderConfig, ProviderError, RateLimited
+
+logger = logging.getLogger("backtrace.marketdata.binance")
+
+INTERVALS = {
+    "1s": "1s",
+    "1m": "1m",
+    "3m": "3m",
+    "5m": "5m",
+    "15m": "15m",
+    "30m": "30m",
+    "1H": "1h",
+    "2H": "2h",
+    "4H": "4h",
+    "1D": "1d",
+    "1W": "1w",
+    "1M": "1M",
+}
+_FROM_INTERVAL = {v: k for k, v in INTERVALS.items()}
 
 
-class BinanceProvider(MarketDataProvider):
-    id = "binance"
-    native = {
-        "1s": "1s",
-        "1m": "1m",
-        "3m": "3m",
-        "5m": "5m",
-        "15m": "15m",
-        "30m": "30m",
-        "1H": "1h",
-        "2H": "2h",
-        "4H": "4h",
-        "1D": "1d",
-        "1W": "1w",
-        "1M": "1M",
-    }
+def parse_kline_row(row) -> Candle:
+    return Candle(
+        time=int(row[0]) // 1000,
+        open=Decimal(row[1]),
+        high=Decimal(row[2]),
+        low=Decimal(row[3]),
+        close=Decimal(row[4]),
+        volume=Decimal(row[5]),
+    )
+
+
+def parse_ticker(row: dict, provider: str) -> Quote:
+    return Quote(
+        symbol=row["symbol"],
+        provider=provider,
+        time=int(row.get("closeTime") or 0) / 1000,
+        bid=to_decimal(row.get("bidPrice")),
+        ask=to_decimal(row.get("askPrice")),
+        last=to_decimal(row.get("lastPrice")),
+        change=to_decimal(row.get("priceChange")),
+        change_percent=to_decimal(row.get("priceChangePercent")),
+        high=to_decimal(row.get("highPrice")),
+        low=to_decimal(row.get("lowPrice")),
+        volume=to_decimal(row.get("volume")),
+    )
+
+
+def parse_stream_message(message: dict, provider: str):
+    """One combined-stream message -> CandleEvent / QuoteEvent, or None for anything else."""
+    data = message.get("data") if "stream" in message else message
+    if not isinstance(data, dict):
+        return None
+    kind = data.get("e")
+    if kind == "kline":
+        k = data["k"]
+        timeframe = _FROM_INTERVAL.get(k["i"])
+        if timeframe is None:
+            return None
+        candle = Candle(
+            time=int(k["t"]) // 1000,
+            open=Decimal(k["o"]),
+            high=Decimal(k["h"]),
+            low=Decimal(k["l"]),
+            close=Decimal(k["c"]),
+            volume=Decimal(k["v"]),
+            is_closed=bool(k["x"]),
+        )
+        return CandleEvent(
+            symbol=k["s"], timeframe=timeframe, candle=candle, provider=provider, event_time=data["E"] / 1000, sequence=k.get("L")
+        )
+    if kind == "24hrTicker":
+        quote = Quote(
+            symbol=data["s"],
+            provider=provider,
+            time=data["E"] / 1000,
+            bid=to_decimal(data.get("b")),
+            ask=to_decimal(data.get("a")),
+            last=to_decimal(data.get("c")),
+            change=to_decimal(data.get("p")),
+            change_percent=to_decimal(data.get("P")),
+            high=to_decimal(data.get("h")),
+            low=to_decimal(data.get("l")),
+            volume=to_decimal(data.get("v")),
+            sequence=data.get("L"),
+        )
+        return QuoteEvent(quote)
+    return None
+
+
+class BinanceAdapter(ProviderAdapter):
+    adapter = "binance"
+    native = INTERVALS
+    live_intervals = ("1s", "1m")
     max_per_request = 1000
+    max_stream_symbols = 300  # each symbol uses up to 3 streams; Binance allows 1024 per connection
 
-    def __init__(self, client: httpx.Client | None = None):
+    def __init__(self, config: ProviderConfig | None = None, client: httpx.Client | None = None):
+        super().__init__(config or ProviderConfig(code="binance"))
         cfg = settings.MARKET_DATA
-        self.base_url = cfg["BINANCE_API_URL"].rstrip("/")
-        self.client = client or httpx.Client(timeout=cfg["TIMEOUT_SECONDS"])
+        self.base_url = (self.config.rest_url or cfg["BINANCE_API_URL"]).rstrip("/")
+        self.ws_url = self.config.ws_url or cfg["BINANCE_WS_URL"]
+        self.client = client or httpx.Client(timeout=self.config.timeout or cfg["TIMEOUT_SECONDS"])
+        self._ws = None
+        self._streams: set[str] = set()
+        self._request_id = 0
 
-    def fetch(self, symbol, interval, *, start, end, limit):
-        params: dict[str, str | int] = {"symbol": symbol, "interval": interval, "limit": min(limit, self.max_per_request)}
-        if start is not None:
-            params["startTime"] = start * 1000
-        if end is not None:
-            params["endTime"] = end * 1000
+    # ------------------------------------------------------------------ REST
+
+    def _get(self, path: str, params: dict):
         try:
-            response = self.client.get(f"{self.base_url}/klines", params=params)
+            response = self.client.get(f"{self.base_url}{path}", params=params)
         except httpx.HTTPError as exc:
             raise ProviderError("Binance can't be reached right now.") from exc
+        if response.status_code in (418, 429):
+            retry = float(response.headers.get("Retry-After") or 10)
+            raise RateLimited("Binance is rate limiting requests. Try again shortly.", retry_after=retry)
         if response.status_code == 400:
             raise ProviderError("Binance doesn't recognise this symbol or range.", status=400)
-        if response.status_code == 429 or response.status_code == 418:
-            raise ProviderError("Binance is rate limiting requests. Try again shortly.", status=503)
         if response.status_code != 200:
             raise ProviderError(f"Binance answered {response.status_code}.")
         try:
-            rows = response.json()
-            return [
-                Candle(time=int(r[0]) // 1000, open=float(r[1]), high=float(r[2]), low=float(r[3]), close=float(r[4]), volume=float(r[5]))
-                for r in rows
-            ]
-        except (ValueError, TypeError, IndexError, KeyError) as exc:
+            return response.json()
+        except ValueError as exc:
             raise ProviderError("Binance returned data in an unexpected format.") from exc
+
+    def get_historical_data(self, symbol, timeframe, *, start, end, limit):
+        interval = INTERVALS.get(timeframe)
+        if interval is None:
+            raise ProviderError(f"Binance doesn't serve {timeframe} bars.", status=400)
+        params: dict[str, str | int] = {"symbol": symbol, "interval": interval, "limit": max(1, min(limit, self.max_per_request))}
+        if start is not None:
+            params["startTime"] = start * 1000
+        if end is not None:
+            params["endTime"] = end * 1000 + 999
+        rows = self._get("/klines", params)
+        try:
+            return [parse_kline_row(r) for r in rows]
+        except (ValueError, TypeError, IndexError, KeyError, ArithmeticError) as exc:
+            raise ProviderError("Binance returned data in an unexpected format.") from exc
+
+    def get_latest_quotes(self, symbols):
+        symbols = sorted(set(symbols))
+        if not symbols:
+            return {}
+        rows = self._get("/ticker/24hr", {"symbols": json.dumps(symbols, separators=(",", ":"))})
+        out = {}
+        for row in rows if isinstance(rows, list) else []:
+            try:
+                q = parse_ticker(row, self.code)
+            except (KeyError, TypeError, ValueError):
+                continue
+            out[q.symbol] = q
+        return out
+
+    # ------------------------------------------------------------------ streams
+
+    async def connect(self):
+        import websockets
+
+        await self.disconnect()
+        self._ws = await websockets.connect(self.ws_url, ping_interval=20, ping_timeout=20, max_queue=4096, open_timeout=15)
+        self._streams = set()
+
+    async def disconnect(self):
+        if self._ws is not None:
+            ws, self._ws = self._ws, None
+            try:
+                await ws.close()
+            except Exception:  # noqa: BLE001, S110 - closing a broken socket may fail; nothing to do
+                pass
+        self._streams = set()
+
+    async def _send(self, method: str, params: list[str]):
+        # Binance accepts at most 5 incoming messages a second per connection.
+        for i in range(0, len(params), 200):
+            self._request_id += 1
+            await self._ws.send(json.dumps({"method": method, "params": params[i : i + 200], "id": self._request_id}))
+            await asyncio.sleep(0.25)
+
+    async def subscribe(self, symbols, intervals=("1m",)):
+        if self._ws is None:
+            raise ProviderError("Binance stream isn't connected.")
+        wanted = []
+        for s in symbols:
+            lower = s.lower()
+            wanted.append(f"{lower}@ticker")
+            wanted.extend(f"{lower}@kline_{INTERVALS[iv]}" for iv in intervals if iv in INTERVALS)
+        new = [p for p in wanted if p not in self._streams]
+        if new:
+            await self._send("SUBSCRIBE", new)
+            self._streams.update(new)
+
+    async def unsubscribe(self, symbols):
+        if self._ws is None:
+            return
+        prefixes = tuple(f"{s.lower()}@" for s in symbols)
+        gone = [p for p in self._streams if p.startswith(prefixes)]
+        if gone:
+            await self._send("UNSUBSCRIBE", gone)
+            self._streams.difference_update(gone)
+
+    async def unsubscribe_interval(self, symbols, interval: str):
+        if self._ws is None or interval not in INTERVALS:
+            return
+        gone = [f"{s.lower()}@kline_{INTERVALS[interval]}" for s in symbols]
+        gone = [p for p in gone if p in self._streams]
+        if gone:
+            await self._send("UNSUBSCRIBE", gone)
+            self._streams.difference_update(gone)
+
+    async def stream(self):
+        if self._ws is None:
+            raise ProviderError("Binance stream isn't connected.")
+        async for raw in self._ws:
+            try:
+                message = json.loads(raw)
+                event = parse_stream_message(message, self.code)
+            except (ValueError, KeyError, TypeError, ArithmeticError):
+                logger.warning("Unreadable Binance message: %.200s", raw)
+                continue
+            if event is not None:
+                yield event
+
+
+# Name used by older code and tests.
+BinanceProvider = BinanceAdapter

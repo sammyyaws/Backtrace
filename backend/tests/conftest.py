@@ -52,3 +52,42 @@ def other_client(make_user):
     c = APIClient()
     login(c, other.email)
     return c
+
+
+# ---------------------------------------------------------------- market data
+
+
+@pytest.fixture
+def frozen(monkeypatch):
+    """Freeze time.time() at marketdata_fakes.NOW (a Wednesday, 12:00:30 UTC)."""
+    from tests.marketdata_fakes import NOW
+
+    class Clock:  # a callable object, not a function: classes keeping `time.time` as an attribute (DRF throttles) mustn't bind it
+        def __call__(self):
+            return float(NOW)
+
+    monkeypatch.setattr("time.time", Clock())
+    return NOW
+
+
+@pytest.fixture
+def fake_binance(db, frozen):
+    """The seeded `binance` provider served by FakeAdapter instead of the network."""
+    from apps.marketdata.providers import registry
+    from tests.marketdata_fakes import FakeAdapter
+
+    FakeAdapter.calls, FakeAdapter.quotes, FakeAdapter.fail = [], {}, False
+    registry.register("binance", FakeAdapter)
+    yield FakeAdapter
+    registry._overrides.clear()
+    registry.clear_cache()
+
+
+@pytest.fixture
+def staff_client(make_user):
+    staff = make_user(email="staff@example.com", name="Staff")
+    staff.is_staff = True
+    staff.save()
+    c = APIClient()
+    login(c, staff.email)
+    return c

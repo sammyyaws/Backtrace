@@ -58,11 +58,13 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",
     # Third party
     "rest_framework",
     "rest_framework_simplejwt.token_blacklist",
     "corsheaders",
     "drf_spectacular",
+    "channels",
     # Backtrace
     "apps.core",
     "apps.accounts",
@@ -217,13 +219,65 @@ CACHES = {
     )
 }
 
-# --------------------------------------------------------------------------- market data
+# --------------------------------------------------------------------------- market data (docs/DATA_ENGINE.md)
 
 MARKET_DATA = {
     "BINANCE_API_URL": env("BINANCE_API_URL", "https://api.binance.com/api/v3"),
+    "BINANCE_WS_URL": env("BINANCE_WS_URL", "wss://stream.binance.com:9443/stream"),
     "TIMEOUT_SECONDS": float(env("MARKET_DATA_TIMEOUT", "8")),
     "MAX_CANDLES": 1000,
+    # Kept in the historical repository. Other timeframes are built from these when read.
+    "STORED_TIMEFRAMES": env_list("MARKET_DATA_STORED_TIMEFRAMES", "1m,5m,15m,30m,1H,4H,1D,1W,1M"),
+    # Built from stored 1m bars rather than requested separately (daily and up keep the provider's own
+    # session boundaries, so they are fetched natively).
+    "ROLLUP_TIMEFRAMES": env_list("MARKET_DATA_ROLLUP_TIMEFRAMES", "5m,15m,30m,1H,4H"),
+    # A chart request waits for at most this many missing bars to be fetched; larger gaps are returned
+    # partially and filled in the background.
+    "SYNC_FETCH_MAX_BARS": int(env("MARKET_DATA_SYNC_FETCH_MAX_BARS", "3000")),
+    # Bars per background job (longer ranges are split).
+    "JOB_MAX_BARS": int(env("MARKET_DATA_JOB_MAX_BARS", "50000")),
+    # Days to keep per timeframe, e.g. "1s=7". Unlisted timeframes are kept forever.
+    "RETENTION_DAYS": {
+        k.strip(): int(v) for k, v in (item.split("=", 1) for item in env_list("MARKET_DATA_RETENTION_DAYS") if "=" in item)
+    },
+    "CREDENTIALS_KEY": env("MARKET_DATA_CREDENTIALS_KEY"),
+    # Live feeds
+    "STALE_FEED_SECONDS": int(env("MARKET_DATA_STALE_SECONDS", "30")),
+    "FAILOVER_AFTER_SECONDS": int(env("MARKET_DATA_FAILOVER_SECONDS", "60")),
+    "QUOTE_FRESH_SECONDS": 30,
+    # WebSockets
+    "WS_MAX_SUBSCRIPTIONS": int(env("MARKET_DATA_WS_MAX_SUBSCRIPTIONS", "20")),
+    "WS_REQUIRE_AUTH": env_bool("MARKET_DATA_WS_REQUIRE_AUTH", False),
+    # A close-to-close move larger than this fraction is flagged as an outlier (kept, not dropped).
+    "OUTLIER_THRESHOLDS": {"crypto": 0.25, "forex": 0.05, "commodity": 0.1, "index": 0.1, "stock": 0.25},
 }
+
+# --------------------------------------------------------------------------- live (Channels) and jobs (Celery)
+
+CHANNEL_LAYERS = {
+    "default": (
+        {"BACKEND": "channels_redis.core.RedisChannelLayer", "CONFIG": {"hosts": [REDIS_URL], "capacity": 1500, "expiry": 30}}
+        if REDIS_URL
+        else {"BACKEND": "channels.layers.InMemoryChannelLayer"}
+    )
+}
+
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", REDIS_URL)
+CELERY_RESULT_BACKEND = None
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_TASK_ACKS_LATE = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_TIMEZONE = "UTC"
+CELERY_BEAT_SCHEDULE = {
+    "marketdata-dispatch-jobs": {"task": "marketdata.dispatch_jobs", "schedule": 30.0},
+    "marketdata-plan-preload": {"task": "marketdata.plan_preload", "schedule": 15 * 60.0},
+    "marketdata-roll-up": {"task": "marketdata.roll_up", "schedule": 5 * 60.0},
+    "marketdata-scan-gaps": {"task": "marketdata.scan_gaps", "schedule": 60 * 60.0},
+    "marketdata-refresh-coverage": {"task": "marketdata.refresh_coverage", "schedule": 60 * 60.0},
+    "marketdata-retention": {"task": "marketdata.apply_retention", "schedule": 24 * 60 * 60.0},
+}
+# Without a broker, queued jobs wait for `manage.py run_jobs`.
+MARKET_DATA["USE_CELERY"] = bool(CELERY_BROKER_URL) and not env_bool("MARKET_DATA_DISABLE_CELERY", False)
 
 # --------------------------------------------------------------------------- i18n / static
 

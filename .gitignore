@@ -13,3 +13,6 @@ backend/staticfiles/
 # misc
 .DS_Store
 *.pem
+
+# Redis snapshots from local runs
+dump.rdb

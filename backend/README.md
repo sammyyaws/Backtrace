@@ -23,10 +23,23 @@ python manage.py runserver 8000
 Then in the frontend (`main` branch), create `.env.local` with `BACKEND_URL=http://localhost:8000` and run `npm run dev`.
 The site forwards `/api/*` to Django, so login cookies work on `http://localhost:3000`.
 
+Market data (docs/DATA_ENGINE.md) also uses Redis and two more processes:
+
+```bash
+# with REDIS_URL=redis://localhost:6379/0 in .env
+python manage.py run_feeds                              # live provider feeds
+celery -A config worker -l info                         # history jobs (or: python manage.py run_jobs --loop)
+celery -A config beat -l info                           # schedules preloads, gap scans, roll-ups
+python manage.py preload --run                          # fill the preload universe now
+```
+
+`runserver` doesn't serve WebSockets. For live updates in development use
+`uvicorn config.asgi:application --reload --port 8000` instead.
+
 ## Docker
 
 ```bash
-docker compose up --build        # from the repo root: PostgreSQL + API on :8000
+docker compose up --build        # from the repo root: PostgreSQL, Redis, API on :8000, feeds, Celery
 ```
 
 ## Tests and checks
@@ -42,4 +55,7 @@ python manage.py makemigrations --check --dry-run
 - `DJANGO_DEBUG=false`, a long random `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` set.
 - `FRONTEND_ORIGINS` = the site's exact origin (e.g. `https://backtrace.app`), or CSRF checks fail.
 - HTTPS everywhere (auth cookies are `Secure` when DEBUG is off). Consider `SECURE_HSTS_SECONDS`.
-- `REDIS_URL` when running more than one API process (shared cache and rate limits).
+- `REDIS_URL` (required for live data, WebSockets across processes and Celery).
+- `MARKET_DATA_CREDENTIALS_KEY` set once and kept (encrypts provider credentials).
+- Run `run_feeds` once (one process), Celery worker(s) and exactly one Celery beat.
+- Record each provider's licence terms in the admin before public launch.

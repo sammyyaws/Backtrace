@@ -13,7 +13,7 @@ Interactive API docs (OpenAPI): `http://localhost:8000/api/docs/` while the serv
 | `apps/instruments` | Instrument catalog (seeded from `catalog.py`, same list as `src/lib/market/instruments.ts`) |
 | `apps/watchlists` | Watchlists and their ordered instruments |
 | `apps/workspaces` | Workspaces, charts, indicators, drawings; snapshot load/save; bulk drawing sync |
-| `apps/marketdata` | Candle endpoint with a provider registry (Binance today) |
+| `apps/marketdata` | The Data Engine: providers, historical repository, coverage, background jobs, live feeds, WebSockets ([DATA_ENGINE.md](DATA_ENGINE.md)) |
 | `apps/core` | Shared pieces: ids, JSON validation, CSRF check, error format, trailing-slash middleware, health |
 
 ## How the frontend talks to it
@@ -149,17 +149,21 @@ returned in `conflicts` (unless `force`). Response: `{upserted, deleted, conflic
 for every workspace) · `GET/POST workspaces/{ws}/charts/{chart}/indicators/` ·
 `GET/PATCH/DELETE workspaces/{ws}/charts/{chart}/indicators/{id}/`
 
-### Market data (SRS §8.7), public
+### Market data (SRS §8.7)
 
-`GET market-data/{symbol}/candles/?timeframe=1H&start=&end=&limit=500&provider=`
+The Data Engine: history is served from Backtrace's own repository (fetched and stored on first use,
+preloaded and backfilled in the background, collected continuously from live feeds), plus quotes,
+coverage, provider health and a WebSocket for live updates. Full reference: [DATA_ENGINE.md](DATA_ENGINE.md).
+
+`GET market-data/{symbol}/candles/?timeframe=1H&start=&end=&before=&after=&limit=500&provider=` (public)
 
 - `symbol`: instrument id (`binance:BTCUSDT`) or plain symbol (`BTCUSD`).
 - `start` / `end`: Unix seconds (UTC). `limit`: up to 1,000.
-- Answer: `{instrument, timeframe, candles: [{time, open, high, low, close, volume}]}`, oldest first.
-- Timeframes the provider lacks are built from a smaller one (45m from 15m, 3H from 1H, 5s from 1s),
-  bars are validated (OHLC rules, duplicates, order) and responses are cached briefly.
-- Add a provider: subclass `MarketDataProvider` in `apps/marketdata/providers/`, register it in
-  `registry.py`, and give its instruments that provider id.
+- Answer: `{instrument, timeframe, candles: [{time, open, high, low, close, volume}], provider, simulated,
+  partial, backfill, source}`, oldest first. The first four keys are unchanged from before.
+- Also: `candles/`, `candles/latest/`, `quotes/`, `timeframes/`, `providers/`, `providers/status/`,
+  `availability/` (public); `feeds/status/`, `coverage/`, `backfills/`, `quality/`, `storage/` (staff).
+- Live: `ws://<api>/ws/market-data/`.
 
 ### Other
 
@@ -172,8 +176,8 @@ for every workspace) · `GET/POST workspaces/{ws}/charts/{chart}/indicators/` ·
   unique within a workspace, not globally. Same for `charts/{chart}/indicators/`.
 - Added: `auth/csrf/`, `auth/password/`, `preferences/`, `workspaces/{ws}/snapshot/`, `open/`,
   `duplicate/`, `charts/`, `health/`.
-- Celery, Redis and Channels (SRS §2.1) aren't needed yet. Redis is used as the cache when
-  `REDIS_URL` is set; WebSockets come with live data.
+- Redis, Celery and Channels (SRS §2.1) arrived with the Data Engine. The API runs under Uvicorn (ASGI)
+  for WebSockets; the feed worker and Celery are separate processes (see docker-compose.yml).
 
 ## Cloud sync (frontend)
 
@@ -184,6 +188,6 @@ The frontend's `CloudSync` (`src/store/persistence/CloudSync.ts` on `main`) uses
 
 ## Not done yet
 
-- The chart still fetches candles from Binance directly; switching it to `market-data/` is a small
-  change in `src/lib/market/providers`.
+- The chart still fetches candles from Binance directly; switching it to `market-data/` (and adding the
+  WebSocket client) is a change in `src/lib/market/providers`. See DATA_ENGINE.md › Not done yet.
 - Email verification and password reset need an email service.

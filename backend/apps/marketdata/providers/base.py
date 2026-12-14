@@ -1,28 +1,26 @@
 """
-Market data providers (SRS §6.1: the market data layer is provider-independent).
+Provider adapter contract (spec §4.2). Every provider implements the same interface and returns
+canonical types (schemas.py); nothing outside providers/ knows a provider's own formats.
 
-A provider turns (provider symbol, native interval, time range) into candles. Everything else
-(validation, aggregation to timeframes the provider lacks, caching) is shared in service.py, so a
-new provider only implements `fetch` and lists the intervals it supports natively.
+Historical side (synchronous, used by API requests and background jobs):
+    get_historical_data(symbol, timeframe, start=, end=, limit=) -> [Candle]
+    get_latest_quotes([symbol]) -> {symbol: Quote}          (get_latest_quote for one)
+
+Live side (asyncio, used by the feed worker):
+    await connect() / await disconnect()
+    await subscribe(symbols, intervals) / await unsubscribe(symbols)
+    async for event in stream(): ...                        CandleEvent | QuoteEvent
+
+Adding a provider: subclass ProviderAdapter in its own module, map its timeframes in `native`, register
+it in registry.py, then add a Provider row and its ProviderInstrument mappings in the admin.
 """
 
-from dataclasses import dataclass
+from collections.abc import AsyncIterator, Iterable
+from dataclasses import dataclass, field
 
+from ..schemas import Candle, CandleEvent, Quote, QuoteEvent
 
-@dataclass(frozen=True, slots=True)
-class Candle:
-    time: int  # bar open time, seconds since the epoch (UTC)
-    open: float
-    high: float
-    low: float
-    close: float
-    volume: float | None = None
-
-    def as_dict(self) -> dict:
-        out = {"time": self.time, "open": self.open, "high": self.high, "low": self.low, "close": self.close}
-        if self.volume is not None:
-            out["volume"] = self.volume
-        return out
+__all__ = ["Candle", "CandleEvent", "ProviderAdapter", "ProviderConfig", "ProviderError", "Quote", "QuoteEvent", "RateLimited"]
 
 
 class ProviderError(Exception):
@@ -33,13 +31,75 @@ class ProviderError(Exception):
         self.status = status
 
 
-class MarketDataProvider:
-    id: str = ""
+class RateLimited(ProviderError):
+    def __init__(self, message: str, retry_after: float = 5.0):
+        super().__init__(message, status=503)
+        self.retry_after = retry_after
+
+
+@dataclass
+class ProviderConfig:
+    """What an adapter gets from its Provider row. Credentials are already decrypted."""
+
+    code: str
+    rest_url: str = ""
+    ws_url: str = ""
+    credentials: dict = field(default_factory=dict)
+    timeout: float = 8.0
+    options: dict = field(default_factory=dict)
+
+
+class ProviderAdapter:
+    #: Adapter id used in Provider.adapter.
+    adapter: str = ""
     #: Backtrace timeframe -> the provider's own interval name, for timeframes it serves directly.
     native: dict[str, str] = {}
-    #: Most candles one request may return.
+    #: Live bar intervals the stream can deliver.
+    live_intervals: tuple[str, ...] = ("1m",)
+    #: Most candles one historical request may return.
     max_per_request: int = 1000
+    #: Most symbols one live connection may carry.
+    max_stream_symbols: int = 200
+    #: Generated data (the mock provider). The API marks it so it is never mistaken for a real market.
+    simulated: bool = False
 
-    def fetch(self, symbol: str, interval: str, *, start: int | None, end: int | None, limit: int) -> list[Candle]:
-        """Candles in [start, end] (seconds, inclusive), oldest first, at most `limit`."""
-        raise NotImplementedError
+    def __init__(self, config: ProviderConfig | None = None):
+        self.config = config or ProviderConfig(code=self.adapter)
+
+    @property
+    def code(self) -> str:
+        return self.config.code
+
+    # ------------------------------------------------------------------ historical
+
+    def get_historical_data(self, symbol: str, timeframe: str, *, start: int | None, end: int | None, limit: int) -> list[Candle]:
+        """Bars with open time in [start, end] (seconds, inclusive), oldest first, at most `limit`.
+        With only `end` (or neither), the newest `limit` bars up to it."""
+        raise ProviderError(f"{self.code} doesn't provide historical data.", status=400)
+
+    def get_latest_quotes(self, symbols: Iterable[str]) -> dict[str, Quote]:
+        return {}
+
+    def get_latest_quote(self, symbol: str) -> Quote | None:
+        return self.get_latest_quotes([symbol]).get(symbol)
+
+    # ------------------------------------------------------------------ live
+
+    async def connect(self) -> None:
+        raise ProviderError(f"{self.code} has no live stream.", status=400)
+
+    async def disconnect(self) -> None:
+        return None
+
+    async def subscribe(self, symbols: Iterable[str], intervals: Iterable[str] = ("1m",)) -> None:
+        raise ProviderError(f"{self.code} has no live stream.", status=400)
+
+    async def unsubscribe(self, symbols: Iterable[str]) -> None:
+        return None
+
+    def stream(self) -> AsyncIterator[CandleEvent | QuoteEvent]:
+        raise ProviderError(f"{self.code} has no live stream.", status=400)
+
+
+# Backwards-compatible name used before the adapter contract existed.
+MarketDataProvider = ProviderAdapter
