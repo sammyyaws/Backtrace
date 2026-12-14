@@ -175,11 +175,15 @@ for every workspace) · `GET/POST workspaces/{ws}/charts/{chart}/indicators/` ·
 - Celery, Redis and Channels (SRS §2.1) aren't needed yet. Redis is used as the cache when
   `REDIS_URL` is set; WebSockets come with live data.
 
+## Cloud sync (frontend)
+
+The frontend's `CloudSync` (`src/store/persistence/CloudSync.ts` on `main`) uses: `auth/me`,
+`workspaces/` (list, create, rename, delete), `workspaces/{ws}/snapshot/` (GET, and PUT with
+`baseVersion`; a 409 makes the device keep its copy as a new workspace), `watchlists/` and
+`preferences/`. Every call retries once after `auth/token/refresh/` on 401.
+
 ## Not done yet
 
-- The app still saves only on the device. Next step: a sync service that pushes local changes
-  (snapshot PUT / bulk sync) when logged in, loads the account's workspaces on a new device, and
-  calls refresh on 401.
 - The chart still fetches candles from Binance directly; switching it to `market-data/` is a small
   change in `src/lib/market/providers`.
 - Email verification and password reset need an email service.
