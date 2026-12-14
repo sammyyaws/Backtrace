@@ -55,14 +55,16 @@ const pathTool = defineTool({
   id: "path",
   name: "Path",
   category: "shapes",
-  description: "Creates a connected freeform path.",
+  description: "Connects points with straight segments, e.g. to mark market structure highs and lows.",
   creation: { kind: "multi", min: 2 },
   styleCaps: { ...FIXED_LINE_CAPS, arrows: true },
-  defaultProps: { smooth: true },
-  options: [{ key: "smooth", label: "Smooth curve", type: "boolean" }],
+  // Straight by default so swing points stay sharp. The key was "smooth" (default on); renaming it means
+  // paths saved before the change load straight too, since the sanitizer drops keys it does not know.
+  defaultProps: { curved: false },
+  options: [{ key: "curved", label: "Smooth curve", type: "boolean" }],
   build(c) {
-    const pts = c.props.smooth ? smooth(c.pts) : c.pts;
-    return [path(pts, strokeOf(c), { round: true }), ...lineArrows(c, pts[Math.max(0, pts.length - 2)], pts[pts.length - 1])];
+    const pts = c.props.curved ? smooth(c.pts) : c.pts;
+    return [path(pts, strokeOf(c), { round: c.props.curved }), ...lineArrows(c, pts[Math.max(0, pts.length - 2)], pts[pts.length - 1])];
   },
 });
 
