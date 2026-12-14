@@ -6,7 +6,6 @@ import drawingPrefsReducer from "./slices/drawingPrefsSlice";
 import drawingsReducer from "./slices/drawingsSlice";
 import indicatorPrefsReducer from "./slices/indicatorPrefsSlice";
 import indicatorsReducer from "./slices/indicatorsSlice";
-import priceActionReducer from "./slices/priceActionSlice";
 import toolsReducer from "./slices/toolsSlice";
 import uiReducer from "./slices/uiSlice";
 import watchlistReducer from "./slices/watchlistSlice";
@@ -28,7 +27,6 @@ const rootReducer = combineReducers({
   drawingPrefs: drawingPrefsReducer,
   indicators: indicatorsReducer,
   indicatorPrefs: indicatorPrefsReducer,
-  priceAction: priceActionReducer,
   tools: toolsReducer,
   ui: uiReducer,
   [marketApi.reducerPath]: marketApi.reducer,

@@ -9,7 +9,6 @@ import IndicatorSettingsDialog from "@/components/indicators/IndicatorSettingsDi
 import DrawingHint from "@/components/drawing/DrawingHint";
 import DrawingLimitNotice from "@/components/drawing/DrawingLimitNotice";
 import FavoritesBar from "@/components/drawing/FavoritesBar";
-import PriceActionDetails from "@/components/priceaction/PriceActionDetails";
 import ToolFlyout from "@/components/drawing/ToolFlyout";
 import { useAppSelector } from "@/store/hooks";
 import { useWorkspaceService } from "@/store/persistence/usePersistence";
@@ -47,7 +46,6 @@ export default function Workspace() {
             <DrawingHint />
             <FavoritesBar />
             <DrawingLimitNotice />
-            <PriceActionDetails />
             <ToolFlyout />
             <MobileDock />
           </div>

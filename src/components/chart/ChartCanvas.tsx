@@ -23,7 +23,6 @@ import { DrawingController } from "./drawing/DrawingController";
 import { DrawingEngine } from "./drawing/DrawingEngine";
 import { IndicatorChartAdapter } from "./indicators/IndicatorChartAdapter";
 import IndicatorLegends from "./indicators/IndicatorLegends";
-import { PriceActionAdapter } from "./priceaction/PriceActionAdapter";
 
 /**
  * Hosts the Lightweight Charts instance. Chart types come from the registry in
@@ -40,8 +39,6 @@ export default function ChartCanvas() {
   /** Indicator engine: calculators, series, panes and legends (components/chart/indicators). */
   const [indicators, setIndicators] = useState<IndicatorChartAdapter | null>(null);
   const indicatorsRef = useRef<IndicatorChartAdapter | null>(null);
-  /** Price action engine overlay (components/chart/priceaction). */
-  const priceActionRef = useRef<PriceActionAdapter | null>(null);
 
   const { instrumentId, timeframe, chartType, priceScaleMode } = useAppSelector((s) => s.chart);
   const pointerMode = useAppSelector((s) => s.tools.pointerMode);
@@ -76,13 +73,7 @@ export default function ChartCanvas() {
     indicatorsRef.current = adapter;
     setIndicators(adapter);
 
-    const priceAction = new PriceActionAdapter(chart, store);
-    priceAction.start();
-    priceActionRef.current = priceAction;
-
     return () => {
-      priceAction.dispose();
-      priceActionRef.current = null;
       adapter.dispose();
       indicatorsRef.current = null;
       setIndicators(null);
@@ -133,14 +124,11 @@ export default function ChartCanvas() {
     engineRef.current?.attach(chart, mountedRef.current.series);
     // Indicators are re-created after the candles so they draw on top of them.
     indicatorsRef.current?.setMainSeries(mountedRef.current.series);
-    priceActionRef.current?.setMainSeries(mountedRef.current.series);
   }, [chartType, instrument, palette]);
 
   // Indicator inputs: the candles they calculate on, and the instrument's price decimals.
   useEffect(() => {
     indicatorsRef.current?.setMarket({ candles: candles ?? [], instrumentId, timeframe, pricePrecision: instrument?.pricePrecision ?? 2 });
-    // Price action: same candles, plus tick size (tick-aware comparisons) and asset class (calendar).
-    priceActionRef.current?.setMarket({ candles: candles ?? [], instrumentId, timeframe, tick: instrument?.tickSize ?? 0.01, assetClass: instrument?.assetClass ?? "crypto" });
   }, [candles, instrumentId, timeframe, instrument, indicators]);
 
   // Drawing engine inputs: candles (for time mapping and magnet), price format, colours for handles.

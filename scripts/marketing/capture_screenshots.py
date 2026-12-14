@@ -104,7 +104,7 @@ def main():
             pg.wait_for_timeout(200)
             pg.keyboard.press("Escape")
 
-        # 1. Main interface: indicators, drawings and price action together.
+        # 1. Main interface: indicators and drawings together.
         pg = page(1440, 900)
         for name in ["Exponential Moving Average", "Exponential Moving Average", "Relative Strength Index"]:
             add_indicator(pg, name)
@@ -114,7 +114,6 @@ def main():
         pg.get_by_label("Length").fill("50")
         pg.get_by_role("button", name="Save").click()
         pg.get_by_role("tab", name="Watchlist").click()
-        pg.get_by_role("button", name=re.compile("^Price action: off")).click()
         pg.wait_for_timeout(1200)
         zoom(pg, 5)
         # Points are fractions of the chart area; the price pane is the top ~70%.
@@ -141,11 +140,6 @@ def main():
         save(pg.screenshot(), "indicator-settings", 1600)
         pg.keyboard.press("Escape")
 
-        # 4. Price action panel with detections.
-        pg.get_by_role("tab", name="Price action").click()
-        pg.wait_for_timeout(500)
-        save(pg.screenshot(), "price-action", 1600)
-
         # 5. Chart customisation (chart settings dialog).
         pg.get_by_role("button", name=re.compile("^Chart settings")).first.click()
         pg.wait_for_timeout(500)
@@ -155,7 +149,6 @@ def main():
         m = page(390, 844, mobile=True)
         for name in ["Exponential Moving Average", "Relative Strength Index"]:
             add_indicator(m, name)
-        m.get_by_role("button", name=re.compile("^Price action: off")).tap()
         m.wait_for_timeout(1200)
         zoom(m, 3, 0.6)
         save(m.screenshot(), "interface-phone", 780)

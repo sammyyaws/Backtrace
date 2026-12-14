@@ -58,7 +58,6 @@ export class WorkspaceService {
       prefs: s.drawingPrefs,
       indicators: s.indicators,
       indicatorPrefs: s.indicatorPrefs,
-      priceAction: s.priceAction,
     };
   }
 
@@ -68,13 +67,13 @@ export class WorkspaceService {
     return (
       a.chart !== b.chart || a.appearance !== b.appearance || a.watchlists !== b.watchlists || a.theme !== b.theme ||
       a.drawingsById !== b.drawingsById || a.drawingsOrder !== b.drawingsOrder || a.prefs !== b.prefs ||
-      a.indicators !== b.indicators || a.indicatorPrefs !== b.indicatorPrefs || a.priceAction !== b.priceAction
+      a.indicators !== b.indicators || a.indicatorPrefs !== b.indicatorPrefs
     );
   }
 
   private snapshot(): WorkspaceSnapshot {
-    const { chart, appearance, watchlists, drawings, indicators, priceAction } = this.state;
-    return { chart, appearance, activeWatchlistId: watchlists.activeId, drawings: { byId: drawings.byId, order: drawings.order }, indicators, priceAction };
+    const { chart, appearance, watchlists, drawings, indicators } = this.state;
+    return { chart, appearance, activeWatchlistId: watchlists.activeId, drawings: { byId: drawings.byId, order: drawings.order }, indicators };
   }
 
   /** Restore saved state, then start autosaving. Safe to call more than once. */
@@ -165,7 +164,6 @@ export class WorkspaceService {
           activeWatchlistId: current.watchlists.activeId,
           drawings: { byId: current.drawingsById, order: current.drawingsOrder },
           indicators: current.indicators,
-          priceAction: current.priceAction,
         },
       });
       if (this.writtenWatchlists !== current.watchlists.lists) {

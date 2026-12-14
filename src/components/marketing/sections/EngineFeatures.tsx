@@ -10,17 +10,15 @@ import EngineFeature from "./EngineFeature";
 export const ChartingFeature = () => <EngineFeature content={ENGINES.charting} />;
 export const DrawingEngineFeature = () => <EngineFeature content={ENGINES.drawing} flip />;
 export const IndicatorEngineFeature = () => <EngineFeature content={ENGINES.indicators} />;
-export const PriceActionFeature = () => <EngineFeature content={ENGINES.priceAction} flip />;
 
 export default function EngineFeatures() {
   return (
     <Section id="features" labelledBy="features-title" className="border-t border-line bg-surface">
-      <SectionHeading id="features-title" title="Four engines. One workspace." description="Charts, drawings, indicators and price action share the same chart, the same styles and the same saved workspace." />
+      <SectionHeading id="features-title" title="Three engines. One workspace." description="Charts, drawings and indicators share the same chart, the same styles and the same saved workspace." />
       <div className="mt-6 divide-y divide-line">
         <ChartingFeature />
         <DrawingEngineFeature />
         <IndicatorEngineFeature />
-        <PriceActionFeature />
       </div>
     </Section>
   );

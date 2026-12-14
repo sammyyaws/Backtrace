@@ -2,14 +2,13 @@ import { isChartTypeId, DEFAULT_CHART_TYPE } from "@/lib/chart-types";
 import { sanitizeAppearance, DEFAULT_APPEARANCE } from "@/lib/appearance";
 import { EMPTY_DRAWINGS, sanitizeDrawings } from "@/lib/drawing/sanitize";
 import { EMPTY_INDICATORS, sanitizeIndicators } from "@/lib/indicators";
-import { DEFAULT_SETTINGS as PA_DEFAULTS, sanitizeSettings as sanitizePriceAction } from "@/lib/priceaction/display";
 import { getInstrument } from "@/lib/market/instruments";
 import { isTimeframe } from "@/lib/market/timeframes";
 import { initialChartState, type ChartState } from "../slices/chartSlice";
 import type { WorkspaceSnapshot } from "./types";
 
 export function defaultSnapshot(activeWatchlistId: string | null): WorkspaceSnapshot {
-  return { chart: initialChartState, appearance: DEFAULT_APPEARANCE, activeWatchlistId, drawings: EMPTY_DRAWINGS, indicators: EMPTY_INDICATORS, priceAction: PA_DEFAULTS };
+  return { chart: initialChartState, appearance: DEFAULT_APPEARANCE, activeWatchlistId, drawings: EMPTY_DRAWINGS, indicators: EMPTY_INDICATORS };
 }
 
 function sanitizeChart(raw: unknown): ChartState {
@@ -36,6 +35,5 @@ export function sanitizeSnapshot(raw: unknown): WorkspaceSnapshot {
     activeWatchlistId: typeof r.activeWatchlistId === "string" ? r.activeWatchlistId : null,
     drawings: sanitizeDrawings(r.drawings),
     indicators: sanitizeIndicators(r.indicators),
-    priceAction: sanitizePriceAction(r.priceAction),
   };
 }

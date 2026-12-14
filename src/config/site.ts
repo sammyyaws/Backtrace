@@ -16,7 +16,7 @@ export const SITE = {
   /** Short positioning line (Homepage SRS "final product positioning"). */
   tagline: "Your analysis. Your rules. Your Backtrace.",
   description:
-    "Backtrace brings charting, 79 drawing tools, 65 technical indicators and automatic price action analysis into one free workspace you can shape around your trading style.",
+    "Backtrace brings charting, 79 drawing tools and 65 technical indicators into one free workspace you can shape around your trading style.",
   /** Absolute site URL for metadata, sitemap and social cards. Set NEXT_PUBLIC_SITE_URL in production. */
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   /**
@@ -46,7 +46,6 @@ export const FOOTER_LINKS: { title: string; links: NavLink[] }[] = [
       { label: "Charting engine", href: "/#charting" },
       { label: "Drawing engine", href: "/#drawing" },
       { label: "Indicator engine", href: "/#indicators" },
-      { label: "Price action engine", href: "/#price-action" },
     ],
   },
   {

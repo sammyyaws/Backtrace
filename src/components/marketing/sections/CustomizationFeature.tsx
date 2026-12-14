@@ -4,8 +4,8 @@ import Section from "../Section";
 import SectionHeading from "../SectionHeading";
 
 /**
- * Customisation (Homepage SRS §7): four FeatureCards, each with a small visual of its own topic
- * (a palette, an input row, layer switches, timeframe chips), so the cards say something at a
+ * Customisation (Homepage SRS §7): three FeatureCards, each with a small visual of its own topic
+ * (a palette, an input row, timeframe chips), so the cards say something at a
  * glance instead of being identical boxes. The visuals are illustrations, not live controls.
  */
 /** Swatches shown in the illustration: theme tokens, so they follow globals.css. */
@@ -28,19 +28,6 @@ function Visual({ id }: { id: CustomizationGroup["id"] }) {
             <span key={k} className="inline-flex items-center gap-2 rounded border border-line-strong px-2 py-1">
               <span className="text-muted">{k}</span>
               <span className="font-semibold tabular-nums">{v}</span>
-            </span>
-          ))}
-        </div>
-      );
-    case "priceAction":
-      return (
-        <div className="flex flex-wrap gap-2 text-sm" aria-hidden>
-          {[["BOS & CHoCH", true], ["Liquidity", true], ["Order blocks", false]].map(([k, on]) => (
-            <span key={String(k)} className="inline-flex items-center gap-2 rounded-full border border-line-strong py-1 pl-1 pr-3">
-              <span className={`flex h-4 w-7 items-center rounded-full p-0.5 ${on ? "justify-end bg-accent" : "bg-line-strong"}`}>
-                <span className="h-3 w-3 rounded-full bg-knob" />
-              </span>
-              {k}
             </span>
           ))}
         </div>

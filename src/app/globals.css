@@ -18,9 +18,9 @@
  *    3. Chart canvas: read by src/config/theme.ts and handed to the chart library.
  *       Use #hex or rgba(r, g, b, a) here: the chart library can't parse other formats.
  *
- *  Not here, on purpose: the default colours of drawings, indicators and price action objects.
+ *  Not here, on purpose: the default colours of drawings and indicators.
  *  Those are saved inside each workspace and edited per object, so they live with their engines:
- *  src/lib/drawing/colors.ts, src/lib/indicators/configuration/styles.ts, src/lib/priceaction/display.ts.
+ *  src/lib/drawing/colors.ts, src/lib/indicators/configuration/styles.ts.
  *  The PWA manifest and browser theme colour also need literal values (src/app/manifest.ts, layout.tsx).
  */
 @theme static {

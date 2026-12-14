@@ -6,7 +6,7 @@ import ProductImage from "../ProductImage";
 /**
  * One analysis engine (Homepage SRS §6): title, description, what it can do, what makes it
  * different, and a real screenshot. `flip` puts the screenshot on the left, so consecutive engines
- * alternate sides. The Charting/Drawing/Indicator/PriceAction feature components are this with
+ * alternate sides. The Charting/Drawing/Indicator feature components are this with
  * their own content.
  */
 export default function EngineFeature({ content, flip = false }: { content: EngineContent; flip?: boolean }) {

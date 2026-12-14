@@ -11,7 +11,6 @@ Each kind of feature has a single place to change. If a change needs edits in se
 | A theme or colour change | `src/app/globals.css` and `src/config/theme.ts` | UI colours are CSS tokens (`bg-panel`, `border-line`, `text-accent`…), and chart colours are in `CHART_PALETTES`. For a new theme, add it to `THEMES`, `CHART_PALETTES` and a `.<name> { … }` token block. |
 | A drawing tool | `src/lib/drawing/tools/<category>.ts` | Add a `defineTool` entry; the registry, flyout and tests pick it up. See `docs/DRAWING_ENGINE.md`. |
 | A technical indicator | `src/lib/indicators/calculations/<category>.ts` | Add a `defineIndicator` entry to the category list; the library, settings, legends, persistence and tests pick it up. See `docs/INDICATOR_ENGINE.md`. |
-| A price-action detector | `src/lib/priceaction/detectors/` + `DETECTORS` in `engine.ts` | Parameters go in `config.ts`, colours/labels/layers in `display.ts`. See `docs/PRICE_ACTION_ENGINE.md`. |
 | A drawing category or pointer mode | `src/lib/drawing/registry.ts`, `src/config/drawingTools.ts` | Category list and its icon / pointer-mode list. |
 | User drawing preferences (colours, templates, favourites) | `src/store/slices/drawingPrefsSlice.ts` | Persisted in IndexedDB `meta["drawingPrefs"]`. |
 | A bottom panel tab | `src/config/bottomPanel.ts` | Add the entry, and give it a `component` when the feature exists. |

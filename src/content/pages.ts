@@ -16,7 +16,7 @@ export const ABOUT = {
       heading: "Why it exists",
       paragraphs: [
         "Most charting platforms decide which drawings, indicators and settings you get, and lock the rest behind a subscription. Backtrace takes the opposite view: the analysis is yours, so the tools should bend to it.",
-        "Every drawing, indicator and price action layer can be styled and saved, and the whole workspace comes back exactly as you left it.",
+        "Every drawing and indicator can be styled and saved, and the whole workspace comes back exactly as you left it.",
       ],
     },
     {
@@ -25,7 +25,6 @@ export const ABOUT = {
         "Live candlestick, OHLC, line and Heikin Ashi charts, from 1-second to monthly timeframes",
         "79 drawing tools across 8 categories, with templates and favourites",
         "65 indicators with editable inputs and styles",
-        "A price action engine that marks structure, liquidity, fair value gaps, order blocks and key levels",
         "Workspaces saved on your device, and installable as an app on phones and desktops",
       ],
     },
@@ -109,7 +108,7 @@ export const RISK: ContentBlock[] = [
   {
     heading: "Analysis, not advice",
     paragraphs: [
-      "Backtrace provides tools for your own analysis. Drawings, indicators and price action markings are calculations on past prices. They do not predict the future and are not recommendations to buy or sell.",
+      "Backtrace provides tools for your own analysis. Drawings and indicators are calculations on past prices. They do not predict the future and are not recommendations to buy or sell.",
     ],
   },
   {

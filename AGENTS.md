@@ -22,4 +22,4 @@ All interface, brand and chart-canvas colours are tokens in `src/app/globals.css
 Use the token classes (`bg-panel`, `text-accent`, `border-line`, `text-on-accent`, ...) or `var(--color-...)`;
 never write raw hex/rgb values or Tailwind palette colours (`sky-400`, `slate-300`, `white/10`) in components.
 Chart-canvas colours are read from the `--color-chart-*` tokens by `src/config/theme.ts`.
-Default colours of drawings, indicators and price action objects are saved per object and stay in their engines.
+Default colours of drawings and indicators are saved per object and stay in their engines.
