@@ -1,5 +1,6 @@
 "use client";
 
+import ChartLibraryCredit from "@/components/brand/ChartLibraryCredit";
 import clsx from "clsx";
 import { useEffect, useState, type ReactNode } from "react";
 import { MdClose, MdSettings } from "react-icons/md";
@@ -131,7 +132,10 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="flex shrink-0 items-center justify-between border-t border-line px-4 py-2">
-          <span className="text-xs text-muted">Saved with this workspace. Colours apply to the {theme} theme.</span>
+          <span className="text-xs text-muted">
+            Saved with this workspace. Colours apply to the {theme} theme.
+            <ChartLibraryCredit className="mt-0.5 block" />
+          </span>
           <button type="button" onClick={() => dispatch(resetAppearance())} className="h-8 rounded px-2 text-xs text-accent hover:bg-hover">
             Reset
           </button>

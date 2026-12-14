@@ -1,5 +1,6 @@
 "use client";
 
+import BrandMark from "@/components/brand/BrandMark";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CrosshairMode,
@@ -168,6 +169,9 @@ export default function ChartCanvas() {
     // so dialogs and menus always open above it.
     <div className="relative isolate h-full w-full">
       <div ref={containerRef} className="absolute inset-0" />
+
+      {/* Backtrace watermark, where the library's TradingView logo used to sit. */}
+      <BrandMark height={20} className="pointer-events-none absolute bottom-9 left-3 z-[5] opacity-60" />
 
       <OhlcLegend instrument={instrument} timeframe={timeframe} candle={legendCandle} palette={palette} />
       {indicators && <IndicatorLegends adapter={indicators} />}

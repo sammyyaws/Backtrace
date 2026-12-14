@@ -15,7 +15,8 @@ export function chartOptions(p: ChartPalette, a: AppearanceState): DeepPartial<C
     layout: {
       background: { type: ColorType.Solid, color: p.background },
       textColor: p.text,
-      attributionLogo: true,
+      // Our own mark is drawn instead (ChartCanvas); the licence credit is shown elsewhere, see config/attribution.ts.
+      attributionLogo: false,
     },
     grid: {
       vertLines: { color: p.grid, visible: a.gridVisible },

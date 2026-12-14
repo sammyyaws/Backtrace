@@ -7,7 +7,7 @@
  *  - everything else (market-data APIs, cross-origin) goes straight to the network
  * Bump VERSION to drop old caches after changing this file's strategy.
  */
-const VERSION = "v1";
+const VERSION = "v2"; // bump when icons or the app shell change
 const STATIC_CACHE = `backtrace-static-${VERSION}`;
 const PAGE_CACHE = `backtrace-pages-${VERSION}`;
 const SHELL_URL = "/chart";

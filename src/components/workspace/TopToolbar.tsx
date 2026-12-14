@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import BrandMark from "@/components/brand/BrandMark";
+
 import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
 import { MdArrowDropDown, MdCheck, MdDarkMode, MdInstallMobile, MdFullscreen, MdLightMode, MdOutlineDashboard, MdRedo, MdUndo } from "react-icons/md";
@@ -25,7 +28,9 @@ import WorkspaceMenu from "./WorkspaceMenu";
 export default function TopToolbar() {
   return (
     <header className="flex h-11 shrink-0 items-center gap-0.5 max-md:overflow-x-auto border-b border-line bg-panel px-2 max-md:h-12 max-md:px-1">
-      <span className="mr-2 text-sm font-bold tracking-wide text-accent max-md:hidden">BACKTRACE</span>
+      <Link href="/" aria-label="Backtrace home" className="mr-2 flex shrink-0 items-center rounded-sm px-1 max-md:hidden">
+        <BrandMark height={18} />
+      </Link>
       <SymbolSearch />
       <Divider />
       <TimeframeSelect />

@@ -35,6 +35,10 @@ export const ABOUT = {
         "Backtrace is an analysis tool. It does not give trading signals or financial advice, and it does not place trades.",
       ],
     },
+    {
+      heading: "Credits",
+      paragraphs: ["Charts are drawn with TradingView Lightweight Charts™, Copyright (c) 2025 TradingView, Inc. (tradingview.com)."],
+    },
   ] satisfies ContentBlock[],
 };
 

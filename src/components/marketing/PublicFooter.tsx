@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ChartLibraryCredit from "@/components/brand/ChartLibraryCredit";
 import { FOOTER_LINKS, SITE } from "@/config/site";
 import Logo from "./Logo";
 
@@ -39,7 +40,8 @@ export default function PublicFooter() {
       </div>
       <div className="border-t border-white/10">
         <p className="mx-auto max-w-6xl px-5 py-6 text-xs text-muted">
-          © <CopyrightYear /> {SITE.name}. Backtrace is an analysis tool and does not provide financial advice.
+          © <CopyrightYear /> {SITE.name}. Backtrace is an analysis tool and does not provide financial advice.{" "}
+          <ChartLibraryCredit className="text-muted hover:text-fg" />.
         </p>
       </div>
     </footer>
