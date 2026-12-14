@@ -1,0 +1,54 @@
+import pytest
+from django.core.cache import cache
+from rest_framework.test import APIClient
+
+from apps.accounts.models import User
+
+PASSWORD = "chart1234"
+
+
+@pytest.fixture(autouse=True)
+def _clear_cache():
+    cache.clear()  # throttle counters and cached candles must not leak between tests
+    yield
+    cache.clear()
+
+
+@pytest.fixture
+def client():
+    return APIClient()
+
+
+@pytest.fixture
+def make_user(db):
+    def make(email="sam@example.com", name="Sam", password=PASSWORD):
+        return User.objects.create_user(email=email, password=password, name=name)
+
+    return make
+
+
+@pytest.fixture
+def user(make_user):
+    return make_user()
+
+
+def login(client: APIClient, email: str, password: str = PASSWORD, remember: bool = True):
+    response = client.post("/api/auth/login/", {"email": email, "password": password, "remember": remember}, format="json")
+    assert response.status_code == 200, response.content
+    return response
+
+
+@pytest.fixture
+def auth_client(user):
+    """A client logged in through the real login endpoint (cookies set by the server)."""
+    c = APIClient()
+    login(c, user.email)
+    return c
+
+
+@pytest.fixture
+def other_client(make_user):
+    other = make_user(email="other@example.com", name="Other")
+    c = APIClient()
+    login(c, other.email)
+    return c

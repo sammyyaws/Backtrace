@@ -1,11 +1,20 @@
 /**
- * Client for the auth endpoints of the Django API (backend/, Phase 1).
+ * Client for the auth endpoints of the Django API (backend/apps/accounts).
  *
- *   POST {API}/auth/login/     { email, password, remember }
- *   POST {API}/auth/register/  { name, email, password }
+ *   GET  {API}/auth/csrf            sets the csrftoken cookie
+ *   POST {API}/auth/login           { email, password, remember }
+ *   POST {API}/auth/register        { name, email, password }
+ *   POST {API}/auth/token/refresh   new access token from the refresh cookie
+ *   POST {API}/auth/logout
+ *   GET  {API}/auth/me
  *
- * The session lives in httpOnly cookies set by the server (`credentials: "include"`), so no token is
- * ever readable by page scripts. Errors are normalised to AuthError:
+ * {API} is "/api" by default: Next forwards it to Django (next.config.ts rewrites), so requests
+ * are same-origin. Paths have no trailing slash because Next removes it; Django accepts both.
+ *
+ * Tokens live in httpOnly cookies set by the server; page scripts never see them. Requests that
+ * change data send Django's CSRF token (read from the csrftoken cookie) in X-CSRFToken.
+ *
+ * Errors are normalised to AuthError:
  *   - fieldErrors: DRF's { field: ["message"] } mapped to the form's field names (for Formik setErrors)
  *   - message: a form-level message (wrong credentials, server down, ...)
  */
@@ -27,19 +36,45 @@ export class AuthError extends Error {
 /** Server field names that differ from the form's. */
 const FIELD_MAP: Record<string, string> = { password1: "password", password2: "confirmPassword", username: "email" };
 
-async function post<T>(path: string, body: unknown): Promise<T> {
+const UNREACHABLE = "Can't reach the Backtrace server. Check your connection and try again.";
+
+function readCookie(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie.split("; ").find((c) => c.startsWith(`${name}=`));
+  return match ? decodeURIComponent(match.slice(name.length + 1)) : null;
+}
+
+/** Make sure the csrftoken cookie exists (one GET the first time), then return it. */
+async function csrfToken(): Promise<string> {
+  const existing = readCookie("csrftoken");
+  if (existing) return existing;
+  try {
+    await fetch(`${API_URL}/auth/csrf`, { credentials: "include" });
+  } catch {
+    throw new AuthError(UNREACHABLE);
+  }
+  return readCookie("csrftoken") ?? "";
+}
+
+async function request<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (method !== "GET") {
+    headers["Content-Type"] = "application/json";
+    headers["X-CSRFToken"] = await csrfToken();
+  }
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      method,
+      headers,
       credentials: "include",
-      body: JSON.stringify(body),
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new AuthError("Can't reach the Backtrace server. Check your connection and try again.");
+    throw new AuthError(UNREACHABLE);
   }
 
+  if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
   if (res.ok) return data as T;
 
@@ -54,6 +89,7 @@ async function post<T>(path: string, body: unknown): Promise<T> {
       else fieldErrors[FIELD_MAP[key] ?? key] = text;
     }
   }
+  if (res.status === 403 && message.startsWith("CSRF")) message = "Your session expired. Reload the page and try again.";
   if (!message && !Object.keys(fieldErrors).length) {
     message =
       res.status === 404 || res.status >= 500
@@ -66,7 +102,13 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 }
 
 export const login = (v: { email: string; password: string; remember: boolean }) =>
-  post<{ user: AuthUser }>("/auth/login/", { email: v.email.trim(), password: v.password, remember: v.remember });
+  request<{ user: AuthUser }>("POST", "/auth/login", { email: v.email.trim(), password: v.password, remember: v.remember });
 
 export const register = (v: { name: string; email: string; password: string }) =>
-  post<{ user: AuthUser }>("/auth/register/", { name: v.name.trim(), email: v.email.trim(), password: v.password });
+  request<{ user: AuthUser }>("POST", "/auth/register", { name: v.name.trim(), email: v.email.trim(), password: v.password });
+
+export const logout = () => request<void>("POST", "/auth/logout");
+
+export const refreshSession = () => request<{ user: AuthUser }>("POST", "/auth/token/refresh");
+
+export const currentUser = () => request<{ user: AuthUser }>("GET", "/auth/me");
