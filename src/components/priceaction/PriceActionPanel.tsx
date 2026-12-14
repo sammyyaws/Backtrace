@@ -34,7 +34,7 @@ const LAYER_KINDS: Record<LayerId, PAKind[]> = {
   patterns: ["pattern"],
 };
 
-const BIAS_COLOR: Record<string, string> = { bullish: "text-up", bearish: "text-down", ranging: "text-amber-400", undetermined: "text-muted" };
+const BIAS_COLOR: Record<string, string> = { bullish: "text-up", bearish: "text-down", ranging: "text-warning", undetermined: "text-muted" };
 
 export default function PriceActionPanel() {
   const dispatch = useAppDispatch();

@@ -22,14 +22,14 @@ export default function PriceGrid({ rows = 9, top = 68400, step = 200, lastPrice
       <div
         className="absolute inset-0 right-20 max-sm:right-14"
         style={{
-          backgroundImage: `linear-gradient(to bottom, rgba(148,163,184,0.08) 1px, transparent 1px), linear-gradient(to right, rgba(148,163,184,0.05) 1px, transparent 1px)`,
+          backgroundImage: `linear-gradient(to bottom, var(--color-grid-line) 1px, transparent 1px), linear-gradient(to right, var(--color-grid-line) 1px, transparent 1px)`,
           backgroundSize: `100% ${ROW}px, 120px 100%`,
         }}
       />
       {/* Price scale */}
-      <div className="absolute inset-y-0 right-0 w-20 border-l border-white/10 max-sm:w-14">
+      <div className="absolute inset-y-0 right-0 w-20 border-l border-line max-sm:w-14">
         {Array.from({ length: rows }, (_, i) => (
-          <span key={i} className="absolute right-2 -translate-y-1/2 text-[11px] tabular-nums text-slate-500 max-sm:text-[9px]" style={{ top: i * ROW }}>
+          <span key={i} className="absolute right-2 -translate-y-1/2 text-[11px] tabular-nums text-subtle max-sm:text-[9px]" style={{ top: i * ROW }}>
             {formatPrice(top - i * step)}
           </span>
         ))}
@@ -37,7 +37,7 @@ export default function PriceGrid({ rows = 9, top = 68400, step = 200, lastPrice
       {/* Last price (omit with lastPriceRow={null} when the page draws its own, e.g. under a headline) */}
       {lastPriceRow !== null && (
         <>
-          <div className="absolute left-0 right-20 border-t border-dashed border-sky-400/60 max-sm:right-14" style={{ top: lastPriceRow * ROW + ROW / 2 }} />
+          <div className="absolute left-0 right-20 border-t border-dashed border-accent/60 max-sm:right-14" style={{ top: lastPriceRow * ROW + ROW / 2 }} />
           <span className={PRICE_TAG_CLASS} style={{ top: lastPriceRow * ROW + ROW / 2 }}>
             {formatPrice(top - (lastPriceRow + 0.5) * step)}
           </span>
@@ -50,4 +50,4 @@ export default function PriceGrid({ rows = 9, top = 68400, step = 200, lastPrice
 export const formatPrice = (v: number) => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const PRICE_TAG_CLASS =
-  "absolute right-0 w-20 -translate-y-1/2 bg-sky-400 py-0.5 pr-2 text-right text-[11px] font-semibold tabular-nums text-[#06131c] max-sm:w-14 max-sm:text-[9px]";
+  "absolute right-0 w-20 -translate-y-1/2 bg-accent py-0.5 pr-2 text-right text-[11px] font-semibold tabular-nums text-on-accent max-sm:w-14 max-sm:text-[9px]";

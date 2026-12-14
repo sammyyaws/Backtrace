@@ -12,9 +12,9 @@ import type { ReactNode } from "react";
 export type CTAVariant = "primary" | "secondary" | "quiet";
 
 const STYLES: Record<CTAVariant, string> = {
-  primary: "bg-sky-400 text-[#06131c] hover:bg-sky-300",
-  secondary: "border border-white/20 text-fg hover:border-white/40 hover:bg-white/5",
-  quiet: "text-fg hover:text-sky-300",
+  primary: "bg-accent text-on-accent hover:bg-accent-hover",
+  secondary: "border border-line-strong text-fg hover:border-muted hover:bg-hover",
+  quiet: "text-fg hover:text-accent-hover",
 };
 
 export default function CTAButton({ href, children, variant = "primary", size = "md", className }: {
@@ -28,7 +28,7 @@ export default function CTAButton({ href, children, variant = "primary", size = 
     <Link
       href={href}
       className={clsx(
-        "inline-flex items-center justify-center rounded-md font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400",
+        "inline-flex items-center justify-center rounded-md font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         size === "lg" ? "h-12 px-6 text-base" : "h-10 px-4 text-sm",
         STYLES[variant],
         className,

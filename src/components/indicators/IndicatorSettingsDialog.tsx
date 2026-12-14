@@ -87,7 +87,7 @@ function Dialog({ inst }: { inst: IndicatorInstance }) {
   const autoName = def ? indicatorLabel(def, params as Params) : inst.type;
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 md:items-center" onPointerDown={(e) => e.target === e.currentTarget && close()}>
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-overlay md:items-center" onPointerDown={(e) => e.target === e.currentTarget && close()}>
       <div role="dialog" aria-modal="true" aria-label={`${def?.name ?? inst.type} settings`} className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-xl border border-line bg-raised shadow-2xl md:w-[30rem] md:rounded-xl">
         <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line pl-4 pr-2">
           <input
@@ -141,7 +141,7 @@ function Dialog({ inst }: { inst: IndicatorInstance }) {
           <button type="button" onClick={close} className="h-8 rounded px-3 text-sm text-muted hover:bg-hover hover:text-fg">
             Cancel
           </button>
-          <button type="button" onClick={save} disabled={locked || invalid || !def} className="h-8 rounded bg-accent px-4 text-sm font-medium text-white disabled:opacity-40">
+          <button type="button" onClick={save} disabled={locked || invalid || !def} className="h-8 rounded bg-accent px-4 text-sm font-medium text-on-accent disabled:opacity-40">
             Save
           </button>
         </div>

@@ -59,7 +59,7 @@ function Library() {
   const tabs: [Tab, string][] = [["favorites", "Favourites"], ["recent", "Recently used"], ["all", "All"], ...CATEGORIES.map((c) => [c.id, c.name] as [Tab, string])];
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 md:items-center" onPointerDown={(e) => e.target === e.currentTarget && close()}>
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-overlay md:items-center" onPointerDown={(e) => e.target === e.currentTarget && close()}>
       <div role="dialog" aria-modal="true" aria-label="Indicators" className="flex h-[90dvh] w-full flex-col overflow-hidden rounded-t-xl border border-line bg-raised shadow-2xl md:h-[min(40rem,85dvh)] md:w-[46rem] md:rounded-xl">
         <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-3">
           <MdSearch className="shrink-0 text-muted" size={18} />
@@ -124,7 +124,7 @@ function Library() {
                     aria-label={`Favourite ${def.name}`}
                     aria-pressed={fav}
                     onClick={() => dispatch(toggleFavoriteIndicator(def.id))}
-                    className={clsx("mt-2 flex h-8 w-8 shrink-0 items-center justify-center rounded hover:bg-panel", fav ? "text-amber-400" : "text-muted md:opacity-0 md:group-hover:opacity-100")}
+                    className={clsx("mt-2 flex h-8 w-8 shrink-0 items-center justify-center rounded hover:bg-panel", fav ? "text-warning" : "text-muted md:opacity-0 md:group-hover:opacity-100")}
                   >
                     {fav ? <MdStar size={18} /> : <MdStarBorder size={18} />}
                   </button>

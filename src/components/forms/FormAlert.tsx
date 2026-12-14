@@ -13,7 +13,7 @@ export default function FormAlert({ tone = "error", children }: { tone?: "error"
       role={tone === "error" ? "alert" : "status"}
       className={clsx(
         "flex gap-3 rounded-md border px-3 py-2.5 text-sm leading-snug",
-        tone === "error" ? "border-[#ef5350]/40 bg-[#ef5350]/10 text-[#ffb4b2]" : "border-[#26a69a]/40 bg-[#26a69a]/10 text-[#8be0d6]",
+        tone === "error" ? "border-danger/40 bg-danger/10 text-danger" : "border-success/40 bg-success/10 text-success",
       )}
     >
       <Icon size={18} aria-hidden className="mt-px shrink-0" />

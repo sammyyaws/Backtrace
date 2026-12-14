@@ -53,7 +53,7 @@ export default function ActiveIndicatorsPanel() {
         <button
           type="button"
           onClick={() => dispatch(setIndicatorLibraryOpen(true))}
-          className="flex h-7 items-center gap-1 rounded bg-accent px-2.5 text-xs font-medium text-white hover:opacity-90"
+          className="flex h-7 items-center gap-1 rounded bg-accent px-2.5 text-xs font-medium text-on-accent hover:opacity-90"
         >
           <MdAdd size={16} /> Add indicator
         </button>

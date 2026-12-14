@@ -15,3 +15,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Colours
+
+All interface, brand and chart-canvas colours are tokens in `src/app/globals.css` (see the header comment there).
+Use the token classes (`bg-panel`, `text-accent`, `border-line`, `text-on-accent`, ...) or `var(--color-...)`;
+never write raw hex/rgb values or Tailwind palette colours (`sky-400`, `slate-300`, `white/10`) in components.
+Chart-canvas colours are read from the `--color-chart-*` tokens by `src/config/theme.ts`.
+Default colours of drawings, indicators and price action objects are saved per object and stay in their engines.

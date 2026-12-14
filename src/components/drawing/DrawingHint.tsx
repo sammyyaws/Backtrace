@@ -25,7 +25,7 @@ export default function DrawingHint() {
     <div role="status" className="absolute bottom-10 left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-raised py-1 pl-3 pr-1 text-xs shadow-lg max-md:bottom-24">
       <span className="truncate"><b className="font-semibold">{tool.name}</b> <span className="text-muted">· {how}</span></span>
       {c.kind === "multi" && (
-        <button type="button" onClick={() => sendDrawingCommand("finish")} className="flex items-center gap-0.5 rounded-full bg-accent px-2.5 py-1 font-medium text-canvas">
+        <button type="button" onClick={() => sendDrawingCommand("finish")} className="flex items-center gap-0.5 rounded-full bg-accent px-2.5 py-1 font-medium text-on-accent">
           <MdCheck size={14} /> Finish
         </button>
       )}

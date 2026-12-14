@@ -14,7 +14,7 @@ export default function SubmitButton({ children, pendingLabel }: { children: Rea
       type="submit"
       disabled={isSubmitting}
       aria-busy={isSubmitting}
-      className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-sky-400 px-4 text-[15px] font-semibold text-[#06131c] transition-colors hover:bg-sky-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 disabled:cursor-wait disabled:opacity-70"
+      className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-accent px-4 text-[15px] font-semibold text-on-accent transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-70"
     >
       {isSubmitting && <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none" />}
       {isSubmitting ? pendingLabel : children}

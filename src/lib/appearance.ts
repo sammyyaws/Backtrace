@@ -1,4 +1,4 @@
-import { CHART_PALETTES, THEMES, type ChartPalette, type Theme } from "@/config/theme";
+import { chartPalette, THEMES, type ChartPalette, type Theme } from "@/config/theme";
 
 /**
  * Chart customisation (SRS §3.6): the user's overrides on top of a theme's palette.
@@ -57,7 +57,7 @@ export const isHexColor = (v: unknown): v is string => typeof v === "string" && 
 
 /** The palette the chart actually uses: theme defaults + the user's overrides. */
 export function resolvePalette(theme: Theme, appearance: AppearanceState): ChartPalette {
-  const base = CHART_PALETTES[theme];
+  const base = chartPalette(theme);
   const o = appearance.colors[theme] ?? {};
   const palette: ChartPalette = {
     ...base,

@@ -151,7 +151,7 @@ export default function ChartCanvas() {
     engineRef.current?.setPrecision(instrument?.pricePrecision ?? 2);
   }, [instrument]);
   useEffect(() => {
-    engineRef.current?.setPalette({ background: palette.background, accent: "#2962ff" });
+    engineRef.current?.setPalette({ background: palette.background, accent: palette.selection });
   }, [palette]);
 
   // Data.

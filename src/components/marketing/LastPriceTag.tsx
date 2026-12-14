@@ -29,7 +29,7 @@ export default function LastPriceTag({ top = 68400, step = 200 }: { top?: number
   }, [top, step]);
 
   return (
-    <span ref={ref} className="block translate-y-1/2 bg-sky-400 py-0.5 pr-2 text-right text-[11px] font-semibold tabular-nums text-[#06131c] max-sm:text-[9px]">
+    <span ref={ref} className="block translate-y-1/2 bg-accent py-0.5 pr-2 text-right text-[11px] font-semibold tabular-nums text-on-accent max-sm:text-[9px]">
       {/* Invisible placeholder keeps the height until measured. */}
       {price === null ? <span className="invisible">0.00</span> : formatPrice(Math.round(price * 4) / 4)}
     </span>

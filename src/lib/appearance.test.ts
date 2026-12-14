@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { CHART_PALETTES } from "@/config/theme";
+import { chartPalette } from "@/config/theme";
 import { BAR_SPACING_RANGE, DEFAULT_APPEARANCE, resolvePalette, sanitizeAppearance } from "./appearance";
 
 describe("resolvePalette", () => {
   it("returns the theme defaults when nothing is customised", () => {
     const p = resolvePalette("dark", DEFAULT_APPEARANCE);
-    expect(p.background).toBe(CHART_PALETTES.dark.background);
-    expect(p.up).toBe(CHART_PALETTES.dark.up);
+    expect(p.background).toBe(chartPalette("dark").background);
+    expect(p.up).toBe(chartPalette("dark").up);
     expect(p.borderUp).toBeUndefined();
   });
 
@@ -14,14 +14,14 @@ describe("resolvePalette", () => {
     const a = { ...DEFAULT_APPEARANCE, colors: { dark: { background: "#000000", up: "#00ff00" } } };
     expect(resolvePalette("dark", a).background).toBe("#000000");
     expect(resolvePalette("dark", a).up).toBe("#00ff00");
-    expect(resolvePalette("light", a).background).toBe(CHART_PALETTES.light.background);
+    expect(resolvePalette("light", a).background).toBe(chartPalette("light").background);
   });
 
   it("only sets border colours when borders are visible, defaulting them to the candle colour", () => {
     const a = { ...DEFAULT_APPEARANCE, bordersVisible: true, colors: { dark: { up: "#112233" } } };
     const p = resolvePalette("dark", a);
     expect(p.borderUp).toBe("#112233");
-    expect(p.borderDown).toBe(CHART_PALETTES.dark.down);
+    expect(p.borderDown).toBe(chartPalette("dark").down);
   });
 });
 

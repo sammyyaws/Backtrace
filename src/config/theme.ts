@@ -1,7 +1,11 @@
 /**
- * Single source of truth for colours used inside the chart canvas.
- * UI colours (panels, borders, accent) are CSS tokens in src/app/globals.css.
- * To add a theme: add an entry here and a matching block in globals.css.
+ * Chart canvas colours.
+ *
+ * The values live in src/app/globals.css (the `--color-chart-*` tokens, light in @theme and dark in
+ * .dark). The chart library draws on a canvas and can't read CSS, so `chartPalette()` reads the
+ * tokens from the stylesheet once per theme and hands them over as plain strings.
+ *
+ * To add a theme: add it to THEMES and give it a token block in globals.css (a `.<name>` class).
  */
 
 export const THEMES = ["dark", "light"] as const;
@@ -18,6 +22,10 @@ export interface ChartPalette {
   areaTop: string;
   areaBottom: string;
   crosshair: string;
+  /** Selected drawing handles and other chart-level highlights. */
+  selection: string;
+  /** Emphasised text drawn on the chart. */
+  label: string;
   /** Optional per-part candle colours; each falls back to `up` / `down`. */
   wickUp?: string;
   wickDown?: string;
@@ -25,29 +33,71 @@ export interface ChartPalette {
   borderDown?: string;
 }
 
-export const CHART_PALETTES: Record<Theme, ChartPalette> = {
-  dark: {
-    background: "#0f131a",
-    text: "#9aa4b2",
-    grid: "#1f2633",
-    border: "#2a3140",
-    up: "#26a69a",
-    down: "#ef5350",
-    line: "#3b82f6",
-    areaTop: "rgba(59,130,246,0.35)",
-    areaBottom: "rgba(59,130,246,0.02)",
-    crosshair: "#758696",
-  },
-  light: {
-    background: "#ffffff",
-    text: "#4b5563",
-    grid: "#eef0f3",
-    border: "#d9dde3",
-    up: "#26a69a",
-    down: "#ef5350",
-    line: "#2563eb",
-    areaTop: "rgba(37,99,235,0.3)",
-    areaBottom: "rgba(37,99,235,0.02)",
-    crosshair: "#9598a1",
-  },
+/** Palette key -> CSS token name (without the `--color-chart-` prefix). */
+const TOKENS: Record<keyof Omit<ChartPalette, "wickUp" | "wickDown" | "borderUp" | "borderDown">, string> = {
+  background: "background",
+  text: "text",
+  grid: "grid",
+  border: "border",
+  up: "up",
+  down: "down",
+  line: "line",
+  areaTop: "area-top",
+  areaBottom: "area-bottom",
+  crosshair: "crosshair",
+  selection: "selection",
+  label: "label",
 };
+
+/**
+ * Used only where there is no stylesheet: server rendering (the chart never draws there) and unit
+ * tests. Neutral on purpose: if you see these colours in the app, a token is missing from globals.css.
+ */
+const NO_STYLESHEET: ChartPalette = {
+  background: "#000000",
+  text: "#808080",
+  grid: "#202020",
+  border: "#404040",
+  up: "#00a000",
+  down: "#a00000",
+  line: "#808080",
+  areaTop: "rgba(128,128,128,0.3)",
+  areaBottom: "rgba(128,128,128,0.02)",
+  crosshair: "#808080",
+  selection: "#808080",
+  label: "#c0c0c0",
+};
+
+const cache = new Map<Theme, ChartPalette>();
+
+/** The chart colours for a theme, read from the CSS tokens. */
+export function chartPalette(theme: Theme): ChartPalette {
+  const hit = cache.get(theme);
+  if (hit) return hit;
+  if (typeof document === "undefined" || typeof getComputedStyle === "undefined") return NO_STYLESHEET;
+
+  // Probe element with only this theme's class, so the page's current theme doesn't leak in.
+  const probe = document.createElement("div");
+  probe.className = theme === "light" ? "" : theme;
+  probe.style.display = "none";
+  document.body.appendChild(probe);
+  const css = getComputedStyle(probe);
+  const palette = { ...NO_STYLESHEET };
+  let found = 0;
+  for (const [key, token] of Object.entries(TOKENS) as [keyof typeof TOKENS, string][]) {
+    const value = css.getPropertyValue(`--color-chart-${token}`).trim();
+    if (value) {
+      palette[key] = value;
+      found++;
+    }
+  }
+  probe.remove();
+
+  if (found === 0) return NO_STYLESHEET; // stylesheet not loaded yet: don't cache, try again next time
+  if (found < Object.keys(TOKENS).length) console.warn(`[theme] some --color-chart-* tokens are missing for "${theme}"`);
+  cache.set(theme, palette);
+  return palette;
+}
+
+/** Forget cached palettes (e.g. after the stylesheet changes in development). */
+export const clearChartPaletteCache = () => cache.clear();

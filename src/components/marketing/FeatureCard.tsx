@@ -15,7 +15,7 @@ export default function FeatureCard({ title, description, items, visual, classNa
   as?: "h3" | "h4";
 }) {
   return (
-    <article className={clsx("flex flex-col rounded-lg border border-white/10 bg-[#121722] p-6", className)}>
+    <article className={clsx("flex flex-col rounded-lg border border-line bg-panel p-6", className)}>
       {visual && <div className="mb-5">{visual}</div>}
       <Tag className="text-xl font-bold tracking-tight [font-stretch:112%]">{title}</Tag>
       {description && <p className="mt-1 text-muted">{description}</p>}
@@ -37,8 +37,8 @@ export default function FeatureCard({ title, description, items, visual, classNa
 export function CandleBullet({ className }: { className?: string }) {
   return (
     <svg width="8" height="18" viewBox="0 0 8 18" aria-hidden className={clsx("mt-0.5 shrink-0", className)}>
-      <line x1="4" y1="2" x2="4" y2="16" stroke="#26a69a" strokeWidth="1" />
-      <rect x="1.5" y="5" width="5" height="8" rx="0.5" fill="#26a69a" />
+      <line x1="4" y1="2" x2="4" y2="16" stroke="var(--color-up)" strokeWidth="1" />
+      <rect x="1.5" y="5" width="5" height="8" rx="0.5" fill="var(--color-up)" />
     </svg>
   );
 }

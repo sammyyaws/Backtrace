@@ -34,7 +34,7 @@ export default function FieldShell({ id, label, hint, error, labelAside, classNa
       {children({ "aria-describedby": describedBy, "aria-invalid": error ? true : undefined })}
       {hint && <div id={hintId} className="text-sm text-muted">{hint}</div>}
       {error && (
-        <p id={errorId} className="text-sm text-[#ff8a87]">
+        <p id={errorId} className="text-sm text-danger">
           {error}
         </p>
       )}
@@ -45,7 +45,7 @@ export default function FieldShell({ id, label, hint, error, labelAside, classNa
 /** Shared input styling, so every text-like control looks the same. */
 export const inputClass = (invalid: boolean) =>
   clsx(
-    "h-11 w-full rounded-md border bg-[#0b0e14] px-3 text-[15px] text-fg placeholder:text-slate-500 transition-colors",
-    "focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70",
-    invalid ? "border-[#ef5350]" : "border-white/15 hover:border-white/30 focus:border-sky-400",
+    "h-11 w-full rounded-md border bg-canvas px-3 text-[15px] text-fg placeholder:text-subtle transition-colors",
+    "focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
+    invalid ? "border-danger" : "border-line-strong hover:border-muted focus:border-accent",
   );

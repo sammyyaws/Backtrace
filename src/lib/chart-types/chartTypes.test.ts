@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { IChartApi } from "lightweight-charts";
-import { CHART_PALETTES } from "@/config/theme";
+import { chartPalette } from "@/config/theme";
 import { CHART_TYPES, getChartType, isChartTypeId } from ".";
 
 /** Minimal stand-in for the chart: records what each type sends to its series. */
@@ -14,7 +14,7 @@ const candles = [
   { time: 0, open: 10, high: 12, low: 9, close: 11 },
   { time: 60, open: 11, high: 13, low: 10, close: 12 },
 ];
-const ctx = { palette: CHART_PALETTES.dark, priceFormat: { type: "price" as const, precision: 2, minMove: 0.01 } };
+const ctx = { palette: chartPalette("dark"), priceFormat: { type: "price" as const, precision: 2, minMove: 0.01 } };
 
 describe("chart type registry", () => {
   it("has unique ids", () => {

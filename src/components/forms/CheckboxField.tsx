@@ -17,11 +17,11 @@ export default function CheckboxField({ name, label, id }: { name: string; label
           {...field}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${fieldId}-error` : undefined}
-          className="mt-0.5 h-[18px] w-[18px] shrink-0 cursor-pointer accent-sky-400"
+          className="mt-0.5 h-[18px] w-[18px] shrink-0 cursor-pointer accent-accent"
         />
-        <label htmlFor={fieldId} className="text-sm leading-snug text-slate-300">{label}</label>
+        <label htmlFor={fieldId} className="text-sm leading-snug text-fg-soft">{label}</label>
       </div>
-      {error && <p id={`${fieldId}-error`} className="pl-[30px] text-sm text-[#ff8a87]">{error}</p>}
+      {error && <p id={`${fieldId}-error`} className="pl-[30px] text-sm text-danger">{error}</p>}
     </div>
   );
 }

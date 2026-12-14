@@ -25,6 +25,8 @@ export interface OverlaySource {
   store(): StoreData | null;
   settings(): PriceActionSettings;
   series(): ISeriesApi<SeriesType, Time> | null;
+  /** Colour for emphasised labels (the theme's --color-chart-label). */
+  labelColor(): string;
 }
 
 type Box = { x1: number; x2: number; y1: number; y2: number };
@@ -175,7 +177,7 @@ export class PriceActionOverlay implements IPanePrimitive<Time> {
           const yy = y(o.price) + (high ? -8 : 8);
           const external = o.meta.scope === "external";
           if (o.status === "candidate") this.text(ctx, "?", x1, yy, color, 0.6, "center", o);
-          else this.text(ctx, o.type, x1, yy + (external ? (high ? -10 : 10) : 0), external ? "#e2e8f0" : color, alpha, "center", o, external);
+          else this.text(ctx, o.type, x1, yy + (external ? (high ? -10 : 10) : 0), external ? this.src.labelColor() : color, alpha, "center", o, external);
           break;
         }
         case "sweep":

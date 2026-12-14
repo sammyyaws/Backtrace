@@ -14,9 +14,9 @@ export const PriceActionFeature = () => <EngineFeature content={ENGINES.priceAct
 
 export default function EngineFeatures() {
   return (
-    <Section id="features" labelledBy="features-title" className="border-t border-white/10 bg-[#0d1118]">
+    <Section id="features" labelledBy="features-title" className="border-t border-line bg-surface">
       <SectionHeading id="features-title" title="Four engines. One workspace." description="Charts, drawings, indicators and price action share the same chart, the same styles and the same saved workspace." />
-      <div className="mt-6 divide-y divide-white/10">
+      <div className="mt-6 divide-y divide-line">
         <ChartingFeature />
         <DrawingEngineFeature />
         <IndicatorEngineFeature />

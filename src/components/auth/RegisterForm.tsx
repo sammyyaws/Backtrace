@@ -7,7 +7,7 @@ import { register } from "@/lib/auth/api";
 import { PASSWORD_RULES, registerInitial, registerSchema, type RegisterValues } from "@/lib/validation/auth";
 import { useAuthSubmit } from "./useAuthSubmit";
 
-const termsLink = "text-sky-300 underline underline-offset-2 hover:text-sky-200";
+const termsLink = "text-accent underline underline-offset-2 hover:text-accent-hover";
 
 /** Create an account (Formik + Yup). */
 export default function RegisterForm() {

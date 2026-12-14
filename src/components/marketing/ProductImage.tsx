@@ -13,7 +13,7 @@ export default function ProductImage({ shot, eager = false, sizes = "(min-width:
   className?: string;
 }) {
   return (
-    <div className={clsx("overflow-hidden rounded-lg border border-white/10 bg-[#0b0e14] shadow-[0_30px_80px_-40px_rgba(56,189,248,0.35)]", className)}>
+    <div className={clsx("overflow-hidden rounded-lg border border-line bg-canvas shadow-[0_30px_80px_-40px_color-mix(in_srgb,var(--color-accent)_35%,transparent)]", className)}>
       <Image
         src={shot.src}
         alt={shot.alt}

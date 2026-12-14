@@ -10,7 +10,7 @@ import PublicNavbar from "@/components/marketing/PublicNavbar";
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (
     <div className="public-site dark min-h-dvh bg-canvas font-brand text-fg">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-sky-400 focus:px-4 focus:py-2 focus:font-semibold focus:text-[#06131c]">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-accent focus:px-4 focus:py-2 focus:font-semibold focus:text-on-accent">
         Skip to content
       </a>
       <PublicNavbar />

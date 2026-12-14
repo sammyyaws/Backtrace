@@ -1,3 +1,4 @@
+import { chartPalette } from "@/config/theme";
 import type { IChartApi, ISeriesApi, MouseEventParams, SeriesType, Time } from "lightweight-charts";
 import { createLogger } from "@/lib/indicators/core/debug";
 import { PriceActionEngine, counts, query, structureBias, type PAObject, type PriceActionSettings, type RawCandle, type StoreData } from "@/lib/priceaction";
@@ -100,6 +101,7 @@ export class PriceActionAdapter {
       store: () => this.engine?.displayStore ?? null,
       settings: () => this.settings,
       series: () => this.series,
+      labelColor: () => chartPalette(this.app.getState().ui.theme).label,
     });
   }
 

@@ -12,7 +12,7 @@ export default function HeroProductPreview() {
   const { props: { srcSet: wide } } = getImageProps({ src: desktop.src, alt: desktop.alt, width: desktop.width, height: desktop.height, sizes: "(min-width: 1152px) 1152px, 100vw" });
   const { props: { srcSet: narrow, ...img } } = getImageProps({ src: phone.src, alt: desktop.alt, width: phone.width, height: phone.height, sizes: "320px", loading: "eager", fetchPriority: "high" });
   return (
-    <div className="mx-auto max-w-[20rem] overflow-hidden rounded-[1.6rem] border border-white/15 bg-[#0b0e14] p-1.5 shadow-[0_40px_120px_-50px_rgba(56,189,248,0.5)] sm:max-w-none sm:rounded-lg sm:p-0">
+    <div className="mx-auto max-w-[20rem] overflow-hidden rounded-[1.6rem] border border-line-strong bg-canvas p-1.5 shadow-[0_40px_120px_-50px_color-mix(in_srgb,var(--color-accent)_50%,transparent)] sm:max-w-none sm:rounded-lg sm:p-0">
       <picture>
         <source media="(min-width: 640px)" srcSet={wide} width={desktop.width} height={desktop.height} />
         <source media="(max-width: 639px)" srcSet={narrow} />

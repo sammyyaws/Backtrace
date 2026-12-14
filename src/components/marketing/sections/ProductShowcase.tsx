@@ -25,7 +25,7 @@ export default function ProductShowcase() {
   return (
     <Section id="product" labelledBy="product-title">
       <SectionHeading id="product-title" title="See the real thing" description="Screenshots of Backtrace as it works today." />
-      <div role="tablist" aria-label="Product screenshots" className="mt-10 flex gap-1 overflow-x-auto border-b border-white/10">
+      <div role="tablist" aria-label="Product screenshots" className="mt-10 flex gap-1 overflow-x-auto border-b border-line">
         {SHOWCASE.map((s, i) => (
           <button
             key={s.id}
@@ -45,8 +45,8 @@ export default function ProductShowcase() {
               else if (e.key === "End") select(SHOWCASE.length - 1);
             }}
             className={clsx(
-              "-mb-px shrink-0 border-b-2 px-4 py-3 text-[15px] font-medium focus-visible:outline-2 focus-visible:outline-sky-400",
-              i === active ? "border-sky-400 text-fg" : "border-transparent text-muted hover:text-fg",
+              "-mb-px shrink-0 border-b-2 px-4 py-3 text-[15px] font-medium focus-visible:outline-2 focus-visible:outline-accent",
+              i === active ? "border-accent text-fg" : "border-transparent text-muted hover:text-fg",
             )}
           >
             {s.label}

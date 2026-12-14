@@ -34,7 +34,7 @@ export default function PasswordField({ name, label, rules, autoComplete = "curr
       {rules.map((r) => {
         const ok = r.test(value);
         return (
-          <li key={r.label} className={clsx("flex items-center gap-1.5", ok ? "text-[#4fd1c5]" : "text-muted")}>
+          <li key={r.label} className={clsx("flex items-center gap-1.5", ok ? "text-success" : "text-muted")}>
             {ok ? <MdCheck aria-hidden /> : <span aria-hidden className="inline-block h-1 w-1 rounded-full bg-current mx-[5px]" />}
             {r.label}
             <span className="sr-only">{ok ? "(met)" : "(not met)"}</span>
@@ -54,7 +54,7 @@ export default function PasswordField({ name, label, rules, autoComplete = "curr
             onClick={() => setVisible((v) => !v)}
             aria-label={visible ? "Hide password" : "Show password"}
             aria-pressed={visible}
-            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-md text-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-sky-400"
+            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-md text-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
           >
             {visible ? <MdVisibilityOff size={20} /> : <MdVisibility size={20} />}
           </button>

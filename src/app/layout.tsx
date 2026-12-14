@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#131722", // browser/status-bar tint (matches the dark panel colour)
+  themeColor: "#131722", // browser/status-bar tint; must be a literal. Keep equal to --color-panel (dark) in globals.css
   viewportFit: "cover", // use the full phone screen; Workspace pads for notches via env(safe-area-inset-*)
 };
 

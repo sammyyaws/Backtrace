@@ -10,7 +10,7 @@ import Logo from "./Logo";
  */
 export default function PublicFooter() {
   return (
-    <footer className="border-t border-white/10 bg-[#090c11]">
+    <footer className="border-t border-line bg-sunken">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div>
           <Logo />
@@ -31,14 +31,14 @@ export default function PublicFooter() {
             <ul className="mt-3 space-y-2 text-sm">
               {group.links.map((l) => (
                 <li key={l.href}>
-                  <Link href={l.href} className="text-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-sky-400">{l.label}</Link>
+                  <Link href={l.href} className="text-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-accent">{l.label}</Link>
                 </li>
               ))}
             </ul>
           </nav>
         ))}
       </div>
-      <div className="border-t border-white/10">
+      <div className="border-t border-line">
         <p className="mx-auto max-w-6xl px-5 py-6 text-xs text-muted">
           © <CopyrightYear /> {SITE.name}. Backtrace is an analysis tool and does not provide financial advice.{" "}
           <ChartLibraryCredit className="text-muted hover:text-fg" />.

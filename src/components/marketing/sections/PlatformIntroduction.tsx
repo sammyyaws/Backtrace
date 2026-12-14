@@ -10,7 +10,7 @@ export default function PlatformIntroduction() {
         {INTRO.title}
       </h2>
       <div>
-        <p className="text-pretty text-lg leading-relaxed text-slate-300">{INTRO.body}</p>
+        <p className="text-pretty text-lg leading-relaxed text-fg-soft">{INTRO.body}</p>
         <ul className="mt-8 grid gap-x-8 gap-y-3 sm:grid-cols-2">
           {INTRO.points.map((p) => (
             <li key={p} className="flex gap-3 text-[15px]">

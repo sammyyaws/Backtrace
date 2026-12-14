@@ -156,7 +156,7 @@ function IndicatorsButton() {
   return (
     <ToolButton label="Indicators" onClick={() => dispatch(setIndicatorLibraryOpen(true))} className="relative">
       <TbMathFunction size={18} /> <span className="text-xs max-md:hidden">Indicators</span>
-      {count > 0 && <span className="absolute right-0 top-0.5 rounded-full bg-accent px-1 text-[9px] leading-3 text-white md:hidden">{count}</span>}
+      {count > 0 && <span className="absolute right-0 top-0.5 rounded-full bg-accent px-1 text-[9px] leading-3 text-on-accent md:hidden">{count}</span>}
     </ToolButton>
   );
 }

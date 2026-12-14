@@ -11,11 +11,11 @@ import HeroProductPreview from "./HeroProductPreview";
  */
 export default function HeroSection() {
   return (
-    <section id="top" data-price-grid-root aria-labelledby="hero-title" className="relative isolate overflow-hidden border-b border-white/10">
+    <section id="top" data-price-grid-root aria-labelledby="hero-title" className="relative isolate overflow-hidden border-b border-line">
       <PriceGrid className="-z-10" rows={20} lastPriceRow={null} />
       <div className="grid grid-cols-[minmax(0,1fr)_5rem] max-sm:grid-cols-[minmax(0,1fr)_3.5rem]">
         {/* Headline row: its bottom border is the last-price line. */}
-        <div className="col-start-1 row-start-1 border-b border-dashed border-sky-400/70">
+        <div className="col-start-1 row-start-1 border-b border-dashed border-accent/70">
           <div className="mx-auto max-w-6xl px-5 pb-6 pt-16 sm:pt-24">
             <h1 id="hero-title" className="max-w-[16ch] text-balance text-[clamp(2.4rem,6.4vw,5.4rem)] font-extrabold leading-[1.02] tracking-[-0.02em] [font-stretch:125%]">
               {HERO.headline}
@@ -28,7 +28,7 @@ export default function HeroSection() {
 
         <div className="col-start-1 row-start-2">
           <div className="mx-auto max-w-6xl px-5 pb-14 pt-8">
-            <p className="max-w-[58ch] text-pretty text-lg leading-relaxed text-slate-300 sm:text-xl">{HERO.description}</p>
+            <p className="max-w-[58ch] text-pretty text-lg leading-relaxed text-fg-soft sm:text-xl">{HERO.description}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <CTAButton href={HERO.primary.href} size="lg">{HERO.primary.label}</CTAButton>
               <CTAButton href={HERO.secondary.href} size="lg" variant="secondary">{HERO.secondary.label}</CTAButton>

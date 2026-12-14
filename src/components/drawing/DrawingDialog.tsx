@@ -71,7 +71,7 @@ function Dialog() {
   const locked = drawings.every((d) => d.locked);
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 md:items-center" onPointerDown={(e) => e.target === e.currentTarget && close()}>
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-overlay md:items-center" onPointerDown={(e) => e.target === e.currentTarget && close()}>
       <div role="dialog" aria-modal="true" aria-label="Drawing settings" className="flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-xl border border-line bg-raised shadow-2xl md:w-[28rem] md:rounded-xl">
         <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line pl-4 pr-2">
           {single ? (
@@ -328,7 +328,7 @@ function Templates({ drawing }: { drawing: Drawing }) {
             dispatch(saveTemplate({ name: name.trim(), toolId: drawing.tool, style: drawing.style, props: drawing.props }));
             setName("");
           }}
-          className="rounded bg-accent px-3 text-sm font-medium text-canvas disabled:opacity-40"
+          className="rounded bg-accent px-3 text-sm font-medium text-on-accent disabled:opacity-40"
         >
           Save
         </button>

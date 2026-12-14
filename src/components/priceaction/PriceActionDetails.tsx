@@ -32,7 +32,7 @@ export default function PriceActionDetails() {
         </button>
       </header>
       <div className="min-h-0 overflow-y-auto px-3 py-2">
-        {o.developing && <p className="mb-2 rounded bg-panel px-2 py-1 text-amber-400">Developing: based on the candle that is still forming. It may change or disappear when it closes.</p>}
+        {o.developing && <p className="mb-2 rounded bg-panel px-2 py-1 text-warning">Developing: based on the candle that is still forming. It may change or disappear when it closes.</p>}
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
           <Item k="Type">{o.kind} · {o.type}</Item>
           <Item k="Direction">{o.direction}</Item>

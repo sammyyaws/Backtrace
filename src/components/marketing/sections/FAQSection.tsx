@@ -9,11 +9,11 @@ import Section from "../Section";
  */
 export default function FAQSection() {
   return (
-    <Section id="faq" labelledBy="faq-title" className="border-t border-white/10 bg-[#0d1118]" inner="grid gap-10 lg:grid-cols-[1fr_2fr] lg:gap-16">
+    <Section id="faq" labelledBy="faq-title" className="border-t border-line bg-surface" inner="grid gap-10 lg:grid-cols-[1fr_2fr] lg:gap-16">
       <div>
         <h2 id="faq-title" className="text-3xl font-extrabold tracking-tight [font-stretch:118%] sm:text-4xl lg:sticky lg:top-24">Questions, answered</h2>
       </div>
-      <div className="border-t border-white/10">
+      <div className="border-t border-line">
         {FAQ.map((f, i) => (
           <FAQItem key={f.q} question={f.q} answer={f.a} defaultOpen={i === 0} />
         ))}

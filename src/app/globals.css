@@ -1,42 +1,122 @@
 @import "tailwindcss";
 
-/* Theme is driven by a .dark class on the workspace root (Redux ui.theme), not the OS setting. */
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Design tokens. Components use these (bg-panel, border-line, text-accent, ...)
- * instead of raw colours, so a theme change happens here only.
- * Chart-canvas colours live in src/config/theme.ts.
+ * ============================================================================
+ *  COLOURS: the one place to change them.
+ * ============================================================================
+ *  Components never use raw colour values; they use these names as Tailwind classes:
+ *    --color-panel  ->  bg-panel / border-panel / text-panel
+ *    --color-accent ->  bg-accent / text-accent / ring-accent / outline-accent ...
+ *  Opacity works on any of them: bg-accent/10, border-line/60.
+ *
+ *  Sections:
+ *    1. Brand: the logo colours (same in every theme)
+ *    2. Interface: backgrounds, text, borders, accent, status colours
+ *       (light values in @theme, dark values in .dark below)
+ *    3. Chart canvas: read by src/config/theme.ts and handed to the chart library.
+ *       Use #hex or rgba(r, g, b, a) here: the chart library can't parse other formats.
+ *
+ *  Not here, on purpose: the default colours of drawings, indicators and price action objects.
+ *  Those are saved inside each workspace and edited per object, so they live with their engines:
+ *  src/lib/drawing/colors.ts, src/lib/indicators/configuration/styles.ts, src/lib/priceaction/display.ts.
+ *  The PWA manifest and browser theme colour also need literal values (src/app/manifest.ts, layout.tsx).
  */
-@theme {
+@theme static {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   /* Public site (homepage, auth): one variable family, width axis used for headlines. */
   --font-brand: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --color-canvas: #f1f5f9;      /* app background behind panels */
-  --color-panel: #ffffff;       /* toolbars, sidebars */
-  --color-raised: #f8fafc;      /* popovers, menus */
+  /* 1. Brand (from the BT logo) */
+  --color-brand-cyan: #00e2fb;
+  --color-brand-teal: #008da4;
+  --color-brand-blue: #0086fd;
+  --color-brand-navy: #0b1121;
+
+  /* 2. Interface, light theme */
+  --color-canvas: #f1f5f9;      /* page / app background */
+  --color-surface: #e9eef4;     /* alternate section background (public pages) */
+  --color-sunken: #e2e8f0;      /* footer and other recessed areas */
+  --color-panel: #ffffff;       /* toolbars, sidebars, cards */
+  --color-raised: #f8fafc;      /* popovers, menus, inputs */
   --color-hover: #e2e8f0;       /* hover / active fill */
   --color-line: #e2e8f0;        /* borders, dividers */
+  --color-line-strong: #cbd5e1; /* input borders, outlined buttons */
   --color-fg: #0f172a;          /* primary text */
+  --color-fg-soft: #334155;     /* long-form body text */
   --color-muted: #64748b;       /* secondary text */
-  --color-accent: #0284c7;      /* brand / active state */
+  --color-subtle: #94a3b8;      /* placeholders, scale labels */
+  --color-accent: #007a8f;      /* brand action colour: buttons, links, active state (logo teal, darkened for contrast on white) */
+  --color-accent-hover: #006778;
+  --color-on-accent: #ffffff;   /* text/icons on an accent background */
   --color-up: #16a34a;          /* price up (text) */
   --color-down: #dc2626;        /* price down (text) */
+  --color-danger: #dc2626;      /* form errors */
+  --color-success: #0f766e;     /* met requirements, success notes */
+  --color-warning: #b45309;     /* limits, cautions */
+  --color-overlay: rgba(15, 23, 42, 0.45); /* backdrop behind dialogs */
+  --color-grid-line: rgba(100, 116, 139, 0.12); /* decorative chart grid on public pages */
+  --color-shadow: rgba(15, 23, 42, 0.18);   /* drop shadows under cards and dialogs */
+  --color-knob: #ffffff;        /* switch knobs */
+
+  /* 3. Chart canvas, light theme */
+  --color-chart-background: #ffffff;
+  --color-chart-text: #4b5563;
+  --color-chart-grid: #eef0f3;
+  --color-chart-border: #d9dde3;
+  --color-chart-up: #26a69a;
+  --color-chart-down: #ef5350;
+  --color-chart-line: #007a8f;
+  --color-chart-area-top: rgba(0, 122, 143, 0.3);
+  --color-chart-area-bottom: rgba(0, 122, 143, 0.02);
+  --color-chart-crosshair: #9598a1;
+  --color-chart-selection: #007a8f; /* selected drawing handles */
+  --color-chart-label: #1f2937;     /* emphasised labels drawn on the chart (e.g. external structure) */
 }
 
+/* Theme is driven by a .dark class on the workspace root (Redux ui.theme), not the OS setting. */
 .dark {
+  /* 2. Interface, dark theme */
   --color-canvas: #0b0e14;
+  --color-surface: #0d1118;
+  --color-sunken: #090c11;
   --color-panel: #131722;
   --color-raised: #1a1f2b;
   --color-hover: #1e2533;
   --color-line: #232a37;
+  --color-line-strong: #343c4c;
   --color-fg: #e2e8f0;
+  --color-fg-soft: #cbd5e1;
   --color-muted: #8b95a5;
-  --color-accent: #38bdf8;
+  --color-subtle: #64748b;
+  --color-accent: #00e2fb;      /* logo cyan */
+  --color-accent-hover: #5beeff;
+  --color-on-accent: #04161c;
   --color-up: #26a69a;
   --color-down: #ef5350;
+  --color-danger: #ff8a87;
+  --color-success: #4fd1c5;
+  --color-warning: #fbbf24;
+  --color-overlay: rgba(0, 0, 0, 0.55);
+  --color-grid-line: rgba(148, 163, 184, 0.08);
+  --color-shadow: rgba(0, 0, 0, 0.8);
+  --color-knob: #ffffff;
+
+  /* 3. Chart canvas, dark theme */
+  --color-chart-background: #0f131a;
+  --color-chart-text: #9aa4b2;
+  --color-chart-grid: #1f2633;
+  --color-chart-border: #2a3140;
+  --color-chart-up: #26a69a;
+  --color-chart-down: #ef5350;
+  --color-chart-line: #00e2fb;
+  --color-chart-area-top: rgba(0, 226, 251, 0.3);
+  --color-chart-area-bottom: rgba(0, 226, 251, 0.02);
+  --color-chart-crosshair: #758696;
+  --color-chart-selection: #00e2fb;
+  --color-chart-label: #e2e8f0;
 }
 
 html,

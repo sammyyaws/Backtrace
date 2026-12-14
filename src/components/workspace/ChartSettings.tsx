@@ -53,7 +53,7 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 md:items-center"
+      className="fixed inset-0 z-40 flex items-end justify-center bg-overlay md:items-center"
       onPointerDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
@@ -174,7 +174,7 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
         onClick={() => onChange(!checked)}
         className={clsx("relative h-6 w-10 shrink-0 rounded-full transition-colors", checked ? "bg-accent" : "bg-hover")}
       >
-        <span className={clsx("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", checked ? "left-[1.1rem]" : "left-0.5")} />
+        <span className={clsx("absolute top-0.5 h-5 w-5 rounded-full bg-knob shadow transition-all", checked ? "left-[1.1rem]" : "left-0.5")} />
       </button>
     </Row>
   );

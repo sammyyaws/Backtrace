@@ -41,10 +41,10 @@ export default function DrawingLimitNotice() {
       role={recentRefusal ? "alert" : "status"}
       className={clsx(
         "absolute left-1/2 top-2 z-30 flex w-[min(34rem,calc(100%-1rem))] -translate-x-1/2 items-start gap-2 rounded-md border px-3 py-2 text-xs shadow-lg",
-        atLimit ? "border-down/50 bg-raised text-fg" : "border-amber-500/50 bg-raised text-fg",
+        atLimit ? "border-down/50 bg-raised text-fg" : "border-warning/50 bg-raised text-fg",
       )}
     >
-      <MdWarningAmber size={18} className={clsx("mt-px shrink-0", atLimit ? "text-down" : "text-amber-400")} aria-hidden />
+      <MdWarningAmber size={18} className={clsx("mt-px shrink-0", atLimit ? "text-down" : "text-warning")} aria-hidden />
       <p className="min-w-0 flex-1">
         {recentRefusal ? (
           <>

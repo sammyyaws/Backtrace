@@ -8,14 +8,14 @@ import SectionHeading from "../SectionHeading";
  */
 export default function HowItWorks() {
   return (
-    <Section id="how-it-works" labelledBy="how-title" className="border-t border-white/10 bg-[#0d1118]">
+    <Section id="how-it-works" labelledBy="how-title" className="border-t border-line bg-surface">
       <SectionHeading id="how-title" title="From sign-up to your own read of the market" />
       <ol className="relative mt-14 grid gap-10 md:grid-cols-4 md:gap-6">
         {/* The axis */}
-        <span aria-hidden className="absolute left-[11px] top-0 h-full w-px bg-white/15 md:left-0 md:top-[11px] md:h-px md:w-full" />
+        <span aria-hidden className="absolute left-[11px] top-0 h-full w-px bg-line-strong md:left-0 md:top-[11px] md:h-px md:w-full" />
         {STEPS.map((s, i) => (
           <li key={s.title} className="relative pl-10 md:pl-0 md:pt-10">
-            <span aria-hidden className="absolute left-0 top-0 flex h-6 w-6 items-center justify-center rounded-full border border-sky-400 bg-[#0d1118] text-xs font-bold tabular-nums text-sky-300">
+            <span aria-hidden className="absolute left-0 top-0 flex h-6 w-6 items-center justify-center rounded-full border border-accent bg-surface text-xs font-bold tabular-nums text-accent">
               {i + 1}
             </span>
             <h3 className="text-lg font-bold tracking-tight [font-stretch:112%]">{s.title}</h3>
