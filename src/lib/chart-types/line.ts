@@ -15,6 +15,10 @@ export const line = defineChartType({
     return {
       series,
       setCandles: (candles) => series.setData(toCloseData(candles)),
+      updateLast: (candles) => {
+        const last = candles.at(-1);
+        if (last) series.update(toCloseData([last])[0]);
+      },
     };
   },
 });

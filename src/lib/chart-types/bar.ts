@@ -15,6 +15,10 @@ export const bar = defineChartType({
     return {
       series,
       setCandles: (candles) => series.setData(toOhlcData(candles)),
+      updateLast: (candles) => {
+        const last = candles.at(-1);
+        if (last) series.update(toOhlcData([last])[0]);
+      },
     };
   },
 });

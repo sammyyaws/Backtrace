@@ -23,6 +23,7 @@ import { DrawingController } from "./drawing/DrawingController";
 import { DrawingEngine } from "./drawing/DrawingEngine";
 import { IndicatorChartAdapter } from "./indicators/IndicatorChartAdapter";
 import IndicatorLegends from "./indicators/IndicatorLegends";
+import { useLiveCandles } from "./useLiveCandles";
 
 /**
  * Hosts the Lightweight Charts instance. Chart types come from the registry in
@@ -47,7 +48,9 @@ export default function ChartCanvas() {
   const palette = useMemo(() => resolvePalette(theme, appearance), [theme, appearance]);
   const instrument = getInstrument(instrumentId);
 
-  const { data: candles, isFetching, error } = useGetCandlesQuery({ instrumentId, timeframe });
+  const { data: candles, currentData, isFetching, error, refetch } = useGetCandlesQuery({ instrumentId, timeframe });
+  // Live updates are merged into the cached candles above, so everything below redraws from one list.
+  const live = useLiveCandles({ instrumentId, timeframe, ready: !!currentData, refetch });
 
   // Candle shown in the OHLC legend: hovered one, else the latest.
   const [hoverTime, setHoverTime] = useState<number | null>(null);
@@ -142,15 +145,37 @@ export default function ChartCanvas() {
     engineRef.current?.setPalette({ background: palette.background, accent: palette.selection });
   }, [palette]);
 
-  // Data.
+  // Data. A live update (same dataset, last bar changed or one bar added) redraws only the last point,
+  // which keeps the user's zoom and scroll; anything else replaces the data.
+  const drawnRef = useRef<{ mounted: MountedSeries | null; key: string; length: number; first?: number; last?: number }>({
+    mounted: null,
+    key: "",
+    length: 0,
+  });
   useEffect(() => {
-    mountedRef.current?.setCandles(candles ?? []);
-  }, [candles, chartType, instrument, palette]);
+    const mounted = mountedRef.current;
+    if (!mounted) return;
+    const list = candles ?? [];
+    const key = `${instrumentId}|${timeframe}`;
+    const prev = drawnRef.current;
+    const n = list.length;
+    const sameSeries = prev.mounted === mounted && prev.key === key && n > 0 && prev.first === list[0].time;
+    const lastChanged = n > 0 && n === prev.length && list[n - 1].time === prev.last;
+    const barAdded = n > 1 && n === prev.length + 1 && list[n - 2].time === prev.last;
+    if (sameSeries && (lastChanged || barAdded)) mounted.updateLast(list);
+    else mounted.setCandles(list);
+    drawnRef.current = { mounted, key, length: n, first: list[0]?.time, last: list[n - 1]?.time };
+  }, [candles, chartType, instrument, palette, instrumentId, timeframe]);
 
-  // Fit when a new dataset (instrument/timeframe) arrives.
+  // Fit when a new dataset (instrument/timeframe) arrives; not on live updates, which keep the user's view.
+  const fittedRef = useRef("");
   useEffect(() => {
-    if (candles?.length) chartRef.current?.timeScale().fitContent();
-  }, [candles]);
+    const key = `${instrumentId}|${timeframe}`;
+    if (currentData?.length && fittedRef.current !== key) {
+      chartRef.current?.timeScale().fitContent();
+      fittedRef.current = key;
+    }
+  }, [currentData, instrumentId, timeframe]);
 
   return (
     // `isolate`: the chart library gives its pane separators a high z-index; keep that inside the chart
@@ -161,10 +186,10 @@ export default function ChartCanvas() {
       {/* Backtrace watermark, where the library's TradingView logo used to sit. */}
       <BrandMark height={20} className="pointer-events-none absolute bottom-9 left-3 z-[5] opacity-60" />
 
-      <OhlcLegend instrument={instrument} timeframe={timeframe} candle={legendCandle} palette={palette} />
+      <OhlcLegend instrument={instrument} timeframe={timeframe} candle={legendCandle} palette={palette} live={live} />
       {indicators && <IndicatorLegends adapter={indicators} />}
 
-      {(isFetching || error) && (
+      {((isFetching && !currentData) || error) && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center text-sm text-muted">
           {error ? String(error) : "Loading chart…"}
         </div>

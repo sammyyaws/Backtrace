@@ -13,6 +13,11 @@ export interface MountedSeries {
   series: ISeriesApi<SeriesType>;
   /** Replace the data (raw candles in, the type transforms them). */
   setCandles(candles: readonly Candle[]): void;
+  /**
+   * Live update: only the last candle changed or one was appended. Redraws just the last point, which
+   * keeps the user's zoom and scroll and lets the chart follow new bars. `candles` is the full list.
+   */
+  updateLast(candles: readonly Candle[]): void;
 }
 
 /**

@@ -9,7 +9,7 @@ import type { CandleRequest, MarketDataProvider } from "./types";
  */
 const BASE_URL = process.env.NEXT_PUBLIC_BINANCE_API_URL ?? "https://api.binance.com/api/v3";
 
-const INTERVALS: Partial<Record<Timeframe, string>> = {
+export const BINANCE_INTERVALS: Partial<Record<Timeframe, string>> = {
   "1s": "1s",
   "1m": "1m", "3m": "3m", "5m": "5m", "15m": "15m", "30m": "30m",
   "1H": "1h", "2H": "2h", "4H": "4h",
@@ -49,12 +49,12 @@ type Kline = [number, string, string, string, string, string, ...unknown[]];
 
 export const binanceProvider: MarketDataProvider = {
   id: "binance",
-  nativeTimeframes: Object.keys(INTERVALS) as Timeframe[],
+  nativeTimeframes: Object.keys(BINANCE_INTERVALS) as Timeframe[],
   maxLimit: 1000,
   dataKind: "live",
 
   async getCandles({ providerSymbol, timeframe, limit, start, end }: CandleRequest): Promise<Candle[]> {
-    const interval = INTERVALS[timeframe];
+    const interval = BINANCE_INTERVALS[timeframe];
     if (!interval) throw new Error(`Binance does not serve ${timeframe}`);
 
     const params = new URLSearchParams({ symbol: providerSymbol, interval, limit: String(limit) });

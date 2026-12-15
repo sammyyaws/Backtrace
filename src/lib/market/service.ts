@@ -1,6 +1,8 @@
 import { aggregateCandles } from "./aggregate";
 import { getInstrument } from "./instruments";
 import { getProvider } from "./providers";
+import { backendCandles, backendQuotes } from "./providers/backend";
+import { marketSource } from "./source";
 import { planTimeframe, timeframeSeconds, type Timeframe } from "./timeframes";
 import type { Candle, Quote } from "./types";
 import { validateCandles } from "./validate";
@@ -19,14 +21,20 @@ export function isTimeframeSupported(instrumentId: string, timeframe: Timeframe)
 }
 
 /**
- * Load validated candles for an instrument and timeframe, aggregating from a
- * smaller native timeframe when the provider doesn't serve it directly.
+ * Load validated candles for an instrument and timeframe: from the Django Data Engine when it is running
+ * (it stores history and aggregates timeframes itself), otherwise straight from the provider, aggregating
+ * from a smaller native timeframe when the provider doesn't serve it directly.
  */
 // 1000 bars (the provider maximum) gives indicators enough history to warm up (Indicator SRS §13).
 export async function loadCandles({ instrumentId, timeframe, limit = 1000 }: LoadCandlesArgs): Promise<Candle[]> {
   const instrument = getInstrument(instrumentId);
   if (!instrument) throw new Error(`Unknown instrument ${instrumentId}`);
   if (instrument.status !== "active") throw new Error(`${instrument.symbol}: no data provider configured yet`);
+
+  if ((await marketSource()) === "backend") {
+    const { candles } = await backendCandles(instrumentId, timeframe, limit);
+    return validateCandles(candles).candles;
+  }
 
   const provider = getProvider(instrument.provider);
   if (!provider) throw new Error(`No provider for ${instrument.symbol}`);
@@ -50,6 +58,10 @@ export async function loadCandles({ instrumentId, timeframe, limit = 1000 }: Loa
  * data are simply absent from the result: the UI shows "no data" rather than a made-up price.
  */
 export async function loadQuotes(instrumentIds: string[]): Promise<Record<string, Quote>> {
+  if ((await marketSource()) === "backend") {
+    const active = instrumentIds.filter((id) => getInstrument(id)?.status === "active");
+    return backendQuotes(active);
+  }
   const byProvider = new Map<string, { instrumentId: string; providerSymbol: string }[]>();
   for (const id of instrumentIds) {
     const instrument = getInstrument(id);

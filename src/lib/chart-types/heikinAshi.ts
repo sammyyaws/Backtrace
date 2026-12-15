@@ -14,6 +14,11 @@ export const heikinAshi = defineChartType({
     return {
       series,
       setCandles: (candles) => series.setData(toOhlcData(toHeikinAshi(candles))),
+      // A Heikin Ashi bar depends on all the bars before it, so transform the list and draw its last point.
+      updateLast: (candles) => {
+        const last = toHeikinAshi(candles).at(-1);
+        if (last) series.update(toOhlcData([last])[0]);
+      },
     };
   },
 });
