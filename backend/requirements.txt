@@ -16,4 +16,5 @@ uvicorn[standard]==0.54.0
 websockets==17.4
 celery==5.7.0
 redis==8.2.1
+packaging==26.4  # needed by Celery's Redis transport (kombu), which doesn't declare it
 cryptography==50.0.1
