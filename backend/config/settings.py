@@ -235,6 +235,9 @@ MARKET_DATA = {
     # A chart request waits for at most this many missing bars to be fetched; larger gaps are returned
     # partially and filled in the background.
     "SYNC_FETCH_MAX_BARS": int(env("MARKET_DATA_SYNC_FETCH_MAX_BARS", "3000")),
+    # Timeframes that aren't stored (1s, and those built from it) are read straight from the provider:
+    # at most this many requests per chart load (30 × 1000 1s bars fills 1000 30s bars).
+    "PASSTHROUGH_MAX_PAGES": int(env("MARKET_DATA_PASSTHROUGH_MAX_PAGES", "30")),
     # Bars per background job (longer ranges are split).
     "JOB_MAX_BARS": int(env("MARKET_DATA_JOB_MAX_BARS", "50000")),
     # Days to keep per timeframe, e.g. "1s=7". Unlisted timeframes are kept forever.

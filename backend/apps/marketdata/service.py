@@ -16,6 +16,7 @@ read straight through from the provider and cached briefly, as before.
 
 import hashlib
 import time as _time
+from concurrent.futures import ThreadPoolExecutor
 
 from django.conf import settings
 from django.core.cache import cache
@@ -139,13 +140,17 @@ def get_candles(
         bars = _from_repository(listing, adapter, source_tf, a, b, now, meta)
     else:
         meta["source"] = "provider"
-        raw = adapter.get_historical_data(
-            listing.provider_symbol,
-            source_tf,
-            start=a if start is not None else None,
-            end=b,
-            limit=min(limit * factor + factor, adapter.max_per_request),
-        )
+        wanted = limit * factor + factor
+        if wanted > adapter.max_per_request and source_tf in INTRADAY:
+            raw = _fetch_pages(adapter, listing.provider_symbol, source_tf, a, b, newest_first=start is None, bucket=timeframe)
+        else:
+            raw = adapter.get_historical_data(
+                listing.provider_symbol,
+                source_tf,
+                start=a if start is not None else None,
+                end=b,
+                limit=min(wanted, adapter.max_per_request),
+            )
         bars = [c.with_closed(next_bucket(c.time, source_tf) <= now) for c in clean(raw)]
 
     if source_tf != timeframe:
@@ -163,6 +168,47 @@ def get_candles(
     ttl = 3600 if historical and not meta["partial"] else cache_seconds(timeframe)
     cache.set(key, data, ttl)
     return data
+
+
+INTRADAY = frozenset(tf for tf in TIMEFRAMES if tf.endswith(("s", "m", "H")))
+_PAGE_WORKERS = 4
+
+
+def _fetch_pages(adapter, symbol: str, tf: str, a: int, b: int, *, newest_first: bool, bucket: str) -> list[Candle]:
+    """
+    Bars in [a, b] when that's more than one provider request, e.g. 1000 30s bars from 30,000 1s bars that
+    aren't stored. Split into windows of one request each, fetched a few at a time; at most
+    MARKET_DATA["PASSTHROUGH_MAX_PAGES"] windows, keeping the newest (or, for a forward read, the oldest).
+    """
+    step = seconds(tf)
+    span = adapter.max_per_request * step
+    windows = []
+    if newest_first:
+        hi = b
+        while hi >= a:
+            windows.append((max(a, hi - span + step), hi))
+            hi -= span
+    else:
+        lo = a
+        while lo <= b:
+            windows.append((lo, min(b, lo + span - step)))
+            lo += span
+    windows = windows[: settings.MARKET_DATA["PASSTHROUGH_MAX_PAGES"]]
+    # Cut short by the cap: keep only whole `bucket` bars, so the edge bar isn't built from part of its data.
+    lo, hi = min(w[0] for w in windows), max(w[1] for w in windows)
+    if lo > a and bucket_start(lo, bucket) != lo:
+        lo = next_bucket(lo, bucket)
+    if hi < b:
+        hi = bucket_start(hi + step, bucket) - step
+
+    def fetch(window):
+        lo, hi = window
+        return adapter.get_historical_data(symbol, tf, start=lo, end=hi, limit=adapter.max_per_request)
+
+    with ThreadPoolExecutor(max_workers=min(_PAGE_WORKERS, len(windows))) as pool:
+        pages = list(pool.map(fetch, windows))
+    by_time = {c.time: c for page in pages for c in page if lo <= c.time <= hi}
+    return [by_time[t] for t in sorted(by_time)]
 
 
 def _from_repository(listing, adapter, tf: str, a: int, b: int, now: int, meta: dict) -> list[Candle]:

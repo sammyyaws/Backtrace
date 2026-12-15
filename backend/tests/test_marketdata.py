@@ -80,6 +80,24 @@ def test_second_timeframes_are_read_through_not_stored(client, fake_binance):
     assert not Candle.objects.filter(timeframe__in=["1s", "5s"]).exists()
 
 
+def test_second_charts_fetch_enough_1s_bars_across_several_requests(client, fake_binance):
+    data = client.get(URL + "?timeframe=30s&limit=500").json()
+    windows = sorted((c[2], c[3]) for c in fake_binance.calls if c[1] == "1s")
+    assert len(windows) == 16  # 500 × 30 + 30 = 15,030 one-second bars, 1000 per request
+    assert all(b - a <= 999 for a, b in windows)
+    assert all(nxt[0] == prev[1] + 1 for prev, nxt in zip(windows, windows[1:], strict=False))  # no gaps, no overlap
+    candles = data["candles"]
+    assert len(candles) == 500 and candles[-1]["time"] == bucket_start(NOW, "30s")
+    assert [b["time"] - a["time"] for a, b in zip(candles, candles[1:], strict=False)] == [30] * 499
+
+
+def test_second_charts_stop_at_the_page_cap(client, fake_binance, settings):
+    settings.MARKET_DATA = {**settings.MARKET_DATA, "PASSTHROUGH_MAX_PAGES": 3}
+    data = client.get(URL + "?timeframe=30s&limit=1000").json()
+    assert len([c for c in fake_binance.calls if c[1] == "1s"]) == 3
+    assert len(data["candles"]) == 100  # the newest 3000 seconds
+
+
 def test_responses_are_cached(client, fake_binance):
     for _ in range(3):
         client.get(URL + "?timeframe=1H&limit=5")
