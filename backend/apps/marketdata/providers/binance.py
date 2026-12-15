@@ -19,7 +19,7 @@ from ..schemas import Candle, CandleEvent, Quote, QuoteEvent, TradeEvent
 from ..validation import to_decimal
 from .base import ProviderAdapter, ProviderConfig, ProviderError, RateLimited
 
-logger = logging.getLogger("backtrace.marketdata.binance")
+logger = logging.getLogger("saysticks.marketdata.binance")
 
 INTERVALS = {
     "1s": "1s",

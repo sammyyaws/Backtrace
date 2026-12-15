@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from .models import DataCoverage, DataQualityIssue
 
-logger = logging.getLogger("backtrace.marketdata.quality")
+logger = logging.getLogger("saysticks.marketdata.quality")
 
 _SEVERE = {DataQualityIssue.Kind.INVALID, DataQualityIssue.Kind.CONFLICT, DataQualityIssue.Kind.STALE}
 

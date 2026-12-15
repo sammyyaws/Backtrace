@@ -20,6 +20,10 @@ from apps.accounts.urls import auth_urlpatterns
 from apps.accounts.views import PreferencesView
 from apps.core.views import health
 
+admin.site.site_header = "SaysTicks admin"
+admin.site.site_title = "SaysTicks admin"
+admin.site.index_title = "MRSAYS Technologies"
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/health/", health, name="health"),

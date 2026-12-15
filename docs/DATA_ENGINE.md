@@ -1,10 +1,10 @@
-# Backtrace Data Engine
+# SaysTicks Data Engine
 
-How market data gets into Backtrace, where it is kept, and how it reaches charts. Code:
+How market data gets into SaysTicks, where it is kept, and how it reaches charts. Code:
 `backend/apps/marketdata/`. The requirements this implements are the Data Engine SRS; the
 [differences](#how-this-differs-from-the-spec) section lists where the build departs from it and why.
 
-**The principle:** Backtrace keeps its own normalized history. Providers are sources, not storage.
+**The principle:** SaysTicks keeps its own normalized history. Providers are sources, not storage.
 A chart reads from the repository first; anything missing is fetched once, stored, and never asked
 for again. Live data is stored as it streams, so the repository grows while the platform runs.
 

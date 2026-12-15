@@ -1,5 +1,5 @@
 """
-Django settings for the Backtrace API.
+Django settings for the SaysTicks API.
 
 Everything that differs between machines comes from environment variables (see .env.example);
 nothing secret is written here. A local `backend/.env` file is loaded when present.
@@ -65,7 +65,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "drf_spectacular",
     "channels",
-    # Backtrace
+    # SaysTicks
     "apps.core",
     "apps.accounts",
     "apps.instruments",
@@ -200,8 +200,8 @@ if DEBUG:
     REST_FRAMEWORK["DEFAULT_RENDERER_CLASSES"].append("rest_framework.renderers.BrowsableAPIRenderer")
 
 SPECTACULAR_SETTINGS = {
-    "TITLE": "Backtrace API",
-    "DESCRIPTION": "Accounts, workspaces, drawings, indicators, watchlists and market data for Backtrace.",
+    "TITLE": "SaysTicks API",
+    "DESCRIPTION": "Accounts, workspaces, drawings, indicators, watchlists and market data for SaysTicks.",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
 }
@@ -216,7 +216,7 @@ CACHES = {
     "default": (
         {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_URL}
         if REDIS_URL
-        else {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "backtrace"}
+        else {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "saysticks"}
     )
 }
 

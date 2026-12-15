@@ -38,7 +38,7 @@ from ..validation import candle_problem, clean, quote_problem
 from . import groups, state
 from .aggregator import Aggregator
 
-logger = logging.getLogger("backtrace.marketdata.feeds")
+logger = logging.getLogger("saysticks.marketdata.feeds")
 
 CANDLE_PUBLISH_INTERVAL = 0.2  # seconds between candle updates sent for one chart (instrument + timeframe)
 

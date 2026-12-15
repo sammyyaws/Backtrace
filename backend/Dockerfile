@@ -1,4 +1,4 @@
-# Backtrace API (Django). Build from backend/:  docker build -t backtrace-api .
+# SaysTicks API (Django). Build from backend/:  docker build -t saysticks-api .
 FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

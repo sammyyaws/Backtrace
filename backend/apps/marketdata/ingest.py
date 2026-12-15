@@ -16,7 +16,7 @@ from .providers.base import ProviderAdapter
 from .timeframes import bucket_start, next_bucket, seconds
 from .validation import Report, clean, outliers
 
-logger = logging.getLogger("backtrace.marketdata.ingest")
+logger = logging.getLogger("saysticks.marketdata.ingest")
 
 
 @dataclass

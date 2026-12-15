@@ -1,4 +1,4 @@
-# Backtrace backend
+# SaysTicks backend
 
 Django 6 + Django REST Framework + PostgreSQL 16, in `backend/`. Setup is in
 [backend/README.md](../backend/README.md); this page explains how it works.
@@ -151,7 +151,7 @@ for every workspace) · `GET/POST workspaces/{ws}/charts/{chart}/indicators/` ·
 
 ### Market data (SRS §8.7)
 
-The Data Engine: history is served from Backtrace's own repository (fetched and stored on first use,
+The Data Engine: history is served from SaysTicks's own repository (fetched and stored on first use,
 preloaded and backfilled in the background, collected continuously from live feeds), plus quotes,
 coverage, provider health and a WebSocket for live updates. Full reference: [DATA_ENGINE.md](DATA_ENGINE.md).
 

@@ -7,6 +7,7 @@ services:
   db:
     image: postgres:16
     environment:
+      # Database and user keep the original "backtrace" name so existing volumes keep working.
       POSTGRES_DB: backtrace
       POSTGRES_USER: backtrace
       POSTGRES_PASSWORD: backtrace

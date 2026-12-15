@@ -18,6 +18,7 @@ from django.conf import settings
 def _fernet() -> Fernet:
     key = settings.MARKET_DATA.get("CREDENTIALS_KEY")
     if not key:
+        # The "backtrace-" prefix predates the SaysTicks name. Changing it would make stored keys unreadable.
         digest = hashlib.sha256(("backtrace-provider-credentials:" + settings.SECRET_KEY).encode()).digest()
         key = base64.urlsafe_b64encode(digest)
     return Fernet(key)

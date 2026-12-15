@@ -1,7 +1,7 @@
-# Backtrace API
+# SaysTicks API
 
 Django + Django REST Framework + PostgreSQL. Accounts, workspaces (charts, indicators, drawings),
-watchlists, preferences, the instrument catalog and market data for the Backtrace web app.
+watchlists, preferences, the instrument catalog and market data for the SaysTicks web app.
 Full reference: [docs/BACKEND.md](../docs/BACKEND.md). Interactive docs at `/api/docs/` while running.
 
 ## Run locally
@@ -53,7 +53,7 @@ python manage.py makemigrations --check --dry-run
 ## Production checklist
 
 - `DJANGO_DEBUG=false`, a long random `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` set.
-- `FRONTEND_ORIGINS` = the site's exact origin (e.g. `https://backtrace.app`), or CSRF checks fail.
+- `FRONTEND_ORIGINS` = the site's exact origin (e.g. `https://saysticks.app`), or CSRF checks fail.
 - Static files (admin styling) are served by WhiteNoise from the API itself; the Docker build runs `collectstatic`. Without Docker, run `python manage.py collectstatic --noinput --clear` after each deploy.
 - HTTPS everywhere (auth cookies are `Secure` when DEBUG is off). Consider `SECURE_HSTS_SECONDS`.
 - `REDIS_URL` (required for live data, WebSockets across processes and Celery).

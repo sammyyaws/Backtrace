@@ -1,6 +1,6 @@
-# Backtrace — backend
+# SaysTicks — backend
 
-The Django API for [Backtrace](https://github.com/sammyyaws/Backtrace), a free, web-based charting and
+The Django API for [SaysTicks](https://github.com/sammyyaws/Backtrace), a free, web-based charting and
 technical analysis platform. This branch holds the backend only; the Next.js frontend lives on `main`.
 
 | Area | Technology |

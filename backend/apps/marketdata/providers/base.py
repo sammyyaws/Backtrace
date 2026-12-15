@@ -62,7 +62,7 @@ class ProviderConfig:
 class ProviderAdapter:
     #: Adapter id used in Provider.adapter.
     adapter: str = ""
-    #: Backtrace timeframe -> the provider's own interval name, for timeframes it serves directly.
+    #: SaysTicks timeframe -> the provider's own interval name, for timeframes it serves directly.
     native: dict[str, str] = {}
     #: Live bar intervals the stream can deliver.
     live_intervals: tuple[str, ...] = ("1m",)

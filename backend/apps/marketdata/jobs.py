@@ -23,7 +23,7 @@ from .service import aggregate
 from .sessions import closed_overlap
 from .timeframes import bucket_start, next_bucket, rollup_timeframes, seconds, stored_timeframes
 
-logger = logging.getLogger("backtrace.marketdata.jobs")
+logger = logging.getLogger("saysticks.marketdata.jobs")
 
 ACTIVE = (BackfillJob.Status.QUEUED, BackfillJob.Status.RUNNING)
 
