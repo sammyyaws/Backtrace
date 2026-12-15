@@ -15,7 +15,7 @@ from decimal import Decimal
 import httpx
 from django.conf import settings
 
-from ..schemas import Candle, CandleEvent, Quote, QuoteEvent
+from ..schemas import Candle, CandleEvent, Quote, QuoteEvent, TradeEvent
 from ..validation import to_decimal
 from .base import ProviderAdapter, ProviderConfig, ProviderError, RateLimited
 
@@ -88,6 +88,11 @@ def parse_stream_message(message: dict, provider: str):
         return CandleEvent(
             symbol=k["s"], timeframe=timeframe, candle=candle, provider=provider, event_time=data["E"] / 1000, sequence=k.get("L")
         )
+    if kind == "aggTrade":
+        price, quantity = to_decimal(data.get("p")), to_decimal(data.get("q"))
+        if price is None or quantity is None:
+            return None
+        return TradeEvent(symbol=data["s"], price=price, quantity=quantity, time=(data.get("T") or data["E"]) / 1000, provider=provider)
     if kind == "24hrTicker":
         quote = Quote(
             symbol=data["s"],
@@ -112,7 +117,7 @@ class BinanceAdapter(ProviderAdapter):
     native = INTERVALS
     live_intervals = ("1s", "1m")
     max_per_request = 1000
-    max_stream_symbols = 300  # each symbol uses up to 3 streams; Binance allows 1024 per connection
+    max_stream_symbols = 250  # each symbol uses up to 4 streams; Binance allows 1024 per connection
 
     def __init__(self, config: ProviderConfig | None = None, client: httpx.Client | None = None):
         super().__init__(config or ProviderConfig(code="binance"))
@@ -204,6 +209,8 @@ class BinanceAdapter(ProviderAdapter):
         for s in symbols:
             lower = s.lower()
             wanted.append(f"{lower}@ticker")
+            # Kline updates come every 2 s; trades arrive in real time and move the forming candle between them.
+            wanted.append(f"{lower}@aggTrade")
             wanted.extend(f"{lower}@kline_{INTERVALS[iv]}" for iv in intervals if iv in INTERVALS)
         new = [p for p in wanted if p not in self._streams]
         if new:

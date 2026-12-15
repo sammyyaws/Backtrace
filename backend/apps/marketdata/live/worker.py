@@ -8,6 +8,10 @@ Live market data engine (spec §5.1, §8.1, §12, §16): one long-lived asyncio 
   of upstream connections or subscriptions.
 - Every event: resolve symbol -> instrument, validate, update the latest quote / forming bar in Redis,
   store closed bars in the repository (coverage grows as it runs), publish to subscribers.
+- Trades move the forming bar between the provider's candle updates (Binance sends those only every
+  2 s), so charts update tick by tick. The provider's candles stay authoritative: each one replaces what
+  the trades built, and only real closed candles are stored. Updates to each chart are sent at most
+  every CANDLE_PUBLISH_INTERVAL seconds, always ending on the latest value.
 - Reconnects with backoff, detects stale feeds, marks providers degraded, queues a backfill of
   whatever was missed while disconnected, and moves instruments to the next eligible provider when one
   stays down (never silently: subscribers get a feed_status message naming the new provider).
@@ -27,13 +31,16 @@ from django.conf import settings
 from .. import quality, repository
 from ..models import BackfillJob, Candle, DataQualityIssue, FeedEvent, Provider, ProviderInstrument
 from ..providers import registry
-from ..schemas import CandleEvent, QuoteEvent
+from ..schemas import Candle as Bar
+from ..schemas import CandleEvent, QuoteEvent, TradeEvent
 from ..timeframes import TIMEFRAMES, bucket_start, next_bucket, seconds, stored_timeframes
 from ..validation import candle_problem, clean, quote_problem
 from . import groups, state
 from .aggregator import Aggregator
 
 logger = logging.getLogger("backtrace.marketdata.feeds")
+
+CANDLE_PUBLISH_INTERVAL = 0.2  # seconds between candle updates sent for one chart (instrument + timeframe)
 
 
 @dataclass
@@ -304,12 +311,16 @@ class FeedWorker:
         self.buffer: dict[tuple[str, str], dict[str, list]] = defaultdict(lambda: defaultdict(list))
         self.last_seen: dict[tuple[str, str], tuple[int, float]] = {}
         self.last_quote_publish: dict[str, float] = {}
+        self.forming: dict[tuple[str, str], Bar] = {}  # (instrument, base interval) -> the bar in progress
+        self.last_candle_publish: dict[str, float] = {}  # channel group -> monotonic time of last update
+        self.pending_updates: dict[str, dict] = {}  # channel group -> newest update not sent yet
         self.dropped: dict[tuple[str, str], int] = defaultdict(int)
         self.stopping = asyncio.Event()
 
     async def run(self) -> None:
         self.layer = get_channel_layer()
         logger.info("Feed worker started")
+        pending_task = asyncio.create_task(self._send_pending_loop())
         try:
             while not self.stopping.is_set():
                 try:
@@ -321,6 +332,9 @@ class FeedWorker:
                 with contextlib.suppress(TimeoutError):
                     await asyncio.wait_for(self.stopping.wait(), timeout=self.poll)
         finally:
+            pending_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await pending_task
             for feed in list(self.feeds.values()):
                 await feed.stop()
             await self.flush()
@@ -391,6 +405,30 @@ class FeedWorker:
             await self._on_quote(feed, event)
         elif isinstance(event, CandleEvent):
             await self._on_candle(feed, event)
+        elif isinstance(event, TradeEvent):
+            await self._on_trade(feed, event)
+
+    async def _on_trade(self, feed: Feed, event: TradeEvent) -> None:
+        """Move the forming 1m (and 1s) bar with a trade, between the provider's candle updates."""
+        target = self.routes.get((feed.provider, event.symbol))
+        if target is None or not event.price.is_finite() or event.price <= 0 or event.quantity < 0:
+            return
+        p, q, t = event.price, event.quantity, int(event.time)
+        for interval in ("1s", "1m"):
+            key = (target.instrument_id, interval)
+            current = self.forming.get(key)
+            if current is None:
+                continue  # wait for the provider's own candle, which gives the bar's real open
+            bucket = t - t % seconds(interval)
+            if bucket == current.time:
+                vol = None if current.volume is None else current.volume + q
+                bar = Bar(bucket, current.open, max(current.high, p), min(current.low, p), p, vol, False)
+            elif bucket > current.time:
+                bar = Bar(bucket, p, p, p, p, q, False)  # first trade of a new bar: its open
+            else:
+                continue  # a late trade for an earlier bar; the provider's closed candle settles it
+            self.forming[key] = bar
+            await self._on_candle(feed, CandleEvent(event.symbol, interval, bar, feed.provider, event_time=event.time), from_trade=True)
 
     async def _on_quote(self, feed: Feed, event: QuoteEvent) -> None:
         target = self.routes.get((feed.provider, event.quote.symbol))
@@ -407,7 +445,7 @@ class FeedWorker:
             self.last_quote_publish[target.instrument_id] = now
             await self.layer.group_send(groups.quote_group(target.instrument_id), {"type": "md.quote", "quote": quote.as_dict()})
 
-    async def _on_candle(self, feed: Feed, event: CandleEvent) -> None:
+    async def _on_candle(self, feed: Feed, event: CandleEvent, from_trade: bool = False) -> None:
         target = self.routes.get((feed.provider, event.symbol))
         if target is None:
             return
@@ -417,14 +455,19 @@ class FeedWorker:
             self.dropped[(instrument_id, f"candle:{problem}")] += 1
             return
         key = (instrument_id, event.timeframe)
-        last = self.last_seen.get(key)
-        if last is not None:
-            if part.time < last[0] and not part.is_closed:
-                return  # stale update of an old bar
-            if part.time == last[0] and event.event_time and event.event_time < last[1]:
-                return  # out of order
-        if last is None or part.time >= last[0]:
-            self.last_seen[key] = (part.time, event.event_time)
+        if not from_trade:
+            last = self.last_seen.get(key)
+            if last is not None:
+                if part.time < last[0] and not part.is_closed:
+                    return  # stale update of an old bar
+                if part.time == last[0] and not part.is_closed and event.event_time and event.event_time < last[1]:
+                    return  # out of order
+            if last is None or part.time >= last[0]:
+                self.last_seen[key] = (part.time, event.event_time)
+            # The provider's candle is authoritative for its bar; trades continue from it.
+            current = self.forming.get(key)
+            if current is None or part.time >= current.time:
+                self.forming[key] = part
 
         now = time.time()
         await state.store_candle(instrument_id, feed.provider, event.timeframe, part)
@@ -450,9 +493,35 @@ class FeedWorker:
             group = groups.candle_group(instrument_id, tf)
             base = {"instrument": instrument_id, "timeframe": tf, "provider": feed.provider}
             if closed is not None:
+                self.pending_updates.pop(group, None)  # superseded
                 await self.layer.group_send(group, {"type": "md.candle", "event": "candle_closed", **base, "candle": closed.as_dict()})
             if bar is not None and not (tf == event.timeframe and part.is_closed):
-                await self.layer.group_send(group, {"type": "md.candle", "event": "candle_update", **base, "candle": bar.as_dict()})
+                await self._send_update(group, {"type": "md.candle", "event": "candle_update", **base, "candle": bar.as_dict()})
+
+    async def _send_update(self, group: str, message: dict) -> None:
+        """Send now, or keep it as the group's pending update if one went out less than the interval ago."""
+        now = time.monotonic()
+        if now - self.last_candle_publish.get(group, 0) >= CANDLE_PUBLISH_INTERVAL:
+            self.last_candle_publish[group] = now
+            self.pending_updates.pop(group, None)
+            await self.layer.group_send(group, message)
+        else:
+            self.pending_updates[group] = message
+
+    async def send_pending(self) -> None:
+        now = time.monotonic()
+        for group in [g for g in self.pending_updates if now - self.last_candle_publish.get(g, 0) >= CANDLE_PUBLISH_INTERVAL]:
+            message = self.pending_updates.pop(group)
+            self.last_candle_publish[group] = now
+            await self.layer.group_send(group, message)
+
+    async def _send_pending_loop(self) -> None:
+        while True:
+            await asyncio.sleep(CANDLE_PUBLISH_INTERVAL / 2)
+            try:
+                await self.send_pending()
+            except Exception:  # noqa: BLE001 - keep the loop alive
+                logger.exception("Couldn't send pending candle updates")
 
     async def _send_status(self, instrument_id: str, provider: str, detail: str, status: str = "connected") -> None:
         if self.layer is None:
@@ -469,6 +538,10 @@ class FeedWorker:
     # -------------------------------------------------------- persistence and health
 
     async def flush(self) -> None:
+        if self.pending_updates and self.layer is not None:
+            for group, message in list(self.pending_updates.items()):
+                await self.layer.group_send(group, message)
+            self.pending_updates.clear()
         buffered, self.buffer = self.buffer, defaultdict(lambda: defaultdict(list))
         for (provider, timeframe), bars in buffered.items():
             try:

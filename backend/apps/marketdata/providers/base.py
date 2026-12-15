@@ -9,7 +9,7 @@ Historical side (synchronous, used by API requests and background jobs):
 Live side (asyncio, used by the feed worker):
     await connect() / await disconnect()
     await subscribe(symbols, intervals) / await unsubscribe(symbols)
-    async for event in stream(): ...                        CandleEvent | QuoteEvent
+    async for event in stream(): ...                        CandleEvent | QuoteEvent | TradeEvent
 
 Adding a provider: subclass ProviderAdapter in its own module, map its timeframes in `native`, register
 it in registry.py, then add a Provider row and its ProviderInstrument mappings in the admin.
@@ -18,9 +18,19 @@ it in registry.py, then add a Provider row and its ProviderInstrument mappings i
 from collections.abc import AsyncIterator, Iterable
 from dataclasses import dataclass, field
 
-from ..schemas import Candle, CandleEvent, Quote, QuoteEvent
+from ..schemas import Candle, CandleEvent, Quote, QuoteEvent, TradeEvent
 
-__all__ = ["Candle", "CandleEvent", "ProviderAdapter", "ProviderConfig", "ProviderError", "Quote", "QuoteEvent", "RateLimited"]
+__all__ = [
+    "Candle",
+    "CandleEvent",
+    "ProviderAdapter",
+    "ProviderConfig",
+    "ProviderError",
+    "Quote",
+    "QuoteEvent",
+    "RateLimited",
+    "TradeEvent",
+]
 
 
 class ProviderError(Exception):

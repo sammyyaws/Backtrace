@@ -136,6 +136,18 @@ class QuoteEvent:
     quote: Quote
 
 
+@dataclass(frozen=True, slots=True)
+class TradeEvent:
+    """A trade. Streams send candle updates only every second or two; trades move the forming candle in
+    between, so charts update tick by tick."""
+
+    symbol: str
+    price: Decimal
+    quantity: Decimal
+    time: float  # seconds since the epoch, with milliseconds
+    provider: str
+
+
 @dataclass(slots=True)
 class FetchResult:
     """What one historical request returned, before validation."""
