@@ -113,7 +113,7 @@ describe("live fallback", () => {
     Socket.last.onopen?.();
     Socket.last.onmessage?.({ data: JSON.stringify({ type: "subscription_confirmed", instrument: "binance:BTCUSDT", timeframe: "1m", provider: "binance", live: false }) });
     await vi.advanceTimersByTimeAsync(8000);
-    expect(Socket.urls.at(-1)).toMatch(/btcusdt@kline_1m$/);
+    expect(Socket.urls.at(-1)).toContain("streams=btcusdt@kline_1m/btcusdt@aggTrade");
     expect(statuses).toContain("backend:offline");
     expect(statuses.at(-1)).toBe("binance:connecting");
     expect(resyncs).toBe(1);

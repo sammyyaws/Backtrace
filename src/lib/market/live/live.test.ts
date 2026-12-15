@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Candle } from "../types";
 import { BackendLiveClient } from "./backendFeed";
-import { parseKline, subscribeBinance } from "./binanceFeed";
+import { parseKline, parseTrade, subscribeBinance } from "./binanceFeed";
 import { LiveAggregator, mergeLiveCandle, nextBarTime } from "./merge";
 import type { LiveListener, LiveStatus } from "./types";
 
@@ -193,14 +193,14 @@ describe("Binance direct stream", () => {
   it("streams native timeframes directly and builds others from the largest native one", () => {
     const direct = recorder();
     subscribeBinance("BTCUSDT", "1m", direct.listener, undefined, factory);
-    expect(last().url).toMatch(/\/btcusdt@kline_1m$/);
+    expect(last().url).toBe("wss://data-stream.binance.vision/stream?streams=btcusdt@kline_1m/btcusdt@aggTrade");
     last().open();
     last().receive(JSON.parse(kline(60, "11", "1")));
     expect(direct.candles[0][0].close).toBe(11);
 
     const built = recorder();
     subscribeBinance("BTCUSDT", "45m", built.listener, undefined, factory);
-    expect(last().url).toMatch(/\/btcusdt@kline_15m$/);
+    expect(last().url).toContain("streams=btcusdt@kline_15m/btcusdt@aggTrade");
     last().open();
     const t = 2700 * 7;
     last().receive(JSON.parse(kline(t, "11", "1", true, "15m")));
@@ -212,6 +212,44 @@ describe("Binance direct stream", () => {
       [t, 12, 3, false],
       [t, 13, 6, true],
     ]);
+  });
+
+  const trade = (price: string, qty: string, timeSec: number) =>
+    ({ stream: "btcusdt@aggTrade", data: { e: "aggTrade", E: timeSec * 1000, s: "BTCUSDT", p: price, q: qty, T: timeSec * 1000 } });
+
+  it("parses trades, including the combined-stream envelope", () => {
+    expect(parseTrade(JSON.stringify(trade("65000.5", "0.25", 100)))).toEqual({ price: 65000.5, quantity: 0.25, time: 100 });
+    expect(parseTrade(kline(60, "1", "1"))).toBeNull();
+  });
+
+  it("moves the forming candle with trades between the 2-second kline updates", () => {
+    const r = recorder();
+    subscribeBinance("BTCUSDT", "1m", r.listener, undefined, factory);
+    last().open();
+    last().receive(trade("100", "1", 6001)); // before any kline: the bar's open is unknown, ignored
+    expect(r.candles).toHaveLength(0);
+    last().receive({ stream: "btcusdt@kline_1m", data: JSON.parse(kline(6000, "12", "4")) });
+    last().receive(trade("25", "1", 6003)); // new high
+    last().receive(trade("3", "2", 6004)); // new low
+    last().receive({ stream: "btcusdt@kline_1m", data: JSON.parse(kline(6000, "11", "9")) }); // authoritative again
+    last().receive(trade("30", "1", 6061)); // first trade of the next minute
+    expect(r.candles.map(([c]) => [c.time, c.high, c.low, c.close, c.volume])).toEqual([
+      [6000, 20, 5, 12, 4],
+      [6000, 25, 5, 25, 5],
+      [6000, 25, 3, 3, 7],
+      [6000, 20, 5, 11, 9],
+      [6060, 30, 30, 30, 1],
+    ]);
+  });
+
+  it("builds larger bars from trades too", () => {
+    const r = recorder();
+    subscribeBinance("BTCUSDT", "45m", r.listener, undefined, factory);
+    last().open();
+    const t = 2700 * 9;
+    last().receive({ stream: "btcusdt@kline_15m", data: JSON.parse(kline(t, "12", "4", false, "15m")) });
+    last().receive(trade("50", "1", t + 10));
+    expect(r.candles.at(-1)![0]).toMatchObject({ time: t, high: 50, close: 50, volume: 5 });
   });
 
   it("reconnects and asks for a reload after a drop", () => {

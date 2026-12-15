@@ -1,31 +1,51 @@
 import { BINANCE_INTERVALS } from "../providers/binance";
 import { planTimeframe, timeframeSeconds, type Timeframe } from "../timeframes";
 import type { Candle } from "../types";
-import { LiveAggregator } from "./merge";
+import { LiveAggregator, nextBarTime } from "./merge";
 import { browserWebSocket, type LiveListener, type WebSocketFactory } from "./types";
 
 /**
- * Live candles straight from Binance's public kline stream, in the browser. Used when the Data Engine
- * isn't running (or its live feed is down), so crypto charts are live either way. Timeframes Binance
- * doesn't stream (5s, 15s, 30s, 45m, 3H) are built from the largest one it does.
+ * Live candles straight from Binance in the browser. Used when the Data Engine isn't running (or its live
+ * feed is down), so crypto charts are live either way. Timeframes Binance doesn't stream (5s, 15s, 30s,
+ * 45m, 3H) are built from the largest one it does.
  *
- * Binance's market-data-only stream host needs no key and carries no account data.
+ * Binance sends candle (kline) updates only every 2 seconds, so the stream also carries trades, which
+ * move the forming candle in real time between them. Each kline update stays authoritative and replaces
+ * what the trades built. Binance's market-data-only host needs no key and carries no account data.
  */
-const WS_BASE = (process.env.NEXT_PUBLIC_BINANCE_WS_URL ?? "wss://data-stream.binance.vision/ws").replace(/\/$/, "");
+const WS_HOST = (process.env.NEXT_PUBLIC_BINANCE_WS_URL ?? "wss://data-stream.binance.vision").replace(/\/(ws|stream)?\/?$/, "");
 const MAX_BACKOFF_MS = 30_000;
 
-interface KlineMessage {
+interface StreamMessage {
   e?: string;
   k?: { t: number; o: string; h: string; l: string; c: string; v: string; x: boolean; i: string };
+  p?: string; // trade price
+  q?: string; // trade quantity
+  T?: number; // trade time (ms)
+  data?: StreamMessage; // combined-stream envelope
 }
 
-export function parseKline(raw: string): { candle: Candle; closed: boolean } | null {
-  let msg: KlineMessage;
+function decode(raw: string): StreamMessage | null {
   try {
-    msg = JSON.parse(raw) as KlineMessage;
+    const msg = JSON.parse(raw) as StreamMessage;
+    return msg.data ?? msg;
   } catch {
     return null;
   }
+}
+
+export function parseTrade(raw: string): { price: number; quantity: number; time: number } | null {
+  const msg = decode(raw);
+  if (!msg || msg.e !== "aggTrade") return null;
+  const price = Number(msg.p);
+  const quantity = Number(msg.q);
+  const time = Number(msg.T) / 1000;
+  return [price, quantity, time].every(Number.isFinite) && price > 0 ? { price, quantity, time } : null;
+}
+
+export function parseKline(raw: string): { candle: Candle; closed: boolean } | null {
+  const msg = decode(raw);
+  if (!msg) return null;
   const k = msg.k;
   if (msg.e !== "kline" || !k) return null;
   const candle = {
@@ -60,7 +80,41 @@ export function subscribeBinance(
   const aggregator = plan.factor > 1 ? new LiveAggregator(timeframe) : null;
   const sourceSeconds = timeframeSeconds(plan.source) ?? 0;
   const targetSeconds = timeframeSeconds(timeframe) ?? 0;
-  const url = `${WS_BASE}/${providerSymbol.toLowerCase()}@kline_${BINANCE_INTERVALS[plan.source]}`;
+  const symbol = providerSymbol.toLowerCase();
+  const url = `${WS_HOST}/stream?streams=${symbol}@kline_${BINANCE_INTERVALS[plan.source]}/${symbol}@aggTrade`;
+  const intradaySource = sourceSeconds > 0 && sourceSeconds < 86_400;
+  /** The source-interval bar in progress: from the last kline, moved by trades since. */
+  let forming: Candle | null = null;
+
+  const emit = (part: Candle, partClosed: boolean) => {
+    if (!aggregator) {
+      listener.onCandle(part, partClosed);
+      return;
+    }
+    const bar = aggregator.push(part, loadedLast());
+    // The larger bar is finished when its last small bar closes.
+    listener.onCandle(bar, partClosed && part.time + sourceSeconds >= bar.time + targetSeconds);
+  };
+
+  const onTrade = ({ price, quantity, time }: { price: number; quantity: number; time: number }) => {
+    if (!forming) return; // wait for a kline, which gives the bar's real open
+    const t = Math.floor(time);
+    if (t >= forming.time && t < nextBarTime(forming.time, plan.source)) {
+      forming = {
+        ...forming,
+        high: Math.max(forming.high, price),
+        low: Math.min(forming.low, price),
+        close: price,
+        volume: forming.volume === undefined ? undefined : forming.volume + quantity,
+      };
+    } else if (intradaySource && t >= nextBarTime(forming.time, plan.source)) {
+      const time0 = t - (t % sourceSeconds); // first trade of a new bar: its open
+      forming = { time: time0, open: price, high: price, low: price, close: price, volume: quantity };
+    } else {
+      return; // a late trade for an earlier bar
+    }
+    emit(forming, false);
+  };
 
   let ws: WebSocket | null = null;
   let stopped = false;
@@ -85,16 +139,17 @@ export function subscribeBinance(
       connectedBefore = true;
     };
     socket.onmessage = (event) => {
-      const parsed = parseKline(String(event.data));
-      if (!parsed) return;
-      if (!aggregator) {
-        listener.onCandle(parsed.candle, parsed.closed);
+      const raw = String(event.data);
+      const trade = parseTrade(raw);
+      if (trade) {
+        onTrade(trade);
         return;
       }
-      const bar = aggregator.push(parsed.candle, loadedLast());
-      // The larger bar is finished when its last small bar closes.
-      const closed = parsed.closed && parsed.candle.time + sourceSeconds >= bar.time + targetSeconds;
-      listener.onCandle(bar, closed);
+      const parsed = parseKline(raw);
+      if (!parsed) return;
+      // The kline is authoritative for its bar; an older one (closing the previous bar) doesn't rewind.
+      if (!forming || parsed.candle.time >= forming.time) forming = parsed.candle;
+      emit(parsed.candle, parsed.closed);
     };
     socket.onclose = () => {
       if (stopped || ws !== socket) return;

@@ -9,7 +9,7 @@ import { marketApi } from "@/store/api/marketApi";
 import { useAppDispatch, useAppStore } from "@/store/hooks";
 
 /** Live updates are applied at most this often (each one redraws the chart and its indicators). */
-const FLUSH_MS = 250;
+const FLUSH_MS = 150;
 
 interface Options {
   instrumentId: string;
