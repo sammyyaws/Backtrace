@@ -42,15 +42,67 @@ export async function loadCandles({ instrumentId, timeframe, limit = 1000 }: Loa
   const plan = planTimeframe(timeframe, provider.nativeTimeframes);
   if (!plan) throw new Error(`${timeframe} is not available for ${instrument.symbol}`);
 
-  const raw = await provider.getCandles({
-    providerSymbol: instrument.providerSymbol,
-    timeframe: plan.source,
-    limit: Math.min(provider.maxLimit, limit * plan.factor),
-  });
+  const sourceSeconds = timeframeSeconds(plan.source);
+  const wanted = limit * plan.factor;
+  let raw: Candle[];
+  if (wanted <= provider.maxLimit || sourceSeconds === null) {
+    raw = await provider.getCandles({
+      providerSymbol: instrument.providerSymbol,
+      timeframe: plan.source,
+      limit: Math.min(provider.maxLimit, wanted),
+    });
+  } else {
+    raw = await fetchPaged(provider, instrument.providerSymbol, plan.source, sourceSeconds, wanted);
+  }
 
   const { candles } = validateCandles(raw);
-  if (plan.factor === 1) return candles;
-  return aggregateCandles(candles, timeframeSeconds(timeframe)!);
+  if (plan.factor === 1) return candles.slice(-limit);
+  const targetSeconds = timeframeSeconds(timeframe)!;
+  // Drop source bars before the first full bucket, so the oldest bar isn't built from half its data.
+  const first = candles[0];
+  const from = first && first.time % targetSeconds !== 0 ? first.time - (first.time % targetSeconds) + targetSeconds : 0;
+  return aggregateCandles(
+    candles.filter((c) => c.time >= from),
+    targetSeconds,
+  ).slice(-limit);
+}
+
+/** Most provider requests one chart load may make (30 × 1000 1s bars fills 1000 30s bars). */
+export const MAX_PAGES = 30;
+const CONCURRENCY = 6;
+
+/**
+ * Fetch more source bars than one request allows: consecutive time windows of `maxLimit` bars, newest
+ * first, a few at a time. Windows are set by time, so seconds with no trades are simply absent.
+ */
+async function fetchPaged(
+  provider: NonNullable<ReturnType<typeof getProvider>>,
+  providerSymbol: string,
+  source: Timeframe,
+  step: number,
+  wanted: number,
+): Promise<Candle[]> {
+  const span = provider.maxLimit * step;
+  const anchor = Math.floor(Date.now() / 1000 / step) * step; // the forming bar
+  const pages = Math.min(MAX_PAGES, Math.ceil(wanted / provider.maxLimit));
+  const windows = Array.from({ length: pages }, (_, i) => {
+    const end = anchor - i * span;
+    return { start: end - span + step, end };
+  });
+
+  const results: Candle[][] = new Array(pages);
+  let next = 0;
+  const worker = async () => {
+    while (next < pages) {
+      const i = next++;
+      results[i] = await provider.getCandles({ providerSymbol, timeframe: source, limit: provider.maxLimit, ...windows[i] });
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, pages) }, worker));
+
+  const byTime = new Map<number, Candle>();
+  for (const page of results.reverse()) for (const c of page) byTime.set(c.time, c);
+  return [...byTime.values()].sort((a, b) => a.time - b.time);
 }
 
 /**

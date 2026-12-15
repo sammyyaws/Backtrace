@@ -136,3 +136,46 @@ describe("live fallback", () => {
     expect(Socket.urls).toHaveLength(1);
   });
 });
+
+describe("loading straight from Binance", () => {
+  it("fills seconds charts with several 1s windows, not one 1000-bar page", async () => {
+    vi.stubEnv("NEXT_PUBLIC_MARKET_SOURCE", "direct");
+    const now = 1_700_000_000; // a multiple of 30 minus 20s, so the oldest window starts mid-bucket
+    vi.spyOn(Date, "now").mockReturnValue(now * 1000);
+    const windows: [number, number][] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        const q = new URL(url).searchParams;
+        expect(q.get("interval")).toBe("1s");
+        const start = Number(q.get("startTime")) / 1000;
+        const end = Number(q.get("endTime")) / 1000;
+        windows.push([start, end]);
+        const rows = [];
+        for (let t = start; t <= end; t++) rows.push([t * 1000, "1", "2", "0.5", "1.5", "1"]);
+        return json(rows);
+      }),
+    );
+    const { loadCandles } = await import("./service");
+    const candles = await loadCandles({ instrumentId: "binance:BTCUSDT", timeframe: "30s", limit: 500 });
+
+    expect(windows).toHaveLength(15); // 500 × 30 = 15,000 one-second bars
+    expect(new Set(windows.map(([a, b]) => b - a))).toEqual(new Set([999]));
+    expect(candles.length).toBeGreaterThanOrEqual(499);
+    expect(candles.length).toBeLessThanOrEqual(500);
+    expect(candles.at(-1)!.time).toBe(now - (now % 30));
+    expect(candles.every((c) => c.time % 30 === 0)).toBe(true);
+    // Every bar but the forming one is built from a full 30 seconds.
+    expect(candles.slice(0, -1).every((c) => c.volume === 30)).toBe(true);
+    vi.restoreAllMocks();
+  });
+
+  it("never makes more than MAX_PAGES requests", async () => {
+    vi.stubEnv("NEXT_PUBLIC_MARKET_SOURCE", "direct");
+    const fetchMock = vi.fn(() => json([]));
+    vi.stubGlobal("fetch", fetchMock);
+    const { loadCandles, MAX_PAGES } = await import("./service");
+    await loadCandles({ instrumentId: "binance:BTCUSDT", timeframe: "30s", limit: 5000 });
+    expect(fetchMock).toHaveBeenCalledTimes(MAX_PAGES);
+  });
+});
