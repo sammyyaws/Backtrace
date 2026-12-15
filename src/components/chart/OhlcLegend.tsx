@@ -44,7 +44,7 @@ const LIVE_LABEL: Record<LiveStatus["state"], string> = { live: "Live", connecti
 /** Small dot + word: green when streaming, muted while connecting, red when updates stopped. */
 function LiveBadge({ status }: { status: LiveStatus }) {
   const tone = status.state === "live" ? "bg-up" : status.state === "offline" ? "bg-down" : "bg-muted";
-  const via = status.via === "binance" ? "Binance (direct)" : status.provider ? `${status.provider} via Backtrace` : "Backtrace";
+  const via = status.via === "binance" ? "Binance (direct)" : status.provider ? `${status.provider} via SaysTicks` : "SaysTicks";
   const title = [`${LIVE_LABEL[status.state]} · ${via}`, status.detail].filter(Boolean).join(" — ");
   return (
     <span className="pointer-events-auto flex items-center gap-1 text-muted" title={title}>

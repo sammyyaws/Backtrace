@@ -39,7 +39,7 @@ import { installInspector } from "./inspector";
  *   4. publishes a status per instance (ok / warming up / error...) for the UI.
  *
  * Every calculation is isolated: an error in one indicator is recorded in its status and the
- * others carry on (SRS §18). Open `window.__backtrace.indicators` in the console to inspect it.
+ * others carry on (SRS §18). Open `window.__saysticks.indicators` in the console to inspect it.
  */
 
 const log = createLogger("indicators:render");
@@ -178,7 +178,7 @@ export class IndicatorChartAdapter {
       const def = inst && getIndicator(inst.type);
       if (!inst) continue;
       if (!def) {
-        status[id] = { state: "unavailable", message: `"${inst.type}" isn't available in this version of Backtrace`, bars: 0, warmupBars: 0, firstValid: -1, checkpoints: 0, seriesCount: 0 };
+        status[id] = { state: "unavailable", message: `"${inst.type}" isn't available in this version of SaysTicks`, bars: 0, warmupBars: 0, firstValid: -1, checkpoints: 0, seriesCount: 0 };
         continue;
       }
       live.add(id);

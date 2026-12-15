@@ -1,9 +1,9 @@
-BACKTRACE
+SAYSTICKS
 
 PUBLIC HOMEPAGE – SOFTWARE REQUIREMENTS SPECIFICATION
 
 Document: Public Homepage SRS
-Product: BackTrace
+Product: SaysTicks
 Version: 1.0
 Scope: Public-facing marketing website
 Status: Proposed
@@ -14,19 +14,19 @@ Status: Proposed
 
 1.1 Purpose
 
-The BackTrace homepage is the public-facing landing page designed to introduce visitors to the BackTrace technical analysis platform.
+The SaysTicks homepage is the public-facing landing page designed to introduce visitors to the SaysTicks technical analysis platform.
 
-It communicates what BackTrace does, its analytical capabilities, unique features, and the value it offers traders.
+It communicates what SaysTicks does, its analytical capabilities, unique features, and the value it offers traders.
 
 The homepage should encourage visitors to explore the platform and create an account.
 
 1.2 Primary Objectives
 
-1. Introduce BackTrace and its purpose.
+1. Introduce SaysTicks and its purpose.
 2. Communicate the platform's core capabilities.
 3. Showcase the charting and analytical tools.
 4. Demonstrate the platform's customization capabilities.
-5. Explain how BackTrace works.
+5. Explain how SaysTicks works.
 6. Build trust and establish brand identity.
 7. Convert visitors into registered users.
 
@@ -68,8 +68,8 @@ The homepage will consist of the following sections:
 
 Branding
 
-- BackTrace logo.
-- BackTrace brand name.
+- SaysTicks logo.
+- SaysTicks brand name.
 
 Navigation
 
@@ -100,7 +100,7 @@ User Actions
 
 4.1 Purpose
 
-Immediately communicate what BackTrace offers and why traders should use it.
+Immediately communicate what SaysTicks offers and why traders should use it.
 
 4.2 Required Elements
 
@@ -118,7 +118,7 @@ Headline:
 
 Supporting Description:
 
-"BackTrace brings powerful charting, customizable drawing tools, technical indicators, and price action analysis into one unified trading workspace. Analyze the markets your way, with tools that adapt to your approach."
+"SaysTicks brings powerful charting, customizable drawing tools, technical indicators, and price action analysis into one unified trading workspace. Analyze the markets your way, with tools that adapt to your approach."
 
 Primary CTA:
 
@@ -132,7 +132,7 @@ Secondary CTA:
 
 - Start Analyzing redirects to registration or the chart workspace if the visitor is already authenticated.
 - Explore Features scrolls to the features section.
-- Product visualization should showcase the actual BackTrace interface.
+- Product visualization should showcase the actual SaysTicks interface.
 - Hero section must be responsive.
 
 ---
@@ -141,13 +141,13 @@ Secondary CTA:
 
 5.1 Purpose
 
-Explain what BackTrace is and the problem it addresses.
+Explain what SaysTicks is and the problem it addresses.
 
 5.2 Suggested Content
 
 "Your Analysis Should Follow Your Strategy, Not the Other Way Around."
 
-"Every trader approaches the market differently. BackTrace provides a flexible analytical environment where you can configure your charts, customize your tools, and develop an analysis workflow that reflects your trading methodology."
+"Every trader approaches the market differently. SaysTicks provides a flexible analytical environment where you can configure your charts, customize your tools, and develop an analysis workflow that reflects your trading methodology."
 
 5.3 Key Messages
 
@@ -162,7 +162,7 @@ Explain what BackTrace is and the problem it addresses.
 
 6. CORE FEATURES SHOWCASE
 
-The features section should introduce the major analytical engines powering BackTrace.
+The features section should introduce the major analytical engines powering SaysTicks.
 
 Each feature should have:
 
@@ -261,7 +261,7 @@ Users can adjust supported detection parameters to align the engine with their p
 
 7.1 Purpose
 
-Highlight one of BackTrace's major differentiators: allowing traders to personalize their analytical environment.
+Highlight one of SaysTicks's major differentiators: allowing traders to personalize their analytical environment.
 
 7.2 Required Features to Showcase
 
@@ -299,7 +299,7 @@ Chart Customization
 
 "Your Strategy. Your Parameters. Your Workspace."
 
-"BackTrace gives you control over how your analytical tools behave and appear. Adjust supported settings, customize visual elements, and create an environment that reflects the way you read the markets."
+"SaysTicks gives you control over how your analytical tools behave and appear. Adjust supported settings, customize visual elements, and create an environment that reflects the way you read the markets."
 
 ---
 
@@ -307,7 +307,7 @@ Chart Customization
 
 Display a simple four-step explanation of the user journey.
 
-Step 1: Access BackTrace
+Step 1: Access SaysTicks
 
 Create an account and enter your analytical workspace.
 
@@ -329,7 +329,7 @@ Combine your tools to build and manage your own market analysis.
 
 9.1 Purpose
 
-Demonstrate that BackTrace is an actual functional platform rather than just a concept.
+Demonstrate that SaysTicks is an actual functional platform rather than just a concept.
 
 9.2 Required Visuals
 
@@ -359,16 +359,16 @@ The homepage should provide answers to common questions.
 
 Suggested questions:
 
-1. What is BackTrace?
-2. Who can use BackTrace?
-3. Does BackTrace support different trading styles?
+1. What is SaysTicks?
+2. Who can use SaysTicks?
+3. Does SaysTicks support different trading styles?
 4. Can I customize drawing tools?
 5. Can I adjust indicator parameters?
 6. Can I configure price action detection?
-7. Does BackTrace support different financial instruments?
+7. Does SaysTicks support different financial instruments?
 8. Can I save my chart configurations?
-9. Is BackTrace free to use?
-10. Does BackTrace provide trading signals or execute trades?
+9. Is SaysTicks free to use?
+10. Does SaysTicks provide trading signals or execute trades?
 
 Answers must reflect actual product capabilities and current business policies.
 
@@ -405,7 +405,7 @@ Product
 
 Company
 
-- About BackTrace.
+- About SaysTicks.
 - Contact.
 - Support.
 
@@ -421,7 +421,7 @@ Social Media
 
 Copyright
 
-- BackTrace copyright notice.
+- SaysTicks copyright notice.
 
 ---
 
@@ -542,7 +542,7 @@ The components should be modular, reusable, responsive, and independently mainta
 
 The public homepage is complete when:
 
-1. Visitors can understand what BackTrace does.
+1. Visitors can understand what SaysTicks does.
 2. All major platform engines are clearly introduced.
 3. Customization capabilities are communicated.
 4. The actual product interface is showcased.
@@ -557,7 +557,7 @@ The public homepage is complete when:
 
 17. OUT OF SCOPE
 
-The following are explicitly excluded because they already belong to existing BackTrace modules:
+The following are explicitly excluded because they already belong to existing SaysTicks modules:
 
 - Authenticated dashboard development.
 - Watchlist implementation.
@@ -576,8 +576,8 @@ The homepage will integrate with existing application routes without duplicating
 
 FINAL PRODUCT POSITIONING
 
-BackTrace is a customizable technical analysis platform that brings charting, drawing tools, technical indicators, and price action analysis together in one flexible analytical environment.
+SaysTicks is a customizable technical analysis platform that brings charting, drawing tools, technical indicators, and price action analysis together in one flexible analytical environment.
 
 Its central value proposition is:
 
-"Your Analysis. Your Rules. Your BackTrace."
+"Your Analysis. Your Rules. Your SaysTicks."

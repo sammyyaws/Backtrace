@@ -1,5 +1,5 @@
 /**
- * Core types of the Backtrace drawing engine.
+ * Core types of the SaysTicks drawing engine.
  *
  * The engine is INDEPENDENT of the chart library (Drawing Tools Spec §1, §11): it knows
  * nothing about Lightweight Charts or React. A drawing is stored as time/price ANCHORS;

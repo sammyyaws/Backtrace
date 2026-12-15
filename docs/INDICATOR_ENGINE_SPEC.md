@@ -1,9 +1,9 @@
-BACKTRACE — INDICATOR ENGINE
+SAYSTICKS — INDICATOR ENGINE
 
 Software Requirements Specification (SRS)
 
 Module: Indicator Engine
-Project: BackTrace
+Project: SaysTicks
 Version: 1.0
 Status: Proposed Specification
 
@@ -271,7 +271,7 @@ All indicators must have appropriate default parameters. Users must be able to r
 
 The Indicator Engine must provide comprehensive visual customization.
 
-It must reuse the shared BackTrace colour palette and colour picker developed for the Drawing Engine.
+It must reuse the shared SaysTicks colour palette and colour picker developed for the Drawing Engine.
 
 A separate colour selection implementation must not be created for indicators.
 
@@ -634,7 +634,7 @@ Adding a new indicator must not require modifications to the core calculation en
 
 12. INDICATOR RENDERING INTEGRATION
 
-BackTrace uses TradingView Lightweight Charts.
+SaysTicks uses TradingView Lightweight Charts.
 
 The rendering layer must translate calculation outputs into chart series.
 
@@ -697,7 +697,7 @@ Requirements:
 
 14. MARKET REPLAY AND BACKTESTING COMPATIBILITY
 
-This is a critical requirement for BackTrace.
+This is a critical requirement for SaysTicks.
 
 Indicators must work correctly during historical market replay.
 
@@ -1011,7 +1011,7 @@ The phases may overlap during development, but mathematical calculation and rend
 
 25. FINAL ARCHITECTURAL REQUIREMENT
 
-BackTrace must implement three independent layers within the Indicator Engine.
+SaysTicks must implement three independent layers within the Indicator Engine.
 
 Layer 1: Indicator Calculation Engine
 
@@ -1050,7 +1050,7 @@ These layers must communicate through clearly defined interfaces.
 
 The calculation engine must not depend directly on Lightweight Charts. The management layer must not contain indicator-specific mathematical formulas. The rendering layer must not independently calculate indicator values.
 
-This separation is mandatory to ensure that BackTrace remains modular, maintainable and extensible.
+This separation is mandatory to ensure that SaysTicks remains modular, maintainable and extensible.
 
 ---
 

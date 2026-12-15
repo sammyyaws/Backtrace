@@ -1,8 +1,8 @@
-BACKTRACE
+SAYSTICKS
 
 Software Requirements Specification (SRS) and Product Development Documentation
 
-Project Name: Backtrace
+Project Name: SaysTicks
 Document Type: Software Requirements Specification and Product Design Document
 Version: 1.0
 Status: Proposed – Initial Development Specification
@@ -14,11 +14,11 @@ Initial Development Scope: Phase 1 – Charting Foundation; Phase 2 – Technica
 
 1.1 Project Overview
 
-Backtrace is a free, web-based financial charting and technical analysis platform designed to provide traders with professional market analysis tools without the restrictive limitations commonly associated with free trading platforms.
+SaysTicks is a free, web-based financial charting and technical analysis platform designed to provide traders with professional market analysis tools without the restrictive limitations commonly associated with free trading platforms.
 
 The platform aims to provide an accessible alternative to TradingView, allowing users to analyse financial markets, interact with historical price data, create chart annotations, apply technical indicators, and eventually conduct manual backtesting.
 
-Backtrace will initially focus on building a powerful charting engine and an extensible technical analysis system.
+SaysTicks will initially focus on building a powerful charting engine and an extensible technical analysis system.
 
 The long-term vision is to develop a comprehensive trading analysis platform supporting:
 
@@ -48,7 +48,7 @@ Many traders depend on commercial charting platforms for technical analysis. How
 
 These limitations can interfere with traders' ability to perform comprehensive technical analysis without subscribing to paid plans.
 
-Backtrace seeks to address this problem by providing a free charting environment with unrestricted essential charting and drawing functionality.
+SaysTicks seeks to address this problem by providing a free charting environment with unrestricted essential charting and drawing functionality.
 
 1.3 Project Objectives
 
@@ -67,7 +67,7 @@ The primary objectives are:
 
 1.4 Target Users
 
-Backtrace will target:
+SaysTicks will target:
 
 - Forex traders.
 - Cryptocurrency traders.
@@ -622,7 +622,7 @@ The drawing management panel shall reflect drawing changes immediately.
 
 4.6 Unlimited Drawings
 
-Backtrace shall not impose an artificial subscription-based drawing limit.
+SaysTicks shall not impose an artificial subscription-based drawing limit.
 
 Users shall be able to create as many drawing objects as the application can reasonably support.
 
@@ -946,7 +946,7 @@ The application shall include:
 
 6.1 Market Data Sources
 
-Backtrace shall integrate with external market data providers.
+SaysTicks shall integrate with external market data providers.
 
 The initial system should support historical OHLC candle data.
 
@@ -993,7 +993,7 @@ The application shall:
 
 6.4 Data Licensing
 
-Before selecting a market data provider, Backtrace must verify:
+Before selecting a market data provider, SaysTicks must verify:
 
 - API usage rights.
 - Historical data access.
@@ -1234,7 +1234,7 @@ The backend shall validate the supported parameters and return consistently stru
 
 9.1 General Design Direction
 
-Backtrace shall use a professional trading-terminal design.
+SaysTicks shall use a professional trading-terminal design.
 
 The initial design direction shall include:
 
@@ -1435,7 +1435,7 @@ Planned functionality:
 
 The following principles shall guide the implementation.
 
-1. Backtrace shall prioritise essential charting functionality without artificial subscription-based restrictions.
+1. SaysTicks shall prioritise essential charting functionality without artificial subscription-based restrictions.
 
 2. The chart engine and drawing engine shall be separate modules.
 
@@ -1463,11 +1463,11 @@ The following principles shall guide the implementation.
 
 14. FINAL PROJECT VISION
 
-Backtrace aims to become a comprehensive, free trading analysis platform that gives traders the tools they need to understand and evaluate financial markets.
+SaysTicks aims to become a comprehensive, free trading analysis platform that gives traders the tools they need to understand and evaluate financial markets.
 
 The initial focus is to establish a reliable charting engine and a powerful technical analysis system.
 
-Rather than simply copying the appearance of existing platforms, Backtrace shall develop its own modular architecture, drawing system, workspace management and analytical capabilities.
+Rather than simply copying the appearance of existing platforms, SaysTicks shall develop its own modular architecture, drawing system, workspace management and analytical capabilities.
 
 The long-term goal is to provide a platform where traders can:
 
@@ -1480,7 +1480,7 @@ The long-term goal is to provide a platform where traders can:
 - Record trading performance.
 - Improve their trading decisions.
 
-Backtrace: Your market. Your analysis. Your freedom.
+SaysTicks: Your market. Your analysis. Your freedom.
 
 ---
 

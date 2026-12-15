@@ -3,9 +3,9 @@
  *
  * Logging is OFF by default and costs nothing when off. Turn it on in the browser console:
  *
- *   localStorage.setItem("backtrace:debug", "indicators")   // everything in the indicator engine
- *   localStorage.setItem("backtrace:debug", "indicators:calc,indicators:render")  // some areas
- *   localStorage.removeItem("backtrace:debug")               // off again
+ *   localStorage.setItem("saysticks:debug", "indicators")   // everything in the indicator engine
+ *   localStorage.setItem("saysticks:debug", "indicators:calc,indicators:render")  // some areas
+ *   localStorage.removeItem("saysticks:debug")               // off again
  *
  * or open the app with `?debug=indicators` in the URL (lasts for that page load).
  *
@@ -18,11 +18,11 @@
  * Errors are ALWAYS logged (console.error) whether debugging is on or not, with the indicator id
  * and type so a problem can be traced to one instance.
  *
- * The live engine is also inspectable from the console through `window.__backtrace.indicators`
+ * The live engine is also inspectable from the console through `window.__saysticks.indicators`
  * (see components/chart/indicators/inspector.ts).
  */
 
-const STORAGE_KEY = "backtrace:debug";
+const STORAGE_KEY = "saysticks:debug";
 
 let patterns: string[] | null = null;
 

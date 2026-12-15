@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import AuthCard from "@/components/auth/AuthCard";
 import RegisterForm from "@/components/auth/RegisterForm";
 
-export const metadata: Metadata = { title: "Create an account", description: "Create a free Backtrace account.", alternates: { canonical: "/register" } };
+export const metadata: Metadata = { title: "Create an account", description: "Create a free SaysTicks account.", alternates: { canonical: "/register" } };
 
 export default function RegisterPage() {
   return (

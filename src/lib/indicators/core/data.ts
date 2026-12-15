@@ -8,7 +8,7 @@ import type { Bar, MarketSeries } from "./types";
  * chart's bars for comparison indicators.
  */
 
-/** The candle shape used across Backtrace (lib/market/types.ts). Volume is optional. */
+/** The candle shape used across SaysTicks (lib/market/types.ts). Volume is optional. */
 export interface CandleLike {
   time: number;
   open: number;

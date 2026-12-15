@@ -1,7 +1,7 @@
-BACKTRACE — DRAWING TOOLS SPECIFICATION
+SAYSTICKS — DRAWING TOOLS SPECIFICATION
 
 Module: Chart Drawing and Annotation Engine
-Product: Backtrace
+Product: SaysTicks
 Version: 1.1
 Status: Proposed Development Specification
 
@@ -9,7 +9,7 @@ Status: Proposed Development Specification
 
 1. MODULE OVERVIEW
 
-The Backtrace Drawing Engine will provide users with a comprehensive collection of tools for technical analysis, chart annotation, measurement, pattern identification, and trade planning.
+The SaysTicks Drawing Engine will provide users with a comprehensive collection of tools for technical analysis, chart annotation, measurement, pattern identification, and trade planning.
 
 The drawing engine must be independent of the chart-rendering library so that drawing functionality can be maintained, extended, and reused without depending on a specific charting provider.
 
@@ -183,7 +183,7 @@ No.| Tool| Description
 
 3.1 Overview
 
-Backtrace must implement a reusable colour management system that can be accessed by all drawing tools.
+SaysTicks must implement a reusable colour management system that can be accessed by all drawing tools.
 
 Instead of creating separate colour selectors for individual drawing tools, the platform should provide one shared colour palette and colour picker component.
 
@@ -474,7 +474,7 @@ Templates should preserve relevant colour, opacity, line thickness, line style, 
 
 5.6 Drawing Management Panel
 
-Backtrace should include a dedicated drawing management panel.
+SaysTicks should include a dedicated drawing management panel.
 
 The panel should display all drawings associated with the active chart.
 

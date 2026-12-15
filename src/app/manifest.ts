@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
 
-/** Web app manifest: lets Backtrace be installed and opened like an app (PWA). */
+/** Web app manifest: lets SaysTicks be installed and opened like an app (PWA). */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Backtrace",
-    short_name: "Backtrace",
+    name: "SaysTicks",
+    short_name: "SaysTicks",
     description: "Free charting and technical analysis — your market, your analysis, your freedom.",
     id: "/chart",
     start_url: "/chart", // open straight into the chart, not the landing page

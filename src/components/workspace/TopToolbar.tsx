@@ -28,7 +28,7 @@ import WorkspaceMenu from "./WorkspaceMenu";
 export default function TopToolbar() {
   return (
     <header className="flex h-11 shrink-0 items-center gap-0.5 max-md:overflow-x-auto border-b border-line bg-panel px-2 max-md:h-12 max-md:px-1">
-      <Link href="/" aria-label="Backtrace home" className="mr-2 flex shrink-0 items-center rounded-sm px-1 max-md:hidden">
+      <Link href="/" aria-label="SaysTicks home" className="mr-2 flex shrink-0 items-center rounded-sm px-1 max-md:hidden">
         <BrandMark height={18} />
       </Link>
       <SymbolSearch />
@@ -187,7 +187,7 @@ function WorkspaceActions() {
   return (
     <>
       {install && (
-        <ToolButton label="Install Backtrace" onClick={install}>
+        <ToolButton label="Install SaysTicks" onClick={install}>
           <MdInstallMobile size={18} />
         </ToolButton>
       )}

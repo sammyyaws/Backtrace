@@ -398,8 +398,8 @@ function InfoTab({ inst, def }: { inst: IndicatorInstance; def?: IndicatorDefini
         </button>
       </div>
       <p className="text-xs text-muted">
-        For deeper debugging open the browser console and run <code>__backtrace.indicators.inspect(&quot;{inst.id}&quot;)</code> or{" "}
-        <code>__backtrace.indicators.verify(&quot;{inst.id}&quot;)</code>.
+        For deeper debugging open the browser console and run <code>__saysticks.indicators.inspect(&quot;{inst.id}&quot;)</code> or{" "}
+        <code>__saysticks.indicators.verify(&quot;{inst.id}&quot;)</code>.
       </p>
     </div>
   );

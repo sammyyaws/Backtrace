@@ -36,7 +36,7 @@ export class AuthError extends Error {
 /** Server field names that differ from the form's. */
 const FIELD_MAP: Record<string, string> = { password1: "password", password2: "confirmPassword", username: "email" };
 
-const UNREACHABLE = "Can't reach the Backtrace server. Check your connection and try again.";
+const UNREACHABLE = "Can't reach the SaysTicks server. Check your connection and try again.";
 
 function readCookie(name: string): string | null {
   if (typeof document === "undefined") return null;

@@ -17,8 +17,8 @@ export interface Shot {
 const shot = (name: string, alt: string): Shot => ({ src: `/marketing/${name}.webp`, alt, width: 1600, height: 1000 });
 
 export const SHOTS = {
-  interface: shot("interface", "The Backtrace chart workspace: a Bitcoin candlestick chart with two EMAs, a Fibonacci retracement and an RSI pane"),
-  phone: { src: "/marketing/interface-phone.webp", alt: "Backtrace on a phone: a Bitcoin chart with indicators", width: 780, height: 1688 },
+  interface: shot("interface", "The SaysTicks chart workspace: a Bitcoin candlestick chart with two EMAs, a Fibonacci retracement and an RSI pane"),
+  phone: { src: "/marketing/interface-phone.webp", alt: "SaysTicks on a phone: a Bitcoin chart with indicators", width: 780, height: 1688 },
   drawing: shot("drawing-tools", "The drawing tool picker open on the Lines category, next to a chart with a trend line and a Fibonacci retracement"),
   indicators: shot("indicator-settings", "The Bollinger Bands settings dialog on the Style tab, with colours, plot types and line styles for each band"),
   chartSettings: shot("chart-settings", "The chart settings dialog with appearance options for the chart"),
@@ -27,7 +27,7 @@ export const SHOTS = {
 export const HERO = {
   headline: "Technical analysis, built around your trading style.",
   description:
-    "Backtrace brings charting, drawing tools and technical indicators into one workspace. Analyse the markets your way, with tools that adapt to your approach.",
+    "SaysTicks brings charting, drawing tools and technical indicators into one workspace. Analyse the markets your way, with tools that adapt to your approach.",
   primary: { label: "Start analysing", href: "/chart" },
   secondary: { label: "Explore features", href: "#features" },
 };
@@ -35,7 +35,7 @@ export const HERO = {
 export const INTRO = {
   title: "Your analysis should follow your strategy, not the other way round.",
   body:
-    "Every trader reads the market differently. Backtrace gives you a flexible workspace: set up your charts, style your tools, and build an analysis routine that reflects how you trade.",
+    "Every trader reads the market differently. SaysTicks gives you a flexible workspace: set up your charts, style your tools, and build an analysis routine that reflects how you trade.",
   points: [
     "One workspace for charts, drawings and indicators",
     "79 drawing and annotation tools with reusable styles",
@@ -114,7 +114,7 @@ export interface CustomizationGroup {
 export const CUSTOMIZATION = {
   title: "Your strategy. Your parameters. Your workspace.",
   description:
-    "Backtrace lets you decide how your tools look and behave. Adjust what is supported, style what you see, and build a workspace that reflects the way you read the markets.",
+    "SaysTicks lets you decide how your tools look and behave. Adjust what is supported, style what you see, and build a workspace that reflects the way you read the markets.",
   groups: [
     { id: "drawings", title: "Drawings", description: "Make every line yours.", items: ["Your own colour palette", "Colour picker with opacity", "Line thickness and style", "Fill opacity and borders", "Reusable style templates"] },
     { id: "indicators", title: "Indicators", description: "Change the inputs, not just the colours.", items: ["Editable inputs", "Colours per line and level", "Plot types and thickness", "Visibility and locking"] },
@@ -123,7 +123,7 @@ export const CUSTOMIZATION = {
 };
 
 export const STEPS = [
-  { title: "Open Backtrace", body: "Create an account, or open the chart straight away." },
+  { title: "Open SaysTicks", body: "Create an account, or open the chart straight away." },
   { title: "Choose your market", body: "Pick an instrument and a timeframe." },
   { title: "Set up your tools", body: "Add indicators, and style your drawing tools." },
   { title: "Analyse your way", body: "Combine your tools and build your own read of the market. Your workspace saves as you go." },
@@ -137,15 +137,15 @@ export const SHOWCASE = [
 ];
 
 export const FAQ = [
-  { q: "What is Backtrace?", a: "Backtrace is a technical analysis workspace in your browser. It combines interactive charts, drawing tools, and technical indicators in one place." },
-  { q: "Who can use Backtrace?", a: "Anyone who studies charts, from beginners learning to read price to experienced traders who want their own setup. You don't need to install anything; it also installs as an app on phones and desktops." },
-  { q: "Does Backtrace support different trading styles?", a: "Yes. Whether you lean on indicators, drawings or a mix of both, you can set up your own workspace with only the tools you use." },
+  { q: "What is SaysTicks?", a: "SaysTicks is a technical analysis workspace in your browser. It combines interactive charts, drawing tools, and technical indicators in one place." },
+  { q: "Who can use SaysTicks?", a: "Anyone who studies charts, from beginners learning to read price to experienced traders who want their own setup. You don't need to install anything; it also installs as an app on phones and desktops." },
+  { q: "Does SaysTicks support different trading styles?", a: "Yes. Whether you lean on indicators, drawings or a mix of both, you can set up your own workspace with only the tools you use." },
   { q: "Can I customise the drawing tools?", a: "Yes. Every drawing has its own colour, opacity, line style and thickness. You can keep a personal colour palette, save styles as templates, and each tool remembers the style you used last." },
   { q: "Can I adjust indicator settings?", a: "Yes. Every indicator's inputs (such as length, source and multipliers) can be changed, along with the colour, plot type and style of each line. You can run several copies with different settings." },
-  { q: "Which markets does Backtrace support?", a: "Live crypto data is available today for Bitcoin, Ethereum and Solana against Tether. Forex pairs, gold and major indices are listed and will show data once their data source is connected." },
+  { q: "Which markets does SaysTicks support?", a: "Live crypto data is available today for Bitcoin, Ethereum and Solana against Tether. Forex pairs, gold and major indices are listed and will show data once their data source is connected." },
   { q: "Can I save my chart setups?", a: "Yes. Workspaces save automatically on your device: chart settings, drawings and indicators. Syncing your workspaces to your account across devices is being built." },
-  { q: "Is Backtrace free to use?", a: "Yes, Backtrace is free to use." },
-  { q: "Does Backtrace give trading signals or place trades?", a: "No. Backtrace is an analysis tool. It does not give financial advice or trading signals and it does not connect to brokers or place trades. Indicators and drawings describe what price did; they are not recommendations." },
+  { q: "Is SaysTicks free to use?", a: "Yes, SaysTicks is free to use." },
+  { q: "Does SaysTicks give trading signals or place trades?", a: "No. SaysTicks is an analysis tool. It does not give financial advice or trading signals and it does not connect to brokers or place trades. Indicators and drawings describe what price did; they are not recommendations." },
 ];
 
 export const FINAL_CTA = {

@@ -1,6 +1,6 @@
 /**
  * Indicator Engine — calendar periods for indicators that reset (VWAP) or use the previous period
- * (pivot points). All periods are UTC, matching the crypto data Backtrace loads today; exchange
+ * (pivot points). All periods are UTC, matching the crypto data SaysTicks loads today; exchange
  * session time zones can be added here later without touching the indicators.
  */
 

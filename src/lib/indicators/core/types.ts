@@ -12,7 +12,7 @@
  *            Turns CalculationResult into Lightweight Charts series. Never calculates values.
  *
  * Conventions used everywhere in the engine:
- *   - Times are UTC seconds (same as the rest of Backtrace).
+ *   - Times are UTC seconds (same as the rest of SaysTicks).
  *   - "No value" is NaN. Warm-up bars, missing inputs and undefined maths (x / 0) all produce NaN,
  *     and the renderer draws NaN as a gap, never as a misleading connection (SRS §12.2).
  *   - Calculations are CAUSAL: `next()` only ever sees the current bar and its own state from earlier

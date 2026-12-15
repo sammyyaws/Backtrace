@@ -44,7 +44,7 @@ export function subscribeLiveCandles(
     if (cancelled) return;
     if (source === "direct") {
       if (canFallBack) startDirect();
-      else listener.onStatus?.({ state: "offline", detail: "Live data needs the Backtrace server." });
+      else listener.onStatus?.({ state: "offline", detail: "Live data needs the SaysTicks server." });
       return;
     }
     let live = false;

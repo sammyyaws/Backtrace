@@ -1,4 +1,4 @@
-# Extending Backtrace
+# Extending SaysTicks
 
 Each kind of feature has a single place to change. If a change needs edits in several unrelated files, that's a sign a registry or config is missing, so add one rather than spreading the change.
 

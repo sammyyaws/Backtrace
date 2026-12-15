@@ -12,11 +12,13 @@ export interface NavLink {
 }
 
 export const SITE = {
-  name: "Backtrace",
+  name: "SaysTicks",
+  /** The company behind the product, shown in the footer copyright. */
+  company: "MRSAYS Technologies",
   /** Short positioning line (Homepage SRS "final product positioning"). */
-  tagline: "Your analysis. Your rules. Your Backtrace.",
+  tagline: "Your analysis. Your rules. Your SaysTicks.",
   description:
-    "Backtrace brings charting, 79 drawing tools and 65 technical indicators into one free workspace you can shape around your trading style.",
+    "SaysTicks brings charting, 79 drawing tools and 65 technical indicators into one free workspace you can shape around your trading style.",
   /** Absolute site URL for metadata, sitemap and social cards. Set NEXT_PUBLIC_SITE_URL in production. */
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   /**
@@ -51,7 +53,7 @@ export const FOOTER_LINKS: { title: string; links: NavLink[] }[] = [
   {
     title: "Company",
     links: [
-      { label: "About Backtrace", href: "/about" },
+      { label: "About SaysTicks", href: "/about" },
       { label: "Contact", href: "/contact" },
       { label: "Support", href: "/contact#support" },
     ],

@@ -6,20 +6,22 @@ import type { WatchlistRecord, WorkspaceRecord } from "./types";
  * nothing here knows about Redux. When cloud sync arrives it reads and writes
  * through the same records.
  */
-interface BacktraceDB extends DBSchema {
+interface SaysTicksDB extends DBSchema {
   workspaces: { key: string; value: WorkspaceRecord };
   watchlists: { key: string; value: WatchlistRecord };
   /** Small key/value settings (active workspace, theme). */
   meta: { key: string; value: unknown };
 }
 
+// Named before the app became SaysTicks. Kept so saved workspaces and watchlists survive the rename;
+// it is never shown to users.
 const DB_NAME = "backtrace";
 const DB_VERSION = 1;
 
-let dbPromise: Promise<IDBPDatabase<BacktraceDB>> | null = null;
+let dbPromise: Promise<IDBPDatabase<SaysTicksDB>> | null = null;
 
 function getDb() {
-  dbPromise ??= openDB<BacktraceDB>(DB_NAME, DB_VERSION, {
+  dbPromise ??= openDB<SaysTicksDB>(DB_NAME, DB_VERSION, {
     upgrade(db) {
       // Add new stores / indexes in a new version block; never edit this one.
       db.createObjectStore("workspaces", { keyPath: "id" });

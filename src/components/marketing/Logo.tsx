@@ -3,7 +3,7 @@ import clsx from "clsx";
 import BrandMark from "@/components/brand/BrandMark";
 import { SITE } from "@/config/site";
 
-/** Backtrace logo: the BT mark and the wordmark. Links home (Homepage SRS §3.2). */
+/** SaysTicks logo: the ST mark and the wordmark. Links home (Homepage SRS §3.2). */
 
 export default function Logo({ className, withName = true }: { className?: string; withName?: boolean }) {
   return (

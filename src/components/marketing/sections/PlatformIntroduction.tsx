@@ -2,7 +2,7 @@ import { INTRO } from "@/content/home";
 import { CandleBullet } from "../FeatureCard";
 import Section from "../Section";
 
-/** What Backtrace is and the problem it solves (Homepage SRS §5). */
+/** What SaysTicks is and the problem it solves (Homepage SRS §5). */
 export default function PlatformIntroduction() {
   return (
     <Section id="about-platform" labelledBy="intro-title" inner="grid gap-12 lg:grid-cols-[1.1fr_1fr] lg:gap-20">

@@ -9,13 +9,13 @@ import type { ContentBlock } from "@/components/marketing/ContentPage";
 export const LEGAL_UPDATED = "14 December 2026";
 
 export const ABOUT = {
-  title: "About Backtrace",
-  lead: "Backtrace is a free charting and technical analysis workspace for traders who want their tools to follow their strategy.",
+  title: "About SaysTicks",
+  lead: "SaysTicks is a free charting and technical analysis workspace for traders who want their tools to follow their strategy.",
   blocks: [
     {
       heading: "Why it exists",
       paragraphs: [
-        "Most charting platforms decide which drawings, indicators and settings you get, and lock the rest behind a subscription. Backtrace takes the opposite view: the analysis is yours, so the tools should bend to it.",
+        "Most charting platforms decide which drawings, indicators and settings you get, and lock the rest behind a subscription. SaysTicks takes the opposite view: the analysis is yours, so the tools should bend to it.",
         "Every drawing and indicator can be styled and saved, and the whole workspace comes back exactly as you left it.",
       ],
     },
@@ -31,7 +31,7 @@ export const ABOUT = {
     {
       heading: "What it is not",
       paragraphs: [
-        "Backtrace is an analysis tool. It does not give trading signals or financial advice, and it does not place trades.",
+        "SaysTicks is an analysis tool. It does not give trading signals or financial advice, and it does not place trades.",
       ],
     },
     {
@@ -42,11 +42,11 @@ export const ABOUT = {
 };
 
 export const TERMS: ContentBlock[] = [
-  { heading: "Using Backtrace", paragraphs: ["By using Backtrace you agree to these terms. If you do not agree, do not use the service."] },
+  { heading: "Using SaysTicks", paragraphs: ["By using SaysTicks you agree to these terms. If you do not agree, do not use the service."] },
   {
     heading: "The service",
     paragraphs: [
-      "Backtrace provides charting and technical analysis tools. Features may change, and the service may be unavailable at times. Market data comes from third-party providers and may be delayed, incomplete or incorrect.",
+      "SaysTicks provides charting and technical analysis tools. Features may change, and the service may be unavailable at times. Market data comes from third-party providers and may be delayed, incomplete or incorrect.",
     ],
   },
   {
@@ -57,17 +57,17 @@ export const TERMS: ContentBlock[] = [
     heading: "Acceptable use",
     list: [
       "Do not try to break, overload or reverse engineer the service",
-      "Do not scrape or resell market data shown in Backtrace",
-      "Do not use Backtrace for anything unlawful",
+      "Do not scrape or resell market data shown in SaysTicks",
+      "Do not use SaysTicks for anything unlawful",
     ],
   },
   {
     heading: "No advice",
-    paragraphs: ["Nothing in Backtrace is financial, investment or trading advice. See the risk disclaimer."],
+    paragraphs: ["Nothing in SaysTicks is financial, investment or trading advice. See the risk disclaimer."],
   },
   {
     heading: "Liability",
-    paragraphs: ["Backtrace is provided as is, without warranties. To the extent the law allows, we are not liable for losses arising from your use of the service, including trading losses."],
+    paragraphs: ["SaysTicks is provided as is, without warranties. To the extent the law allows, we are not liable for losses arising from your use of the service, including trading losses."],
   },
   { heading: "Changes", paragraphs: ["We may update these terms. The date at the top shows the latest version."] },
 ];
@@ -108,7 +108,7 @@ export const RISK: ContentBlock[] = [
   {
     heading: "Analysis, not advice",
     paragraphs: [
-      "Backtrace provides tools for your own analysis. Drawings and indicators are calculations on past prices. They do not predict the future and are not recommendations to buy or sell.",
+      "SaysTicks provides tools for your own analysis. Drawings and indicators are calculations on past prices. They do not predict the future and are not recommendations to buy or sell.",
     ],
   },
   {

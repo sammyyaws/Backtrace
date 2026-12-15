@@ -78,7 +78,7 @@ The candle request now loads 1000 bars (the provider maximum) so long indicators
    (mode, bars, milliseconds), errors with stack, and **Copy debug info**.
 2. **Status in the legend and panel**: an hourglass for warming up / loading / no data, a red icon for errors;
    hover it for the message.
-3. **Console inspector** (`window.__backtrace.indicators`):
+3. **Console inspector** (`window.__saysticks.indicators`):
 
    | Command | What it does |
    |---|---|
@@ -92,7 +92,7 @@ The candle request now loads 1000 bars (the provider maximum) so long indicators
    | `data()` | The dataset in use (bars, interval, compare symbols) |
    | `debug(true)` | Turns on debug logging (`false` to turn off) |
 
-4. **Debug logging**: `localStorage.setItem("backtrace:debug", "indicators")` or `?debug=indicators` in the URL.
+4. **Debug logging**: `localStorage.setItem("saysticks:debug", "indicators")` or `?debug=indicators` in the URL.
    Namespaces: `indicators:calc`, `indicators:render`, `indicators:data`, `indicators:config`. Logs appear at the
    console's Verbose/Debug level. Errors and repaired settings are always logged.
 

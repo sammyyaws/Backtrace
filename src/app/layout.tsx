@@ -13,13 +13,13 @@ export const metadata: Metadata = {
     siteName: SITE.name,
     title: `${SITE.name}: technical analysis built around your trading style`,
     description: SITE.description,
-    images: [{ url: "/marketing/interface.webp", width: 1600, height: 1000, alt: "The Backtrace chart workspace" }],
+    images: [{ url: "/marketing/interface.webp", width: 1600, height: 1000, alt: "The SaysTicks chart workspace" }],
   },
   twitter: { card: "summary_large_image" },
-  applicationName: "Backtrace",
+  applicationName: "SaysTicks",
   icons: { apple: "/apple-touch-icon.png" },
   // iOS home-screen install: open full screen with a dark status bar.
-  appleWebApp: { capable: true, title: "Backtrace", statusBarStyle: "black" },
+  appleWebApp: { capable: true, title: "SaysTicks", statusBarStyle: "black" },
 };
 
 export const viewport: Viewport = {

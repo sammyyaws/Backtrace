@@ -183,7 +183,7 @@ export default function ChartCanvas() {
     <div className="relative isolate h-full w-full">
       <div ref={containerRef} className="absolute inset-0" />
 
-      {/* Backtrace watermark, where the library's TradingView logo used to sit. */}
+      {/* SaysTicks watermark, where the library's TradingView logo used to sit. */}
       <BrandMark height={20} className="pointer-events-none absolute bottom-9 left-3 z-[5] opacity-60" />
 
       <OhlcLegend instrument={instrument} timeframe={timeframe} candle={legendCandle} palette={palette} live={live} />

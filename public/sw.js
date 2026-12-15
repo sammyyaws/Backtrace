@@ -1,5 +1,5 @@
 /*
- * Backtrace service worker.
+ * SaysTicks service worker.
  *  - /_next/static/*  : cache-first (files are content-hashed, so never stale)
  *  - page navigations : network-first, falling back to the last cached copy,
  *                       then to the cached chart shell, then to a small offline page
@@ -7,16 +7,16 @@
  *  - everything else (market-data APIs, cross-origin) goes straight to the network
  * Bump VERSION to drop old caches after changing this file's strategy.
  */
-const VERSION = "v2"; // bump when icons or the app shell change
-const STATIC_CACHE = `backtrace-static-${VERSION}`;
-const PAGE_CACHE = `backtrace-pages-${VERSION}`;
+const VERSION = "v3"; // bump when icons or the app shell change
+const STATIC_CACHE = `saysticks-static-${VERSION}`;
+const PAGE_CACHE = `saysticks-pages-${VERSION}`;
 const SHELL_URL = "/chart";
 
 const OFFLINE_HTML = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Offline · Backtrace</title>
+<title>Offline · SaysTicks</title>
 <body style="margin:0;display:flex;min-height:100dvh;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#0b0e14;color:#e2e8f0;font-family:system-ui,sans-serif;text-align:center;padding:24px">
 <h1 style="margin:0;font-size:20px;color:#38bdf8">You're offline</h1>
-<p style="margin:0;color:#8b95a5">Backtrace needs a connection the first time it opens. Reconnect and try again.</p>
+<p style="margin:0;color:#8b95a5">SaysTicks needs a connection the first time it opens. Reconnect and try again.</p>
 <button onclick="location.reload()" style="padding:10px 18px;border:0;border-radius:8px;background:#38bdf8;color:#0b0e14;font-weight:600">Retry</button>`;
 
 self.addEventListener("install", (event) => {
@@ -44,7 +44,8 @@ self.addEventListener("activate", (event) => {
     (async () => {
       const keep = new Set([STATIC_CACHE, PAGE_CACHE]);
       for (const key of await caches.keys()) {
-        if (key.startsWith("backtrace-") && !keep.has(key)) await caches.delete(key);
+        // "backtrace-" caches are from before the app was renamed.
+        if ((key.startsWith("saysticks-") || key.startsWith("backtrace-")) && !keep.has(key)) await caches.delete(key);
       }
       await self.clients.claim();
     })(),

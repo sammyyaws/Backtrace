@@ -4,7 +4,7 @@
  */
 export type DrawingCommand = "finish" | "cancel" | "duplicate" | "paste";
 
-const EVENT = "backtrace:drawing-command";
+const EVENT = "saysticks:drawing-command";
 
 export const sendDrawingCommand = (command: DrawingCommand) =>
   document.dispatchEvent(new CustomEvent<DrawingCommand>(EVENT, { detail: command }));

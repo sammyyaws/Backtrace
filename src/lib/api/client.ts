@@ -61,7 +61,7 @@ async function send(method: Method, path: string, body?: unknown): Promise<Respo
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError("Can't reach the Backtrace server.", 0);
+    throw new ApiError("Can't reach the SaysTicks server.", 0);
   }
 }
 

@@ -24,7 +24,7 @@ export default function ProductShowcase() {
 
   return (
     <Section id="product" labelledBy="product-title">
-      <SectionHeading id="product-title" title="See the real thing" description="Screenshots of Backtrace as it works today." />
+      <SectionHeading id="product-title" title="See the real thing" description="Screenshots of SaysTicks as it works today." />
       <div role="tablist" aria-label="Product screenshots" className="mt-10 flex gap-1 overflow-x-auto border-b border-line">
         {SHOWCASE.map((s, i) => (
           <button

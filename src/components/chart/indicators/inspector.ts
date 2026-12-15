@@ -6,27 +6,27 @@ import type { IndicatorChartAdapter } from "./IndicatorChartAdapter";
  *
  * In the browser console:
  *
- *   __backtrace.indicators.help()          what's available
- *   __backtrace.indicators.list()          table: id, type, label, pane, status, last calc time
- *   __backtrace.indicators.inspect(id)     instance settings, status, calculation state, last values
- *   __backtrace.indicators.values(id, bar) every output's value at a bar (default: latest)
- *   __backtrace.indicators.verify(id?)     recalculate from scratch in a separate calculator and
+ *   __saysticks.indicators.help()          what's available
+ *   __saysticks.indicators.list()          table: id, type, label, pane, status, last calc time
+ *   __saysticks.indicators.inspect(id)     instance settings, status, calculation state, last values
+ *   __saysticks.indicators.values(id, bar) every output's value at a bar (default: latest)
+ *   __saysticks.indicators.verify(id?)     recalculate from scratch in a separate calculator and
  *                                          compare with the live (incremental) result; reports the
  *                                          first mismatching bar if any. Use it if a value looks wrong.
- *   __backtrace.indicators.recompute(id?)  throw away cached state and recalculate
- *   __backtrace.indicators.timings()       slowest indicators first
- *   __backtrace.indicators.debug(true)     turn on "indicators:*" debug logging (false to turn off)
+ *   __saysticks.indicators.recompute(id?)  throw away cached state and recalculate
+ *   __saysticks.indicators.timings()       slowest indicators first
+ *   __saysticks.indicators.debug(true)     turn on "indicators:*" debug logging (false to turn off)
  *
  * `id` is the instance id shown in the settings dialog's Diagnostics section.
  */
 export function installInspector(adapter: IndicatorChartAdapter): () => void {
   if (typeof window === "undefined") return () => {};
-  const w = window as unknown as { __backtrace?: Record<string, unknown> };
+  const w = window as unknown as { __saysticks?: Record<string, unknown> };
   const runtimes = () => adapter.debugRuntimes();
   const statusOf = (id: string) => adapter.view.getSnapshot().status[id];
   const resolve = (id: string) => {
     const rt = runtimes().get(id);
-    if (!rt) throw new Error(`No indicator "${id}". Run __backtrace.indicators.list() to see ids.`);
+    if (!rt) throw new Error(`No indicator "${id}". Run __saysticks.indicators.list() to see ids.`);
     return rt;
   };
 
@@ -34,7 +34,7 @@ export function installInspector(adapter: IndicatorChartAdapter): () => void {
     help() {
       console.info(
         [
-          "Backtrace indicator inspector",
+          "SaysTicks indicator inspector",
           "  list()             all indicators on this chart",
           "  inspect(id)        settings, status, calculation state, last values",
           "  values(id, bar?)   output values at a bar index (default: latest)",
@@ -42,7 +42,7 @@ export function installInspector(adapter: IndicatorChartAdapter): () => void {
           "  recompute(id?)     recalculate from scratch",
           "  timings()          calculation times, slowest first",
           "  data()             the dataset indicators are calculated on",
-          "  debug(on?)         debug logging on/off (localStorage 'backtrace:debug')",
+          "  debug(on?)         debug logging on/off (localStorage 'saysticks:debug')",
         ].join("\n"),
       );
     },
@@ -127,8 +127,8 @@ export function installInspector(adapter: IndicatorChartAdapter): () => void {
     },
     debug(on = true, namespaces = "indicators") {
       try {
-        if (on) localStorage.setItem("backtrace:debug", namespaces);
-        else localStorage.removeItem("backtrace:debug");
+        if (on) localStorage.setItem("saysticks:debug", namespaces);
+        else localStorage.removeItem("saysticks:debug");
       } catch {
         return "localStorage is not available";
       }
@@ -138,8 +138,8 @@ export function installInspector(adapter: IndicatorChartAdapter): () => void {
     },
   };
 
-  w.__backtrace = { ...(w.__backtrace ?? {}), indicators: api };
+  w.__saysticks = { ...(w.__saysticks ?? {}), indicators: api };
   return () => {
-    if (w.__backtrace?.indicators === api) delete w.__backtrace.indicators;
+    if (w.__saysticks?.indicators === api) delete w.__saysticks.indicators;
   };
 }

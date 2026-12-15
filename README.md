@@ -1,4 +1,6 @@
-# Backtrace
+# SaysTicks
+
+By MRSAYS Technologies.
 
 A free, web-based financial charting and technical analysis platform, built as an open alternative to TradingView. It has no artificial limits on drawings, indicators or workspaces.
 
