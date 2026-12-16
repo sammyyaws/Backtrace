@@ -153,17 +153,11 @@ def bars_from_ticks(times, prices) -> list[Candle]:
 
 
 def drop_idle_bars(candles: list[Candle]) -> list[Candle]:
-    """Leave out closed bars in which nothing traded: no range at all and the previous bar's close.
-    Deriv sends these for its daily pause on stock indices (and quiet forex hours); drawn, they show as
-    flat dashes with empty space around them. A bar with one real tick, or the forming bar, is kept."""
-    out: list[Candle] = []
-    prev_close = None
-    for c in candles:
-        idle = c.is_closed and c.high == c.low == c.open == c.close and (prev_close is None or c.close == prev_close)
-        prev_close = c.close
-        if not idle:
-            out.append(c)
-    return out
+    """Leave out closed candles in which the price never moved (high == low). Deriv sends these while a
+    market is paused (its daily break on stock indices, quiet forex hours), often at a price apart from
+    the bars around them; drawn, they show as flat dashes with empty space around them. The forming bar
+    is kept. (Seconds bars are built from real ticks and don't pass through here.)"""
+    return [c for c in candles if not (c.is_closed and c.high == c.low)]
 
 
 def error_of(message: dict) -> ProviderError | None:
@@ -593,8 +587,8 @@ class DerivAdapter(ProviderAdapter):
         event_time = float(ohlc.get("epoch") or time.time())
         events = []
         previous = self._forming.get(symbol)
-        if previous is not None and bar.time > previous.time:
-            # A new minute started: the previous bar is final.
+        if previous is not None and bar.time > previous.time and previous.high != previous.low:
+            # A new minute started: the previous bar is final (a flat one, from a paused market, isn't kept).
             events.append(CandleEvent(symbol, "1m", previous.with_closed(True), self.code, event_time=event_time))
         if previous is None or bar.time >= previous.time:
             self._forming[symbol] = bar

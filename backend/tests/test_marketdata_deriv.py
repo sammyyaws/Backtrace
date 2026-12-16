@@ -196,9 +196,9 @@ def test_idle_bars_are_left_out():
 
     bars = [
         bar(0, 10, 12, 9, 11),
-        bar(60, 11, 11, 11, 11),  # nothing traded (pause): dropped
-        bar(120, 11, 11, 11, 11),  # dropped
-        bar(180, 12, 12, 12, 12),  # one tick at a new price: kept
+        bar(60, 11, 11, 11, 11),  # the price never moved (pause): dropped
+        bar(120, 9, 9, 9, 9),  # flat at a price apart from its neighbours (Deriv's pause quote): dropped
+        bar(180, 12, 13, 12, 13),
         bar(240, 12, 12, 12, 12, closed=False),  # the forming bar: kept
     ]
     assert [b.time for b in drop_idle_bars(bars)] == [0, 180, 240]
