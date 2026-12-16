@@ -73,7 +73,7 @@ class InstrumentSearch(generics.ListAPIView):
         if q:
             qs = qs.filter(Q(symbol__icontains=q) | Q(name__icontains=q) | Q(provider_symbol__icontains=q))
         rows = list(qs[:500])
-        # A placeholder ("unassigned:EURUSD") is hidden once a provider lists the same symbol.
+        # A placeholder ("unassigned:EURUSD", e.g. added by hand) is hidden once a provider lists the symbol.
         live = {i.symbol for i in rows if i.provider != "unassigned"}
         rows = [i for i in rows if not (i.provider == "unassigned" and i.symbol in live)]
         if q:

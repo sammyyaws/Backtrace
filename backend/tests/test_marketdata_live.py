@@ -191,7 +191,7 @@ def _ws():
     return WebsocketCommunicator(application, "/ws/market-data/", headers=[(b"origin", b"http://localhost:3000")])
 
 
-def test_websocket_subscribe_receive_and_unsubscribe(db):
+def test_websocket_subscribe_receive_and_unsubscribe(db, placeholders):
     async def scenario():
         ws = _ws()
         connected, _ = await ws.connect()

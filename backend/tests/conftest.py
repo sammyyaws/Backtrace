@@ -21,6 +21,16 @@ def _plain_static_files(settings):
 
 
 @pytest.fixture
+def placeholders(db):
+    """Unavailable instruments (no data provider), as the old catalog listed them."""
+    from apps.instruments.catalog import _pending
+    from apps.instruments.models import Instrument
+
+    for row in (_pending("EURUSD", "Euro / US Dollar", "forex", 5), _pending("XAUUSD", "Gold / US Dollar", "commodity", 2)):
+        Instrument.objects.update_or_create(id=row["id"], defaults=row)
+
+
+@pytest.fixture
 def client():
     return APIClient()
 

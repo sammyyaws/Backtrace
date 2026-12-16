@@ -175,7 +175,7 @@ def test_a_job_runs_only_once_at_a_time(fake_binance):
 # ---------------------------------------------------------------- gaps, roll-ups, retention
 
 
-def test_gap_scan_queues_unfetched_holes_and_ignores_closures(fake_binance):
+def test_gap_scan_queues_unfetched_holes_and_ignores_closures(fake_binance, placeholders):
     end = bucket_start(NOW, "1m")
     repository.update_coverage(BTC, "binance", "1m", add=[[end - 600, end - 300], [end - 120, end]])
     result = jobs.scan_gaps()

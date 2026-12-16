@@ -106,7 +106,7 @@ def test_responses_are_cached(client, fake_binance):
     assert len(fake_binance.calls) == calls
 
 
-def test_errors(client, fake_binance):
+def test_errors(client, fake_binance, placeholders):
     assert client.get("/api/market-data/nope:X/candles/?timeframe=1H").status_code == 404
     unavailable = client.get("/api/market-data/unassigned:EURUSD/candles/?timeframe=1H")
     assert unavailable.status_code == 404 and "isn't available" in unavailable.json()["detail"]
@@ -218,7 +218,7 @@ def test_aggregate_aligns_to_utc_boundaries():
 # ---------------------------------------------------------------- quotes, reference, availability
 
 
-def test_quotes_from_provider_and_from_the_live_feed(client, fake_binance):
+def test_quotes_from_provider_and_from_the_live_feed(client, fake_binance, placeholders):
     from asgiref.sync import async_to_sync
 
     from apps.marketdata.live import state
@@ -249,7 +249,7 @@ def test_timeframes_and_providers(client, fake_binance):
     assert status["workerRunning"] is False and status["providers"][0]["code"] == "binance"
 
 
-def test_availability(client, fake_binance):
+def test_availability(client, fake_binance, placeholders):
     before = client.get("/api/market-data/availability/binance:BTCUSDT/").json()
     assert before["historical"] == "on_demand" and before["live"] is True and "45m" in before["timeframes"]
     client.get(URL + "?timeframe=1H&limit=10")

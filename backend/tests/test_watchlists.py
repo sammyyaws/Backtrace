@@ -5,9 +5,13 @@ pytestmark = pytest.mark.django_db
 BTC, ETH, GOLD = "binance:BTCUSDT", "binance:ETHUSDT", "unassigned:XAUUSD"
 
 
-def test_instruments_are_public_and_searchable(client):
+def test_seed_catalog_has_no_placeholders(client):
+    assert [i["id"] for i in client.get("/api/instruments/").json()] == [BTC, ETH, "binance:SOLUSDT"]
+
+
+def test_instruments_are_public_and_searchable(client, placeholders):
     all_ = client.get("/api/instruments/").json()
-    assert len(all_) == 11 and all_[0]["id"] == BTC and all_[0]["pricePrecision"] == 2
+    assert len(all_) == 5 and all_[0]["id"] == BTC and all_[0]["pricePrecision"] == 2
     assert [i["id"] for i in client.get("/api/instruments/search/?q=gold").json()] == [GOLD]
     assert client.get(f"/api/instruments/{BTC}/").json()["symbol"] == "BTCUSD"
     assert client.get("/api/instruments/?status=active").json().__len__() == 3
@@ -32,7 +36,7 @@ def test_lists_are_private(auth_client, other_client):
     assert other_client.delete("/api/watchlists/mine/").status_code == 404
 
 
-def test_replace_order_and_items(auth_client):
+def test_replace_order_and_items(auth_client, placeholders):
     auth_client.post("/api/watchlists/", {"id": "w", "name": "W", "instrumentIds": [BTC]}, format="json")
     data = auth_client.patch("/api/watchlists/w/", {"instrumentIds": [ETH, BTC, ETH]}, format="json").json()
     assert data["instrumentIds"] == [ETH, BTC]  # repeats dropped, order kept

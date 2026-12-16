@@ -161,7 +161,7 @@ def test_quotes_from_daily_bars():
 
 
 @pytest.mark.django_db
-def test_sync_brings_symbols_into_the_catalog(settings, client):
+def test_sync_brings_symbols_into_the_catalog(settings, client, placeholders):
     settings.MARKET_DATA = {**settings.MARKET_DATA, "DERIV_MARKETS": ["synthetic_index", "forex", "indices"]}
     adapter, _ = adapter_with()
     registry.register("deriv", lambda *a: adapter)

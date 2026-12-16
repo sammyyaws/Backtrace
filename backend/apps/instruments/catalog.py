@@ -1,5 +1,5 @@
 """
-The seed catalog, kept in step with src/lib/market/instruments.ts. Applied by a data migration and
+The seed catalog, kept in step with src/lib/market/instruments.ts (SEED_INSTRUMENTS). Applied by a data migration and
 by `manage.py sync_instruments` (safe to run again: updates existing rows, adds new ones).
 """
 
@@ -21,6 +21,8 @@ def _crypto(symbol: str, name: str, precision: int = 2) -> dict:
 
 
 def _pending(symbol: str, name: str, asset_class: str, precision: int) -> dict:
+    """An instrument listed before it had a data provider. No longer seeded (providers list the real
+    symbols now); kept for tests that need an unavailable instrument."""
     return {
         "id": f"unassigned:{symbol}",
         "symbol": symbol,
@@ -40,15 +42,8 @@ CATALOG = [
     _crypto("BTCUSDT", "Bitcoin / Tether"),
     _crypto("ETHUSDT", "Ethereum / Tether"),
     _crypto("SOLUSDT", "Solana / Tether"),
-    _pending("XAUUSD", "Gold / US Dollar", "commodity", 2),
-    _pending("EURUSD", "Euro / US Dollar", "forex", 5),
-    _pending("GBPUSD", "British Pound / US Dollar", "forex", 5),
-    _pending("USDJPY", "US Dollar / Japanese Yen", "forex", 3),
-    _pending("AUDUSD", "Australian Dollar / US Dollar", "forex", 5),
-    _pending("NAS100", "Nasdaq 100", "index", 2),
-    _pending("US30", "Dow Jones 30", "index", 2),
-    _pending("SPX500", "S&P 500", "index", 2),
 ]
+# Forex, indices, commodities and synthetics come from providers (`manage.py sync_symbols`: Deriv).
 
 DEFAULT_INSTRUMENT_ID = "binance:BTCUSDT"
 

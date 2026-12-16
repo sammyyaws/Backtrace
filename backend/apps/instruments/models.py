@@ -1,7 +1,8 @@
 """
 Tradable instruments (SRS §3.4, §8.2). Mirrors the frontend's Instrument type
 (src/lib/market/types.ts). The id is provider-qualified ("binance:BTCUSDT") so the same symbol
-from two providers never collides; instruments without a data provider yet use "unassigned:".
+from two providers never collides. (Placeholders "unassigned:..." from before any forex/index provider
+existed were removed in migration 0004.)
 """
 
 from django.db import models
