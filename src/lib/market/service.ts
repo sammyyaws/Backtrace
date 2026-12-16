@@ -20,6 +20,8 @@ export interface LoadCandlesArgs {
 const BACKEND_NATIVE: Partial<Record<string, readonly Timeframe[]>> = {
   // 1s bars are built from Deriv's ticks by the backend (5s/15s/30s from those).
   deriv: ["1s", "1m", "3m", "5m", "15m", "30m", "1H", "2H", "4H", "1D"],
+  // Dukascopy's datafeed has day (1m), month (1H) and year (1D) files.
+  dukascopy: ["1m", "1H", "1D"],
 };
 
 /** Whether a timeframe can be served for an instrument (natively or by aggregation). */

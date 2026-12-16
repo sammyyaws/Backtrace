@@ -87,5 +87,9 @@ describe("searchInstruments", () => {
     expect(isTimeframeSupported("deriv:R_75", "1W")).toBe(true); // built from 1D
     expect(isTimeframeSupported("deriv:R_75", "1s")).toBe(true); // built from ticks by the backend
     expect(isTimeframeSupported("deriv:R_75", "15s")).toBe(true);
+    setCatalog(parseCatalog([{ ...BACKEND[3], id: "dukascopy:EURUSD", provider: "dukascopy", providerSymbol: "EURUSD" }]));
+    expect(isTimeframeSupported("dukascopy:EURUSD", "15m")).toBe(true); // built from 1m
+    expect(isTimeframeSupported("dukascopy:EURUSD", "4H")).toBe(true); // built from 1H
+    expect(isTimeframeSupported("dukascopy:EURUSD", "1s")).toBe(false);
   });
 });

@@ -47,6 +47,7 @@ export const DEFAULT_INSTRUMENT_ID = "binance:BTCUSDT";
 export const PROVIDER_LABELS: Record<string, string> = {
   binance: "Binance",
   deriv: "Deriv",
+  dukascopy: "Dukascopy",
   ctrader: "cTrader",
   unassigned: "No source yet",
 };
@@ -63,6 +64,9 @@ export const ASSET_CLASS_LABELS: Record<AssetClass, string> = {
 export function providerLabel(provider: ProviderId | string): string {
   return PROVIDER_LABELS[provider] ?? provider;
 }
+
+/** Providers with history only (no live updates): good for replay and backtesting. */
+export const HISTORICAL_ONLY_PROVIDERS: ReadonlySet<string> = new Set(["dukascopy"]);
 
 // ------------------------------------------------------------------ the live catalog
 
@@ -112,7 +116,7 @@ export function getInstrument(id: string): Instrument | undefined {
  * provider whose symbols arrive with the backend's catalog.
  */
 export function isKnownInstrumentId(id: string): boolean {
-  return byId.has(id) || /^(binance|deriv|ctrader):[\w.\-]+$/.test(id);
+  return byId.has(id) || /^(binance|deriv|dukascopy|ctrader):[\w.\-]+$/.test(id);
 }
 
 // ------------------------------------------------------------------ search

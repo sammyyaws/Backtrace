@@ -5,11 +5,13 @@ import BrandMark from "@/components/brand/BrandMark";
 
 import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
-import { MdArrowDropDown, MdCheck, MdDarkMode, MdInstallMobile, MdFullscreen, MdLightMode, MdOutlineDashboard, MdRedo, MdUndo } from "react-icons/md";
+import { MdArrowDropDown, MdCheck, MdDarkMode, MdInstallMobile, MdFullscreen, MdLightMode, MdOutlineDashboard, MdRedo, MdReplay, MdUndo } from "react-icons/md";
 import { TbMathFunction } from "react-icons/tb";
 import { CHART_TYPES } from "@/lib/chart-types";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setChartType } from "@/store/slices/chartSlice";
+import { redo, undo } from "@/store/slices/drawingsSlice";
+import { exitReplay, startReplay } from "@/store/slices/replaySlice";
 import { setIndicatorLibraryOpen } from "@/store/slices/uiSlice";
 import { toggleTheme } from "@/store/slices/uiSlice";
 import { useInstallPrompt } from "@/components/pwa/useInstallPrompt";
@@ -37,6 +39,7 @@ export default function TopToolbar() {
       <Divider />
       <ChartTypePicker />
       <IndicatorsButton />
+      <ReplayButton />
       <Divider className="max-md:hidden" />
       <EditActions />
       <div className="ml-auto flex items-center gap-0.5">
@@ -160,14 +163,28 @@ function IndicatorsButton() {
   );
 }
 
-/** Undo/redo: present in the layout, wired up later. */
+/** Bar replay: replay the chart bar by bar from a point in its history. */
+function ReplayButton() {
+  const dispatch = useAppDispatch();
+  const active = useAppSelector((s) => s.replay.active);
+  return (
+    <ToolButton label={active ? "Leave bar replay" : "Bar replay"} active={active} onClick={() => dispatch(active ? exitReplay() : startReplay())}>
+      <MdReplay size={18} /> <span className="text-xs max-md:hidden">Replay</span>
+    </ToolButton>
+  );
+}
+
+/** Undo/redo of drawing changes (the same history as Ctrl+Z / Ctrl+Shift+Z and the left toolbar). */
 function EditActions() {
+  const dispatch = useAppDispatch();
+  const canUndo = useAppSelector((s) => s.drawings.past.length > 0);
+  const canRedo = useAppSelector((s) => s.drawings.future.length > 0);
   return (
     <div className="flex items-center gap-0.5 max-md:hidden">
-      <ToolButton label="Undo (coming soon)" disabled>
+      <ToolButton label="Undo (Ctrl+Z)" disabled={!canUndo} onClick={() => dispatch(undo())}>
         <MdUndo size={18} />
       </ToolButton>
-      <ToolButton label="Redo (coming soon)" disabled>
+      <ToolButton label="Redo (Ctrl+Shift+Z)" disabled={!canRedo} onClick={() => dispatch(redo())}>
         <MdRedo size={18} />
       </ToolButton>
     </div>

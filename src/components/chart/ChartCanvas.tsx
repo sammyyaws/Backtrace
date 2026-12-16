@@ -25,6 +25,9 @@ import { IndicatorChartAdapter } from "./indicators/IndicatorChartAdapter";
 import IndicatorLegends from "./indicators/IndicatorLegends";
 import { useBidAskLines } from "./useBidAskLines";
 import { useLiveCandles } from "./useLiveCandles";
+import ReplayBar from "./ReplayBar";
+import { replayCandles } from "@/lib/replay";
+import { setReplayCursor } from "@/store/slices/replaySlice";
 
 /**
  * Hosts the Lightweight Charts instance. Chart types come from the registry in
@@ -49,7 +52,14 @@ export default function ChartCanvas() {
   const palette = useMemo(() => resolvePalette(theme, appearance), [theme, appearance]);
   const instrument = getInstrument(instrumentId);
 
-  const { data: candles, currentData, isFetching, error, refetch } = useGetCandlesQuery({ instrumentId, timeframe });
+  const { data: allCandles, currentData, isFetching, error, refetch } = useGetCandlesQuery({ instrumentId, timeframe });
+  // Bar replay: only the bars up to the replay cursor are shown (and fed to indicators and drawings).
+  const replay = useAppSelector((s) => s.replay);
+  const replaying = replay.active && !replay.selecting && replay.cursor !== null;
+  const candles = useMemo(
+    () => (replaying && allCandles ? (replayCandles(allCandles, replay.cursor) as typeof allCandles) : allCandles),
+    [replaying, allCandles, replay.cursor],
+  );
   // Live updates are merged into the cached candles above, so everything below redraws from one list.
   const { status: live, quote: liveQuote } = useLiveCandles({ instrumentId, timeframe, ready: !!currentData, refetch });
   // The main series, as state too, so the bid/ask lines move to it whenever it is re-created.
@@ -93,6 +103,23 @@ export default function ChartCanvas() {
     };
   }, [store]);
 
+  // Replay start: while choosing, a click on the chart picks the bar to start from.
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || !replay.selecting) return;
+    const onClick = (p: MouseEventParams) => {
+      if (p.time !== undefined) dispatch(setReplayCursor(p.time as number));
+    };
+    chart.subscribeClick(onClick);
+    return () => chart.unsubscribeClick(onClick);
+  }, [replay.selecting, dispatch]);
+
+  // Once a start is chosen, bring the cut-off edge into view.
+  useEffect(() => {
+    if (replaying) chartRef.current?.timeScale().scrollToRealTime();
+    // Only when replay starts or its start is chosen again, not on every step.
+  }, [replaying, replay.selecting]);
+
   // Theme and appearance settings.
   useEffect(() => {
     chartRef.current?.applyOptions(chartOptions(palette, appearance));
@@ -133,7 +160,7 @@ export default function ChartCanvas() {
     setMainSeries(mountedRef.current.series);
   }, [chartType, instrument, palette]);
 
-  useBidAskLines(mainSeries, appearance.bidAskVisible ? liveQuote : null, palette);
+  useBidAskLines(mainSeries, appearance.bidAskVisible && !replay.active ? liveQuote : null, palette);
 
   // Indicator inputs: the candles they calculate on, and the instrument's price decimals.
   useEffect(() => {
@@ -192,7 +219,8 @@ export default function ChartCanvas() {
       {/* SaysTicks watermark, where the library's TradingView logo used to sit. */}
       <BrandMark height={20} className="pointer-events-none absolute bottom-9 left-3 z-[5] opacity-60" />
 
-      <OhlcLegend instrument={instrument} timeframe={timeframe} candle={legendCandle} palette={palette} live={live} />
+      <OhlcLegend instrument={instrument} timeframe={timeframe} candle={legendCandle} palette={palette} live={replay.active ? null : live} />
+      <ReplayBar candles={allCandles ?? []} precision={instrument?.pricePrecision ?? 2} />
       {indicators && <IndicatorLegends adapter={indicators} />}
 
       {((isFetching && !currentData) || error) && (

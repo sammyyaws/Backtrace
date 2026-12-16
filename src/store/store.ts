@@ -7,6 +7,7 @@ import drawingPrefsReducer from "./slices/drawingPrefsSlice";
 import drawingsReducer from "./slices/drawingsSlice";
 import indicatorPrefsReducer from "./slices/indicatorPrefsSlice";
 import indicatorsReducer from "./slices/indicatorsSlice";
+import replayReducer from "./slices/replaySlice";
 import toolsReducer from "./slices/toolsSlice";
 import uiReducer from "./slices/uiSlice";
 import watchlistReducer from "./slices/watchlistSlice";
@@ -20,6 +21,7 @@ import { marketApi } from "./api/marketApi";
  * its reducer here and its middleware below.
  */
 const rootReducer = combineReducers({
+  replay: replayReducer,
   account: accountReducer,
   chart: chartReducer,
   appearance: appearanceReducer,

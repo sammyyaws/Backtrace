@@ -58,4 +58,4 @@ export interface Instrument {
   status: InstrumentStatus;
 }
 
-export type ProviderId = "binance" | "deriv" | "ctrader" | "unassigned";
+export type ProviderId = "binance" | "deriv" | "dukascopy" | "ctrader" | "unassigned";
