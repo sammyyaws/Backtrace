@@ -5,7 +5,6 @@ import {
   getInstrument,
   isKnownInstrumentId,
   resetCatalog,
-  resolveInstrument,
   searchInstruments,
   setCatalog,
 } from "./instruments";
@@ -67,13 +66,12 @@ describe("searchInstruments", () => {
     expect(searchInstruments("zzz")).toEqual([]);
   });
 
-  it("hides a placeholder once a provider lists the same symbol, and puts unavailable last", () => {
-    setCatalog(parseCatalog(BACKEND));
+  it("drops old placeholders and puts unavailable symbols last", () => {
+    const placeholder = { ...BACKEND[3], id: "unassigned:US100", provider: "unassigned", symbol: "US100" };
+    setCatalog(parseCatalog([...BACKEND, placeholder]));
+    expect(getInstrument("unassigned:US100")).toBeUndefined();
     expect(searchInstruments("eurusd").map((i) => i.id)).toEqual(["deriv:frxEURUSD"]);
-    // GBPUSD has no provider yet: its placeholder stays
-    expect(searchInstruments("gbpusd").map((i) => i.id)).toEqual(["unassigned:GBPUSD"]);
-    const all = searchInstruments("");
-    expect(all.at(-1)?.status).toBe("unavailable");
+    expect(searchInstruments("").at(-1)?.status).toBe("unavailable");
   });
 
   it("filters by asset class and leaves out excluded ids", () => {
@@ -81,13 +79,6 @@ describe("searchInstruments", () => {
     expect(searchInstruments("", { assetClass: "synthetic" }).map((i) => i.id)).toEqual(["deriv:R_75", "deriv:1HZ100V", "deriv:BOOM1000"]);
     expect(searchInstruments("vol", { exclude: ["deriv:R_75"] }).map((i) => i.id)).toEqual(["deriv:1HZ100V"]);
     expect(catalogAssetClasses()).toEqual(["forex", "index", "synthetic", "commodity", "crypto"]);
-  });
-
-  it("resolves watchlist placeholders to the provider listing", () => {
-    expect(resolveInstrument("unassigned:EURUSD")?.id).toBe("unassigned:EURUSD");
-    setCatalog(parseCatalog(BACKEND));
-    expect(resolveInstrument("unassigned:EURUSD")?.id).toBe("deriv:frxEURUSD");
-    expect(resolveInstrument("unassigned:XAUUSD")?.id).toBe("unassigned:XAUUSD"); // Deriv's gold is suspended
   });
 
   it("knows which timeframes Deriv instruments support", () => {

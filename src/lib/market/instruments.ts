@@ -5,8 +5,8 @@ import type { AssetClass, Instrument, ProviderId } from "./types";
  *
  * Starts with the seed list below, so the app works without a backend. When the Django Data Engine is
  * running, catalog.ts replaces it with the backend's /api/instruments/ (every provider's symbols: Deriv
- * synthetics, forex and indices, Binance crypto, ...). Instruments without a data provider yet are
- * marked unavailable rather than shown with fake data (SRS §6.3, §13.10).
+ * synthetics, forex and indices, Binance crypto, ...). Symbols a provider has stopped listing come
+ * back marked unavailable rather than shown with fake data (SRS §6.3, §13.10).
  */
 const crypto = (symbol: string, name: string, precision = 2): Instrument => ({
   id: `binance:${symbol}`,
@@ -22,34 +22,21 @@ const crypto = (symbol: string, name: string, precision = 2): Instrument => ({
   status: "active",
 });
 
-const pending = (symbol: string, name: string, assetClass: AssetClass, precision: number): Instrument => ({
-  id: `unassigned:${symbol}`,
-  symbol,
-  providerSymbol: symbol,
-  name,
-  assetClass,
-  exchange: "—",
-  provider: "unassigned",
-  pricePrecision: precision,
-  tickSize: 1 / 10 ** precision,
-  tradingSession: assetClass === "forex" ? "24x5" : "exchange",
-  status: "unavailable",
-});
-
 /** The built-in list, used until (or without) the backend's catalog. */
 export const SEED_INSTRUMENTS: readonly Instrument[] = [
   crypto("BTCUSDT", "Bitcoin / Tether"),
   crypto("ETHUSDT", "Ethereum / Tether"),
   crypto("SOLUSDT", "Solana / Tether"),
-  pending("XAUUSD", "Gold / US Dollar", "commodity", 2),
-  pending("EURUSD", "Euro / US Dollar", "forex", 5),
-  pending("GBPUSD", "British Pound / US Dollar", "forex", 5),
-  pending("USDJPY", "US Dollar / Japanese Yen", "forex", 3),
-  pending("AUDUSD", "Australian Dollar / US Dollar", "forex", 5),
-  pending("NAS100", "Nasdaq 100", "index", 2),
-  pending("US30", "Dow Jones 30", "index", 2),
-  pending("SPX500", "S&P 500", "index", 2),
 ];
+
+/**
+ * Placeholder instruments ("unassigned:EURUSD") were listed before any forex or index provider
+ * existed. Providers now list the real symbols (Deriv: deriv:frxEURUSD), so placeholders are
+ * dropped wherever they still turn up (old watchlists, an older backend).
+ */
+export function isPlaceholderId(id: string): boolean {
+  return id.startsWith("unassigned:");
+}
 
 /** @deprecated The seed list; read the live catalog with allInstruments(). */
 export const INSTRUMENTS = SEED_INSTRUMENTS;
@@ -86,6 +73,7 @@ const listeners = new Set<() => void>();
 
 /** Replace the catalog (the backend's list). Seed instruments it doesn't mention are kept. */
 export function setCatalog(instruments: Instrument[]): void {
+  instruments = instruments.filter((i) => !isPlaceholderId(i.id));
   const incoming = new Map(instruments.map((i) => [i.id, i]));
   const seeds = SEED_INSTRUMENTS.filter((i) => !incoming.has(i.id));
   list = [...instruments, ...seeds];
@@ -117,16 +105,6 @@ export function allInstruments(): readonly Instrument[] {
 
 export function getInstrument(id: string): Instrument | undefined {
   return byId.get(id);
-}
-
-/**
- * The instrument to show for a saved id. A placeholder ("unassigned:EURUSD", from the seed watchlist)
- * stands for the first provider listing of the same symbol once one exists, so old watchlists get data.
- */
-export function resolveInstrument(id: string): Instrument | undefined {
-  const instrument = byId.get(id);
-  if (!instrument || instrument.provider !== "unassigned") return instrument;
-  return list.find((i) => i.symbol === instrument.symbol && i.provider !== "unassigned" && i.status === "active") ?? instrument;
 }
 
 /**
@@ -163,20 +141,17 @@ function score(i: Instrument, q: string): number {
 
 /**
  * Filter the catalog as the user types: symbol, provider symbol or name, best matches first,
- * instruments with data before those without. A placeholder ("unassigned:EURUSD") is hidden once a
- * provider lists the same symbol.
+ * instruments with data before those without.
  */
 export function searchInstruments(query: string, options: SearchOptions = {}): Instrument[] {
   const q = query.trim().toLowerCase();
   const { assetClass, exclude, limit = 100 } = options;
   const skip = exclude ? new Set(exclude) : null;
-  const listed = new Set(list.filter((i) => i.provider !== "unassigned").map((i) => i.symbol));
 
   const hits: { i: Instrument; s: number; order: number }[] = [];
   list.forEach((i, order) => {
     if (skip?.has(i.id)) return;
     if (assetClass && i.assetClass !== assetClass) return;
-    if (i.provider === "unassigned" && listed.has(i.symbol)) return;
     const s = q ? score(i, q) : 0;
     if (s >= 0) hits.push({ i, s, order });
   });
@@ -186,6 +161,6 @@ export function searchInstruments(query: string, options: SearchOptions = {}): I
 
 /** Asset classes present in the catalog, in display order (for the search filter chips). */
 export function catalogAssetClasses(): AssetClass[] {
-  const present = new Set(list.filter((i) => i.provider !== "unassigned" || i.status === "active").map((i) => i.assetClass));
+  const present = new Set(list.map((i) => i.assetClass));
   return (Object.keys(ASSET_CLASS_LABELS) as AssetClass[]).filter((c) => present.has(c));
 }

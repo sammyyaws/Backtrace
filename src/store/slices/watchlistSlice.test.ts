@@ -72,6 +72,12 @@ describe("watchlist reducer", () => {
     expect(reducer(start(), watchlistsLoaded({ lists: [], activeId: "a" })).lists).toHaveLength(2);
   });
 
+  it("drops the old placeholder symbols from saved lists", () => {
+    const ids = ["binance:BTCUSDT", "unassigned:US30", "deriv:R_75", "unassigned:EURUSD"];
+    const loaded = reducer(start(), watchlistsLoaded({ lists: [{ id: "k", name: "K", instrumentIds: ids }], activeId: "k" }));
+    expect(loaded.lists[0].instrumentIds).toEqual(["binance:BTCUSDT", "deriv:R_75"]);
+  });
+
   it("follows the active watchlist saved in a workspace", () => {
     expect(reducer(start(), workspaceApplied(defaultSnapshot("b"))).activeId).toBe("b");
     expect(reducer(start(), workspaceApplied(defaultSnapshot("missing"))).activeId).toBe("a");

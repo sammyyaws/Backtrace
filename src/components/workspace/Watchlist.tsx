@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { useState, type FormEvent } from "react";
 import { MdAdd, MdArrowDownward, MdArrowUpward, MdCheck, MdClose, MdDeleteOutline, MdEdit } from "react-icons/md";
 import { formatPercent, formatPrice, changeClass } from "@/lib/market/format";
-import { providerLabel, resolveInstrument } from "@/lib/market/instruments";
+import { getInstrument, providerLabel } from "@/lib/market/instruments";
 import { useCatalogVersion } from "@/lib/market/useCatalog";
 import type { Quote } from "@/lib/market/types";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -25,13 +25,15 @@ interface Props {
   quotes?: Record<string, Quote>;
   /** Called after an instrument is picked (the phone panel closes itself). */
   onSelect?: () => void;
+  /** The "Add symbol" search opened or closed (the sidebar makes room for its results). */
+  onAddingChange?: (adding: boolean) => void;
 }
 
 /**
  * Watchlists (SRS §3.5): several named lists you can create, rename, delete,
  * add to, remove from and reorder, with the latest price and 24h change per row.
  */
-export default function Watchlist({ quotes, onSelect }: Props) {
+export default function Watchlist({ quotes, onSelect, onAddingChange }: Props) {
   const dispatch = useAppDispatch();
   useCatalogVersion();
   const { lists, activeId } = useAppSelector((s) => s.watchlists);
@@ -39,7 +41,11 @@ export default function Watchlist({ quotes, onSelect }: Props) {
   const list = lists.find((l) => l.id === activeId) ?? lists[0];
 
   const [editing, setEditing] = useState(false);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAddingState] = useState(false);
+  const setAdding = (value: boolean) => {
+    setAddingState(value);
+    onAddingChange?.(value);
+  };
   const [creating, setCreating] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -49,7 +55,7 @@ export default function Watchlist({ quotes, onSelect }: Props) {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col text-sm">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden text-sm">
       {/* List picker and actions */}
       <div className="flex items-center gap-1 border-b border-line px-2 py-1.5">
         <select
@@ -119,14 +125,13 @@ export default function Watchlist({ quotes, onSelect }: Props) {
 
       {/* Rows */}
       <ul className="min-h-0 flex-1 overflow-y-auto">
-        <li className="grid grid-cols-[1fr_auto_auto] gap-3 px-3 py-1 text-[11px] uppercase text-muted">
+        <li className={clsx("grid gap-3 px-3 py-1 text-[11px] uppercase text-muted", editing ? "grid-cols-1" : "grid-cols-[1fr_auto_auto]")}>
           <span>Symbol</span>
-          <span className="text-right">Last</span>
-          <span className="w-16 text-right">Chg%</span>
+          {!editing && <span className="text-right">Last</span>}
+          {!editing && <span className="w-16 text-right">Chg%</span>}
         </li>
         {list.instrumentIds.map((id, index) => {
-          // A placeholder shows the provider listing that stands for it (resolveInstrument).
-          const instrument = resolveInstrument(id);
+          const instrument = getInstrument(id);
           if (!instrument) return null;
           const quote = quotes?.[instrument.id];
           const usable = instrument.status === "active";
@@ -139,18 +144,26 @@ export default function Watchlist({ quotes, onSelect }: Props) {
                   dispatch(setInstrument(instrument.id));
                   onSelect?.();
                 }}
-                className="grid min-w-0 flex-1 grid-cols-[1fr_auto_auto] items-center gap-3 px-3 py-1.5 text-left hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40 max-md:py-2.5"
+                className={clsx(
+                  "grid min-w-0 flex-1 items-center gap-3 px-3 py-1.5 text-left hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40 max-md:py-2.5",
+                  // While editing, the move/remove buttons take the price columns' place.
+                  editing ? "grid-cols-1" : "grid-cols-[minmax(0,1fr)_auto_auto]",
+                )}
               >
                 <span className="min-w-0">
-                  <span className="block font-medium text-fg">{instrument.symbol}</span>
+                  <span className="block truncate font-medium text-fg">{instrument.symbol}</span>
                   <span className="block truncate text-xs text-muted">{usable ? `${instrument.name} · ${providerLabel(instrument.provider)}` : "no data"}</span>
                 </span>
-                <span className="text-right tabular-nums text-fg">
-                  {quote ? formatPrice(quote.last, instrument.pricePrecision) : "—"}
-                </span>
-                <span className={clsx("w-16 text-right text-xs tabular-nums", quote ? changeClass(quote.changePercent) : "text-muted")}>
-                  {quote ? formatPercent(quote.changePercent) : "—"}
-                </span>
+                {!editing && (
+                  <span className="text-right text-[13px] tabular-nums text-fg">
+                    {quote ? formatPrice(quote.last, instrument.pricePrecision) : "—"}
+                  </span>
+                )}
+                {!editing && (
+                  <span className={clsx("w-16 text-right text-xs tabular-nums", quote ? changeClass(quote.changePercent) : "text-muted")}>
+                    {quote ? formatPercent(quote.changePercent) : "—"}
+                  </span>
+                )}
               </button>
               {editing && (
                 <div className="flex shrink-0 pr-1">
@@ -175,8 +188,8 @@ export default function Watchlist({ quotes, onSelect }: Props) {
         {list.instrumentIds.length === 0 && <li className="px-3 py-4 text-center text-xs text-muted">This watchlist is empty.</li>}
       </ul>
 
-      {/* Add symbol */}
-      <div className="border-t border-line">
+      {/* Add symbol: while open its results take the space below the list (the details hide). */}
+      <div className={clsx("border-t border-line bg-panel", adding ? "flex max-h-[70%] min-h-0 shrink-0 flex-col" : "shrink-0")}>
         {adding ? (
           <AddSymbol
             existing={list.instrumentIds}
@@ -237,17 +250,15 @@ function NameForm({
 }
 
 function AddSymbol({ existing, onAdd, onClose }: { existing: string[]; onAdd: (id: string) => void; onClose: () => void }) {
-  // What the list holds, including the listings its placeholders stand for.
-  const exclude = [...existing, ...existing.map((id) => resolveInstrument(id)?.id ?? id)];
   return (
     <SymbolPicker
       placeholder="Search symbol to add"
-      exclude={exclude}
+      exclude={existing}
       onPick={(i) => onAdd(i.id)}
       onClose={onClose}
       rowIcon={<MdAdd size={16} />}
       emptyText={(q) => `No more symbols match “${q}” (matches already in this list are hidden)`}
-      listClassName="max-h-56 max-md:max-h-[40dvh]"
+      listClassName="max-h-72 max-md:max-h-[45dvh]"
     />
   );
 }

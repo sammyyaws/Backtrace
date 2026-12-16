@@ -1,5 +1,5 @@
 import { createSlice, nanoid, type PayloadAction } from "@reduxjs/toolkit";
-import { SEED_INSTRUMENTS } from "@/lib/market/instruments";
+import { isPlaceholderId, SEED_INSTRUMENTS } from "@/lib/market/instruments";
 import { workspaceApplied } from "../actions";
 
 /** A watchlist (SRS §3.5, §7.4): an ordered list of instrument ids. */
@@ -29,7 +29,9 @@ const watchlistSlice = createSlice({
   reducers: {
     /** Replace everything with what was loaded from storage. */
     watchlistsLoaded(state, action: PayloadAction<WatchlistState>) {
-      const { lists, activeId } = action.payload;
+      const { activeId } = action.payload;
+      // Old placeholder symbols (no data, no provider) are dropped from saved lists.
+      const lists = action.payload.lists.map((l) => ({ ...l, instrumentIds: l.instrumentIds.filter((id) => !isPlaceholderId(id)) }));
       if (lists.length === 0) return;
       state.lists = lists;
       state.activeId = lists.some((l) => l.id === activeId) ? activeId : lists[0].id;

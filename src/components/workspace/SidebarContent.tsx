@@ -2,8 +2,8 @@
 
 import clsx from "clsx";
 import { useMemo, useState } from "react";
-import { resolveInstrument } from "@/lib/market/instruments";
-import { useCatalogVersion } from "@/lib/market/useCatalog";
+import { MdExpandLess, MdExpandMore } from "react-icons/md";
+import { useDeviceFlag } from "@/lib/ui/devicePrefs";
 import { useGetQuotesQuery } from "@/store/api/marketApi";
 import { useAppSelector } from "@/store/hooks";
 import DrawingsPanel from "../drawing/DrawingsPanel";
@@ -24,20 +24,18 @@ type Tab = "watchlist" | "indicators" | "drawings";
  */
 export default function SidebarContent({ onSelect }: { onSelect?: () => void }) {
   const [tab, setTab] = useState<Tab>("watchlist");
+  // The details of the active symbol (24h change, session, ...): shown or hidden with the toggle bar,
+  // remembered on this device, and moved out of the way while a symbol is being added.
+  const [detailsOpen, setDetailsOpen] = useDeviceFlag("instrumentDetailsOpen", true);
+  const [adding, setAdding] = useState(false);
   const { lists, activeId } = useAppSelector((s) => s.watchlists);
   const currentId = useAppSelector((s) => s.chart.instrumentId);
   const drawingCount = useAppSelector((s) => s.drawings.order.filter((id) => s.drawings.byId[id].instrumentId === s.chart.instrumentId).length);
   const indicatorCount = useAppSelector((s) => s.indicators.order.length);
   const listIds = (lists.find((l) => l.id === activeId) ?? lists[0])?.instrumentIds;
 
-  const catalog = useCatalogVersion();
-  // Sorted so the same set of symbols always hits the same cache entry. Placeholders ask for the
-  // listing that stands for them.
-  const ids = useMemo(
-    () => [...new Set([...(listIds ?? []), currentId].map((id) => resolveInstrument(id)?.id ?? id))].sort(),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- recompute when the catalog changes
-    [listIds, currentId, catalog],
-  );
+  // Sorted so the same set of symbols always hits the same cache entry.
+  const ids = useMemo(() => [...new Set([...(listIds ?? []), currentId])].sort(), [listIds, currentId]);
   const { data: quotes } = useGetQuotesQuery(ids, { pollingInterval: QUOTE_REFRESH_MS, skipPollingIfUnfocused: true, skip: tab !== "watchlist" });
 
   return (
@@ -49,7 +47,10 @@ export default function SidebarContent({ onSelect }: { onSelect?: () => void }) 
             role="tab"
             aria-selected={tab === id}
             type="button"
-            onClick={() => setTab(id)}
+            onClick={() => {
+              setTab(id);
+              setAdding(false); // the watchlist (and its add search) unmounts with the tab
+            }}
             className={clsx("flex-1 border-b-2 px-2 py-2 text-xs font-medium", tab === id ? "border-accent text-fg" : "border-transparent text-muted hover:text-fg")}
           >
             {name}
@@ -58,8 +59,21 @@ export default function SidebarContent({ onSelect }: { onSelect?: () => void }) 
       </div>
       {tab === "watchlist" ? (
         <>
-          <Watchlist quotes={quotes} onSelect={onSelect} />
-          <InstrumentInfo instrumentId={currentId} quote={quotes?.[currentId]} />
+          <Watchlist quotes={quotes} onSelect={onSelect} onAddingChange={setAdding} />
+          {!adding && (
+            <>
+              <button
+                type="button"
+                aria-expanded={detailsOpen}
+                onClick={() => setDetailsOpen(!detailsOpen)}
+                className="flex h-8 shrink-0 items-center justify-between border-t border-line px-3 text-[11px] font-medium uppercase tracking-wide text-muted hover:bg-hover hover:text-fg"
+              >
+                {detailsOpen ? "Hide symbol details" : "Show symbol details"}
+                {detailsOpen ? <MdExpandMore size={16} /> : <MdExpandLess size={16} />}
+              </button>
+              {detailsOpen && <InstrumentInfo instrumentId={currentId} quote={quotes?.[currentId]} />}
+            </>
+          )}
         </>
       ) : tab === "indicators" ? (
         <ActiveIndicatorsPanel />

@@ -80,7 +80,8 @@ export default function SymbolPicker({
   };
 
   return (
-    <div className="flex min-h-0 flex-col">
+    // A container, so narrow places (the sidebar) drop the asset-class label and keep the names readable.
+    <div className="@container flex min-h-0 flex-col">
       <div className="flex items-center gap-1 border-b border-line px-2">
         <MdSearch size={16} className="shrink-0 text-muted" />
         <input
@@ -106,12 +107,12 @@ export default function SymbolPicker({
               setQuery("");
               setActive(0);
             }}
-            className="rounded p-1 text-muted hover:bg-hover hover:text-fg"
+            className="rounded px-1.5 py-0.5 text-[11px] text-muted hover:bg-hover hover:text-fg"
           >
-            <MdClose size={14} />
+            Clear
           </button>
         )}
-        {onClose && !query && (
+        {onClose && (
           <button type="button" aria-label="Close" onClick={onClose} className="rounded p-1 text-muted hover:bg-hover hover:text-fg">
             <MdClose size={16} />
           </button>
@@ -161,7 +162,7 @@ export default function SymbolPicker({
                 <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-muted">
                   {usable ? (
                     <>
-                      <span className="max-sm:hidden">{ASSET_CLASS_LABELS[i.assetClass] ?? i.assetClass}</span>
+                      <span className="@max-[22rem]:hidden">{ASSET_CLASS_LABELS[i.assetClass] ?? i.assetClass}</span>
                       <span className="rounded border border-line px-1.5 py-px text-fg-soft" title={`Data from ${providerLabel(i.provider)}`}>
                         {providerLabel(i.provider)}
                       </span>

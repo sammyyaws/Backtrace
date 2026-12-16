@@ -21,6 +21,7 @@ export function parseCatalog(raw: unknown): Instrument[] {
   const out: Instrument[] = [];
   for (const r of raw as Record<string, unknown>[]) {
     if (!r || typeof r.id !== "string" || typeof r.symbol !== "string" || typeof r.provider !== "string") continue;
+    if (r.provider === "unassigned") continue; // old placeholders (see isPlaceholderId)
     const assetClass = ASSET_CLASSES.includes(r.assetClass as AssetClass) ? (r.assetClass as AssetClass) : null;
     if (!assetClass) continue;
     const precision = typeof r.pricePrecision === "number" && r.pricePrecision >= 0 ? Math.min(10, r.pricePrecision) : 2;
