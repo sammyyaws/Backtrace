@@ -130,6 +130,42 @@ def test_symbol_parsing():
     assert old["provider_symbol"] == "R_10" and old["name"] == "Volatility 10 Index"
 
 
+def test_falls_back_to_the_older_endpoint(settings):
+    settings.MARKET_DATA = {**settings.MARKET_DATA, "DERIV_APP_ID": "12345"}
+    tried = []
+
+    def connect(url, headers):
+        tried.append(url)
+        if "api.derivws.com" in url:
+            raise OSError("HTTP 401")
+        return FakeConn(respond)
+
+    adapter = DerivAdapter(connector=connect)
+    assert [r["provider_symbol"] for r in adapter.list_instruments()][:2] == ["R_75", "frxEURUSD"]
+    assert tried[-1] == "wss://ws.derivws.com/websockets/v3?app_id=12345"
+    # the endpoint that worked is used first from then on
+    adapter.get_historical_data("R_75", "1m", start=None, end=None, limit=2)
+    assert tried[-1].startswith("wss://ws.derivws.com")
+
+
+def test_an_endpoint_without_symbols_is_skipped():
+    def connect(url, headers):
+        if "api.derivws.com" in url:
+            return FakeConn(lambda p: {"msg_type": "active_symbols", "active_symbols": []})
+        return FakeConn(respond)
+
+    assert len(DerivAdapter(connector=connect).list_instruments()) == 4
+
+
+def test_unreachable_says_why():
+    def connect(url, headers):
+        raise OSError("blocked")
+
+    with pytest.raises(ProviderError) as exc:
+        DerivAdapter(connector=connect).list_instruments()
+    assert "blocked" in str(exc.value)
+
+
 def test_history_request_and_parsing():
     adapter, conns = adapter_with()
     bars = adapter.get_historical_data("R_75", "5m", start=None, end=None, limit=3)

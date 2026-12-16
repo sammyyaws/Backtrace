@@ -64,6 +64,10 @@ MARKETS = {
 
 SESSIONS = {"synthetic": "24x7", "crypto": "24x7", "forex": "24x5"}
 
+# Deriv's older WebSocket API. Tried after the configured URL fails, so a change on Deriv's side (or an
+# app id the newer endpoint doesn't accept) doesn't leave the app without symbols.
+LEGACY_WS_URL = "wss://ws.derivws.com/websockets/v3?app_id={app_id}"
+
 
 def _decimal(value) -> Decimal | None:
     if value is None or value == "":
@@ -155,7 +159,10 @@ class DerivAdapter(ProviderAdapter):
         self.app_id = str(creds.get("app_id") or cfg.get("DERIV_APP_ID") or "")
         self.token = creds.get("api_token") or cfg.get("DERIV_API_TOKEN") or ""
         url = self.config.ws_url or cfg.get("DERIV_WS_URL") or ""
-        self.ws_url = url.replace("{app_id}", self.app_id or "1089")
+        app_id = self.app_id or "1089"  # 1089: Deriv's public test app id
+        urls = [url, LEGACY_WS_URL] if url else [LEGACY_WS_URL]
+        self.urls = list(dict.fromkeys(u.replace("{app_id}", app_id) for u in urls))
+        self.ws_url = self.urls[0]
         self.timeout = self.config.timeout or cfg.get("TIMEOUT_SECONDS", 8)
         self._connector = connector  # tests: (url, headers) -> sync connection with send/recv/close
         self._ws = None
@@ -172,14 +179,28 @@ class DerivAdapter(ProviderAdapter):
     # ------------------------------------------------------------------ request / response
 
     def _open_sync(self):
+        """Connect to the first endpoint that answers (the one that worked last is tried first)."""
         if self._connector is not None:
-            return self._connector(self.ws_url, self._headers())
-        from websockets.sync.client import connect
+            connect = self._connector
+        else:
+            from websockets.sync.client import connect as ws_connect
 
-        try:
-            return connect(self.ws_url, additional_headers=self._headers(), open_timeout=self.timeout, close_timeout=2)
-        except Exception as exc:  # noqa: BLE001 - any connection failure means the provider is unreachable
-            raise ProviderError("Deriv can't be reached right now.") from exc
+            def connect(url, headers):
+                return ws_connect(url, additional_headers=headers, open_timeout=self.timeout, close_timeout=2)
+
+        errors = []
+        for url in [self.ws_url, *[u for u in self.urls if u != self.ws_url]]:
+            try:
+                conn = connect(url, self._headers())
+            except Exception as exc:  # noqa: BLE001 - any connection failure: try the next endpoint
+                errors.append(f"{url.split('?')[0]}: {exc}")
+                continue
+            if url != self.ws_url:
+                logger.warning("Deriv: using %s (the first endpoint failed)", url.split("?")[0])
+                self.ws_url = url
+            return conn
+        logger.error("Deriv can't be reached: %s", " | ".join(errors))
+        raise ProviderError("Deriv can't be reached right now: " + " | ".join(errors)[:300])
 
     def request(self, payload: dict, conn=None) -> dict:
         """Send one request and wait for its reply (matched by req_id)."""
@@ -218,9 +239,26 @@ class DerivAdapter(ProviderAdapter):
     # ------------------------------------------------------------------ catalog
 
     def list_instruments(self) -> list[dict]:
-        """Every symbol Deriv offers, as Instrument fields (unsupported markets left out)."""
-        reply = self.request({"active_symbols": "brief"})
-        rows = reply.get("active_symbols") or []
+        """Every symbol Deriv offers, as Instrument fields (unsupported markets left out). If an endpoint
+        connects but refuses or returns nothing, the next one is tried."""
+        rows, problems = [], []
+        for _ in self.urls:
+            try:
+                reply = self.request({"active_symbols": "brief"})
+                rows = reply.get("active_symbols") or []
+            except ProviderError as exc:
+                problems.append(f"{self.ws_url.split('?')[0]}: {exc}")
+                rows = []
+            if rows:
+                break
+            if not problems:
+                problems.append(f"{self.ws_url.split('?')[0]}: no symbols in the answer")
+            remaining = [u for u in self.urls if u != self.ws_url]
+            if not remaining:
+                break
+            self.ws_url = remaining[0]
+        if not rows and problems:
+            raise ProviderError("Deriv returned no symbols: " + " | ".join(problems)[:300])
         out, skipped = [], set()
         for row in rows:
             parsed = parse_symbol(row) if isinstance(row, dict) else None
@@ -307,12 +345,19 @@ class DerivAdapter(ProviderAdapter):
         import websockets
 
         await self.disconnect()
-        try:
-            self._ws = await websockets.connect(
-                self.ws_url, additional_headers=self._headers(), ping_interval=20, ping_timeout=20, max_queue=4096, open_timeout=15
-            )
-        except Exception as exc:  # noqa: BLE001
-            raise ProviderError("Deriv can't be reached right now.") from exc
+        errors = []
+        for url in [self.ws_url, *[u for u in self.urls if u != self.ws_url]]:
+            try:
+                self._ws = await websockets.connect(
+                    url, additional_headers=self._headers(), ping_interval=20, ping_timeout=20, max_queue=4096, open_timeout=15
+                )
+            except Exception as exc:  # noqa: BLE001 - try the next endpoint
+                errors.append(f"{url.split('?')[0]}: {exc}")
+                continue
+            self.ws_url = url
+            break
+        if self._ws is None:
+            raise ProviderError("Deriv can't be reached right now: " + " | ".join(errors)[:300])
         # Deriv drops connections that send nothing for a while; a ping message keeps it open.
         self._keepalive = asyncio.create_task(self._ping_loop())
 
