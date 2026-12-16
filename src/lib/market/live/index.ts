@@ -61,6 +61,7 @@ export function subscribeLiveCandles(
     stop = backend().subscribe(instrument.id, timeframe, {
       onCandle: listener.onCandle,
       onResync: listener.onResync,
+      onQuote: listener.onQuote,
       onStatus: (status: LiveStatus) => {
         listener.onStatus?.(status);
         live = status.state === "live";

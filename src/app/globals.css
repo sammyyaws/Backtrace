@@ -74,6 +74,8 @@
   --color-chart-crosshair: #9598a1;
   --color-chart-selection: #007a8f; /* selected drawing handles */
   --color-chart-label: #1f2937;     /* emphasised labels drawn on the chart (e.g. external structure) */
+  --color-chart-bid: #d84343;       /* live bid price line */
+  --color-chart-ask: #1f9d8f;       /* live ask price line */
 }
 
 /* Theme is driven by a .dark class on the workspace root (Redux ui.theme), not the OS setting. */
@@ -117,6 +119,8 @@
   --color-chart-crosshair: #758696;
   --color-chart-selection: #00e2fb;
   --color-chart-label: #e2e8f0;
+  --color-chart-bid: #ef5350;
+  --color-chart-ask: #26a69a;
 }
 
 html,

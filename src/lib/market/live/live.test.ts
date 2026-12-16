@@ -264,3 +264,14 @@ describe("Binance direct stream", () => {
     expect(last().readyState).toBe(3);
   });
 });
+
+describe("live quotes", () => {
+  it("parses bid, ask and last, and drops a crossed book", async () => {
+    const { parseLiveQuote } = await import("./backendFeed");
+    expect(parseLiveQuote({ last: 1.26, bid: 1.2599, ask: 1.2601, time: 5 })).toEqual({ last: 1.26, bid: 1.2599, ask: 1.2601, time: 5 });
+    expect(parseLiveQuote({ bid: 1, ask: 3 })?.last).toBe(2);
+    expect(parseLiveQuote({ last: 2, bid: 3, ask: 1 })).toEqual({ last: 2, bid: undefined, ask: undefined, time: undefined });
+    expect(parseLiveQuote({ bid: null })).toBeNull();
+    expect(parseLiveQuote(undefined)).toBeNull();
+  });
+});

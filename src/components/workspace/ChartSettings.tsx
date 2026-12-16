@@ -117,6 +117,7 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
           <Section title="Scales and spacing">
             <Toggle label="Price scale" checked={appearance.priceScaleVisible} onChange={(v) => dispatch(updateAppearance({ priceScaleVisible: v }))} />
             <Toggle label="Time scale" checked={appearance.timeScaleVisible} onChange={(v) => dispatch(updateAppearance({ timeScaleVisible: v }))} />
+            <Toggle label="Bid and ask lines" checked={appearance.bidAskVisible} onChange={(v) => dispatch(updateAppearance({ bidAskVisible: v }))} />
             <Row label={`Candle spacing (${appearance.barSpacing}px)`}>
               <input
                 type="range"

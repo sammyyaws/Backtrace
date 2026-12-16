@@ -40,6 +40,8 @@ export interface AppearanceState {
   timeScaleVisible: boolean;
   /** Pixels between candles. */
   barSpacing: number;
+  /** Bid and ask lines on the chart (for instruments whose feed streams them). */
+  bidAskVisible: boolean;
 }
 
 export const DEFAULT_APPEARANCE: AppearanceState = {
@@ -50,6 +52,7 @@ export const DEFAULT_APPEARANCE: AppearanceState = {
   priceScaleVisible: true,
   timeScaleVisible: true,
   barSpacing: 8,
+  bidAskVisible: true,
 };
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -106,5 +109,6 @@ export function sanitizeAppearance(raw: unknown): AppearanceState {
     priceScaleVisible: bool(r.priceScaleVisible, DEFAULT_APPEARANCE.priceScaleVisible),
     timeScaleVisible: bool(r.timeScaleVisible, DEFAULT_APPEARANCE.timeScaleVisible),
     barSpacing: Math.min(BAR_SPACING_RANGE.max, Math.max(BAR_SPACING_RANGE.min, spacing)),
+    bidAskVisible: bool(r.bidAskVisible, DEFAULT_APPEARANCE.bidAskVisible),
   };
 }

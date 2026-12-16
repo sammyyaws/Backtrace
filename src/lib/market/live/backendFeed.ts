@@ -1,4 +1,4 @@
-import type { Candle } from "../types";
+import type { Candle, LiveQuote } from "../types";
 import { browserWebSocket, type LiveListener, type LiveStatus, type WebSocketFactory } from "./types";
 
 /**
@@ -24,6 +24,20 @@ interface ServerMessage {
   detail?: string;
   live?: boolean;
   candle?: Candle;
+  quote?: Record<string, unknown>;
+}
+
+const num = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+
+/** A server quote ({last, bid, ask, time, ...}) as a LiveQuote, or null without a usable price. */
+export function parseLiveQuote(raw: Record<string, unknown> | undefined): LiveQuote | null {
+  if (!raw) return null;
+  const bid = num(raw.bid);
+  const ask = num(raw.ask);
+  const last = num(raw.last) ?? (bid !== undefined && ask !== undefined ? (bid + ask) / 2 : undefined);
+  if (last === undefined) return null;
+  const crossed = bid !== undefined && ask !== undefined && ask < bid;
+  return { last, bid: crossed ? undefined : bid, ask: crossed ? undefined : ask, time: num(raw.time) };
 }
 
 const key = (instrument: string, timeframe: string) => `${instrument}|${timeframe}`;
@@ -169,6 +183,13 @@ export class BackendLiveClient {
             : { state: "live", via: "backend", provider: msg.provider };
         for (const l of this.listeners(msg.instrument, msg.timeframe)) l.onStatus?.(status);
         if (msg.candle) for (const l of this.listeners(msg.instrument, msg.timeframe)) l.onCandle(msg.candle, false);
+        const quote = parseLiveQuote(msg.quote);
+        if (quote) for (const l of this.listeners(msg.instrument, msg.timeframe)) l.onQuote?.(quote);
+        break;
+      }
+      case "quote": {
+        const quote = parseLiveQuote(msg.quote);
+        if (quote) for (const l of this.listeners(msg.instrument)) l.onQuote?.(quote);
         break;
       }
       case "candle_update":

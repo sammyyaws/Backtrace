@@ -26,6 +26,9 @@ export interface ChartPalette {
   selection: string;
   /** Emphasised text drawn on the chart. */
   label: string;
+  /** Live bid and ask price lines. */
+  bid: string;
+  ask: string;
   /** Optional per-part candle colours; each falls back to `up` / `down`. */
   wickUp?: string;
   wickDown?: string;
@@ -47,6 +50,8 @@ const TOKENS: Record<keyof Omit<ChartPalette, "wickUp" | "wickDown" | "borderUp"
   crosshair: "crosshair",
   selection: "selection",
   label: "label",
+  bid: "bid",
+  ask: "ask",
 };
 
 /**
@@ -66,6 +71,8 @@ const NO_STYLESHEET: ChartPalette = {
   crosshair: "#808080",
   selection: "#808080",
   label: "#c0c0c0",
+  bid: "#a00000",
+  ask: "#00a000",
 };
 
 const cache = new Map<Theme, ChartPalette>();

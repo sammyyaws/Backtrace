@@ -1,4 +1,4 @@
-import type { Candle } from "../types";
+import type { Candle, LiveQuote } from "../types";
 
 /** Whether the chart is receiving live updates, and from where. */
 export interface LiveStatus {
@@ -16,6 +16,8 @@ export interface LiveListener {
   onStatus?(status: LiveStatus): void;
   /** Updates were missed (reconnect, provider switch): reload the history. */
   onResync?(): void;
+  /** The latest price with bid and ask, when the feed provides them. */
+  onQuote?(quote: LiveQuote): void;
 }
 
 /** The WebSocket constructor, injectable for tests. */

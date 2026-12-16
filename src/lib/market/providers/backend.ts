@@ -21,6 +21,8 @@ interface BackendQuote {
   high: number | null;
   low: number | null;
   volume: number | null;
+  bid?: number | null;
+  ask?: number | null;
 }
 
 async function getJson<T>(path: string): Promise<T> {
@@ -55,7 +57,7 @@ export async function backendQuotes(instrumentIds: string[]): Promise<Record<str
   const { quotes } = await getJson<{ quotes: Record<string, BackendQuote> }>(`/market-data/quotes?${params}`);
   const out: Record<string, Quote> = {};
   for (const [instrumentId, q] of Object.entries(quotes ?? {})) {
-    const { last, change, changePercent, high, low, volume } = q;
+    const { last, change, changePercent, high, low, volume, bid, ask } = q;
     if ([last, change, changePercent, high, low].every((n) => typeof n === "number" && Number.isFinite(n))) {
       out[instrumentId] = {
         instrumentId,
@@ -65,6 +67,8 @@ export async function backendQuotes(instrumentIds: string[]): Promise<Record<str
         high: high!,
         low: low!,
         volume: typeof volume === "number" ? volume : undefined,
+        bid: typeof bid === "number" && Number.isFinite(bid) ? bid : undefined,
+        ask: typeof ask === "number" && Number.isFinite(ask) ? ask : undefined,
       };
     }
   }

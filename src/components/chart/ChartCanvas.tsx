@@ -23,6 +23,7 @@ import { DrawingController } from "./drawing/DrawingController";
 import { DrawingEngine } from "./drawing/DrawingEngine";
 import { IndicatorChartAdapter } from "./indicators/IndicatorChartAdapter";
 import IndicatorLegends from "./indicators/IndicatorLegends";
+import { useBidAskLines } from "./useBidAskLines";
 import { useLiveCandles } from "./useLiveCandles";
 
 /**
@@ -50,7 +51,9 @@ export default function ChartCanvas() {
 
   const { data: candles, currentData, isFetching, error, refetch } = useGetCandlesQuery({ instrumentId, timeframe });
   // Live updates are merged into the cached candles above, so everything below redraws from one list.
-  const live = useLiveCandles({ instrumentId, timeframe, ready: !!currentData, refetch });
+  const { status: live, quote: liveQuote } = useLiveCandles({ instrumentId, timeframe, ready: !!currentData, refetch });
+  // The main series, as state too, so the bid/ask lines move to it whenever it is re-created.
+  const [mainSeries, setMainSeries] = useState<MountedSeries["series"] | null>(null);
 
   // Candle shown in the OHLC legend: hovered one, else the latest.
   const [hoverTime, setHoverTime] = useState<number | null>(null);
@@ -127,7 +130,10 @@ export default function ChartCanvas() {
     engineRef.current?.attach(chart, mountedRef.current.series);
     // Indicators are re-created after the candles so they draw on top of them.
     indicatorsRef.current?.setMainSeries(mountedRef.current.series);
+    setMainSeries(mountedRef.current.series);
   }, [chartType, instrument, palette]);
+
+  useBidAskLines(mainSeries, appearance.bidAskVisible ? liveQuote : null, palette);
 
   // Indicator inputs: the candles they calculate on, and the instrument's price decimals.
   useEffect(() => {

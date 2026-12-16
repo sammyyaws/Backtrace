@@ -22,6 +22,18 @@ export interface Quote {
   high: number;
   low: number;
   volume?: number;
+  /** Best bid and ask, when the provider streams them (Deriv). */
+  bid?: number;
+  ask?: number;
+}
+
+/** A live price update for the chart: last trade or mid, plus bid and ask when known. */
+export interface LiveQuote {
+  last: number;
+  bid?: number;
+  ask?: number;
+  /** Unix seconds. */
+  time?: number;
 }
 
 /** "synthetic": Deriv's synthetic indices (generated markets, open 24/7). */
