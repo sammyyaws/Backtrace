@@ -73,6 +73,11 @@ class ProviderAdapter:
     #: Generated data (the mock provider). The API marks it so it is never mistaken for a real market.
     simulated: bool = False
 
+    def coverage_until(self, now: int) -> int:
+        """Up to when the provider's history is final. Override for a provider that publishes late
+        (Dukascopy: once a day is over), so the engine fetches the rest again later."""
+        return now
+
     def __init__(self, config: ProviderConfig | None = None):
         self.config = config or ProviderConfig(code=self.adapter)
 

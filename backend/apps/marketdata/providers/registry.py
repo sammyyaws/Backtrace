@@ -17,9 +17,15 @@ from ..models import Provider, ProviderInstrument
 from .base import ProviderAdapter, ProviderConfig, ProviderError
 from .binance import BinanceAdapter
 from .deriv import DerivAdapter
+from .dukascopy import DukascopyAdapter
 from .mock import MockAdapter
 
-ADAPTERS: dict[str, type[ProviderAdapter]] = {"binance": BinanceAdapter, "deriv": DerivAdapter, "mock": MockAdapter}
+ADAPTERS: dict[str, type[ProviderAdapter]] = {
+    "binance": BinanceAdapter,
+    "deriv": DerivAdapter,
+    "dukascopy": DukascopyAdapter,
+    "mock": MockAdapter,
+}
 
 _overrides: dict[str, object] = {}  # provider code -> factory (tests, or a custom build)
 _instances: dict[tuple[str, str], ProviderAdapter] = {}

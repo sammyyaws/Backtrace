@@ -51,9 +51,19 @@ A **listing** (`ProviderInstrument`) says "provider X calls instrument Y by symb
 instrument can have several providers without being duplicated.
 
 Seeded: `binance` (enabled, crypto), `deriv` (enabled: synthetic indices, plus forex, stock indices
-and commodities) and `mock` (disabled; deterministic simulated data for development and tests, always
+and commodities), `dukascopy` (enabled, history only: forex, stock indices, metals, oil) and `mock` (disabled; deterministic simulated data for development and tests, always
 marked `simulated: true`). Every instrument whose `provider` field names a registered provider gets a
 listing automatically.
+
+### Dukascopy (deep history)
+
+`providers/dukascopy.py` reads Dukascopy Bank's public historical datafeed: LZMA-compressed `.bi5`
+candle files per day (1m bars), month (1H) and year (1D), BID side, prices in points scaled by each
+instrument's decimal factor (the `INSTRUMENTS` table). Forex goes back to 2003, the stock indices to
+2011-2014. There is no live data. A period's file appears once the period is over, so the current
+month's hours and the current year's days are rolled up from the finer files, and today's minutes
+arrive tomorrow: adapters can define `coverage_until(now)`, and the ingest never records anything
+after it as fetched. Other timeframes (5m, 4H, 1W, ...) are aggregated by the engine as usual.
 
 ### Deriv and symbol catalogs
 
@@ -274,6 +284,7 @@ Commands: `run_feeds`, `run_jobs [--loop]`, `preload [--run]`,
 | `BINANCE_API_URL` / `BINANCE_WS_URL` | Binance global | Some regions need other endpoints |
 | `DERIV_APP_ID` / `DERIV_API_TOKEN` | — | From developers.deriv.com. The token isn't used for prices. |
 | `DERIV_WS_URL` | `wss://api.derivws.com/trading/v1/options/ws/public` | `{app_id}` is replaced by the app id |
+| `DUKASCOPY_URL` | `https://datafeed.dukascopy.com/datafeed` | Dukascopy's historical datafeed |
 | `DERIV_MARKETS` | synthetics, forex, indices, commodities | Deriv markets brought into the catalog |
 
 ## How this differs from the spec

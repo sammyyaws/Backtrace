@@ -232,6 +232,8 @@ MARKET_DATA = {
     "DERIV_API_TOKEN": env("DERIV_API_TOKEN"),
     # Deriv markets brought into the catalog by `manage.py sync_symbols` (crypto comes from Binance).
     "DERIV_MARKETS": env_list("DERIV_MARKETS", "synthetic_index,derived,basket_index,forex,indices,stock_index,commodities"),
+    # Dukascopy: deep history (forex, indices, metals, oil) from its public datafeed. No live data.
+    "DUKASCOPY_URL": env("DUKASCOPY_URL", "https://datafeed.dukascopy.com/datafeed"),
     "TIMEOUT_SECONDS": float(env("MARKET_DATA_TIMEOUT", "8")),
     # Most bars one chart request returns (5000 1m bars is about 3.5 days).
     "MAX_CANDLES": int(env("MARKET_DATA_MAX_CANDLES", "5000")),

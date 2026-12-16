@@ -46,6 +46,10 @@ def fetch_range(
     now = int(now if now is not None else _time.time())
     step = seconds(timeframe)
     closed_end = bucket_start(now, timeframe)
+    # A provider that publishes with a delay (Dukascopy: a day's files once the day is over) says how
+    # recent its data is final, so the not-yet-published part isn't recorded as fetched.
+    if (until := getattr(adapter, "coverage_until", None)) is not None:
+        closed_end = min(closed_end, bucket_start(until(now), timeframe))
     store = provider.allow_storage
     threshold = settings.MARKET_DATA["OUTLIER_THRESHOLDS"].get(instrument.asset_class, 0.25)
     result = IngestResult(candles=None if store else [])
