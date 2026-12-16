@@ -26,7 +26,8 @@ import IndicatorLegends from "./indicators/IndicatorLegends";
 import { useBidAskLines } from "./useBidAskLines";
 import { useLiveCandles } from "./useLiveCandles";
 import ReplayBar from "./ReplayBar";
-import { replayCandles } from "@/lib/replay";
+import { barForDate, REPLAY_CONTEXT_BARS, replayCandles } from "@/lib/replay";
+import { timeframeSeconds } from "@/lib/market/timeframes";
 import { setReplayCursor } from "@/store/slices/replaySlice";
 
 /**
@@ -52,9 +53,14 @@ export default function ChartCanvas() {
   const palette = useMemo(() => resolvePalette(theme, appearance), [theme, appearance]);
   const instrument = getInstrument(instrumentId);
 
-  const { data: allCandles, currentData, isFetching, error, refetch } = useGetCandlesQuery({ instrumentId, timeframe });
-  // Bar replay: only the bars up to the replay cursor are shown (and fed to indicators and drawings).
   const replay = useAppSelector((s) => s.replay);
+  // Replay from a date: history from shortly before that date instead of the latest bars.
+  const replayFrom =
+    replay.active && replay.startDate !== null ? replay.startDate - REPLAY_CONTEXT_BARS * (timeframeSeconds(timeframe) ?? 60) : undefined;
+  const { data: allCandles, currentData, isFetching, error, refetch } = useGetCandlesQuery(
+    replayFrom !== undefined ? { instrumentId, timeframe, start: replayFrom } : { instrumentId, timeframe },
+  );
+  // Bar replay: only the bars up to the replay cursor are shown (and fed to indicators and drawings).
   const replaying = replay.active && !replay.selecting && replay.cursor !== null;
   const candles = useMemo(
     () => (replaying && allCandles ? (replayCandles(allCandles, replay.cursor) as typeof allCandles) : allCandles),
@@ -103,6 +109,13 @@ export default function ChartCanvas() {
     };
   }, [store]);
 
+  // Replay from a date: once its history has loaded, start on the date's bar.
+  useEffect(() => {
+    if (!replay.active || replay.startDate === null || replay.cursor !== null || !currentData?.length) return;
+    const bar = barForDate(currentData, replay.startDate);
+    if (bar !== null) dispatch(setReplayCursor(bar));
+  }, [replay.active, replay.startDate, replay.cursor, currentData, dispatch]);
+
   // Replay start: while choosing, a click on the chart picks the bar to start from.
   useEffect(() => {
     const chart = chartRef.current;
@@ -114,11 +127,17 @@ export default function ChartCanvas() {
     return () => chart.unsubscribeClick(onClick);
   }, [replay.selecting, dispatch]);
 
-  // Once a start is chosen, bring the cut-off edge into view.
+  // Once a start is chosen, frame the bars just before it (the replay edge on the right).
+  const shownCountRef = useRef(0);
   useEffect(() => {
-    if (replaying) chartRef.current?.timeScale().scrollToRealTime();
+    shownCountRef.current = candles?.length ?? 0;
+  }, [candles]);
+  useEffect(() => {
+    if (!replaying) return;
+    const n = shownCountRef.current;
+    if (n > 0) chartRef.current?.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 120), to: n + 8 });
     // Only when replay starts or its start is chosen again, not on every step.
-  }, [replaying, replay.selecting]);
+  }, [replaying, replay.selecting, replay.startDate]);
 
   // Theme and appearance settings.
   useEffect(() => {

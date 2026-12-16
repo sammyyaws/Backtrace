@@ -2,6 +2,8 @@ import type { Candle } from "@/lib/market/types";
 
 /** How many bars before the latest a replay starts from when no bar was picked. */
 export const DEFAULT_REPLAY_BARS_BACK = 150;
+/** Bars of history shown before a chosen replay date (context, and for indicators to warm up). */
+export const REPLAY_CONTEXT_BARS = 300;
 
 /** Index of the last bar at or before `time` (-1 if none). Candles are sorted by time. */
 export function indexAtOrBefore(candles: readonly Candle[], time: number): number {
@@ -35,6 +37,13 @@ export function stepCursor(candles: readonly Candle[], cursor: number | null, st
 export function defaultReplayStart(candles: readonly Candle[]): number | null {
   if (candles.length === 0) return null;
   return candles[Math.max(0, candles.length - 1 - DEFAULT_REPLAY_BARS_BACK)].time;
+}
+
+/** The bar a replay from `date` starts on: the last bar at or before it (else the first after it). */
+export function barForDate(candles: readonly Candle[], date: number): number | null {
+  if (candles.length === 0) return null;
+  const i = indexAtOrBefore(candles, date);
+  return candles[Math.max(0, i)].time;
 }
 
 export function atReplayEnd(candles: readonly Candle[], cursor: number | null): boolean {

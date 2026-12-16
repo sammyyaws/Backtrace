@@ -45,8 +45,9 @@ async function getJson<T>(path: string): Promise<T> {
   return body as T;
 }
 
-export async function backendCandles(instrumentId: string, timeframe: Timeframe, limit: number): Promise<CandlesResponse> {
+export async function backendCandles(instrumentId: string, timeframe: Timeframe, limit: number, start?: number): Promise<CandlesResponse> {
   const params = new URLSearchParams({ timeframe, limit: String(limit) });
+  if (start !== undefined) params.set("start", String(Math.max(0, Math.floor(start))));
   return getJson<CandlesResponse>(`/market-data/${instrumentId}/candles?${params}`);
 }
 

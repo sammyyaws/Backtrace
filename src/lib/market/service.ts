@@ -11,6 +11,8 @@ export interface LoadCandlesArgs {
   instrumentId: string;
   timeframe: Timeframe;
   limit?: number;
+  /** Unix seconds: load `limit` bars from here forward (bar replay from a date) instead of the latest. */
+  start?: number;
 }
 
 /**
@@ -40,13 +42,13 @@ export function isTimeframeSupported(instrumentId: string, timeframe: Timeframe)
 /** Bars per chart load: 5000 1m bars is about 3.5 days (the backend's MARKET_DATA_MAX_CANDLES). */
 export const DEFAULT_CANDLE_LIMIT = 5000;
 
-export async function loadCandles({ instrumentId, timeframe, limit = DEFAULT_CANDLE_LIMIT }: LoadCandlesArgs): Promise<Candle[]> {
+export async function loadCandles({ instrumentId, timeframe, limit = DEFAULT_CANDLE_LIMIT, start }: LoadCandlesArgs): Promise<Candle[]> {
   const instrument = getInstrument(instrumentId);
   if (!instrument) throw new Error(`Unknown instrument ${instrumentId}`);
   if (instrument.status !== "active") throw new Error(`${instrument.symbol}: no data provider configured yet`);
 
   if ((await marketSource()) === "backend") {
-    const { candles } = await backendCandles(instrumentId, timeframe, limit);
+    const { candles } = await backendCandles(instrumentId, timeframe, limit, start);
     return validateCandles(candles).candles;
   }
 
@@ -64,21 +66,26 @@ export async function loadCandles({ instrumentId, timeframe, limit = DEFAULT_CAN
       providerSymbol: instrument.providerSymbol,
       timeframe: plan.source,
       limit: Math.min(provider.maxLimit, wanted),
+      ...(start !== undefined && { start }),
     });
   } else {
-    raw = await fetchPaged(provider, instrument.providerSymbol, plan.source, sourceSeconds, wanted);
+    raw = await fetchPaged(provider, instrument.providerSymbol, plan.source, sourceSeconds, wanted, start);
   }
+  // From a start date: the oldest bars; otherwise the newest.
+  const keep = (list: Candle[]) => (start !== undefined ? list.slice(0, limit) : list.slice(-limit));
 
   const { candles } = validateCandles(raw);
-  if (plan.factor === 1) return candles.slice(-limit);
+  if (plan.factor === 1) return keep(candles);
   const targetSeconds = timeframeSeconds(timeframe)!;
   // Drop source bars before the first full bucket, so the oldest bar isn't built from half its data.
   const first = candles[0];
   const from = first && first.time % targetSeconds !== 0 ? first.time - (first.time % targetSeconds) + targetSeconds : 0;
-  return aggregateCandles(
-    candles.filter((c) => c.time >= from),
-    targetSeconds,
-  ).slice(-limit);
+  return keep(
+    aggregateCandles(
+      candles.filter((c) => c.time >= from),
+      targetSeconds,
+    ),
+  );
 }
 
 /** Most provider requests one chart load may make (30 × 1000 1s bars fills 1000 30s bars). */
@@ -95,11 +102,18 @@ async function fetchPaged(
   source: Timeframe,
   step: number,
   wanted: number,
+  /** Page forward from here (replay from a date) instead of back from the forming bar. */
+  from?: number,
 ): Promise<Candle[]> {
   const span = provider.maxLimit * step;
   const anchor = Math.floor(Date.now() / 1000 / step) * step; // the forming bar
-  const pages = Math.min(MAX_PAGES, Math.ceil(wanted / provider.maxLimit));
+  const first = from !== undefined ? Math.floor(from / step) * step : 0;
+  const pages = Math.min(MAX_PAGES, Math.ceil(wanted / provider.maxLimit), from !== undefined ? Math.max(1, Math.ceil((anchor - first + step) / span)) : Infinity);
   const windows = Array.from({ length: pages }, (_, i) => {
+    if (from !== undefined) {
+      const start = first + i * span;
+      return { start, end: Math.min(anchor, start + span - step) };
+    }
     const end = anchor - i * span;
     return { start: end - span + step, end };
   });

@@ -1,8 +1,8 @@
 "use client";
 
 import clsx from "clsx";
-import { useEffect, useRef } from "react";
-import { MdClose, MdPause, MdPlayArrow, MdSkipNext, MdSkipPrevious, MdOutlineAdsClick } from "react-icons/md";
+import { useEffect, useRef, useState } from "react";
+import { MdClose, MdEditCalendar, MdPause, MdPlayArrow, MdSkipNext, MdSkipPrevious, MdOutlineAdsClick } from "react-icons/md";
 import { atReplayEnd, defaultReplayStart, stepCursor } from "@/lib/replay";
 import type { Candle } from "@/lib/market/types";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -11,6 +11,7 @@ import {
   REPLAY_SPEEDS,
   selectReplayStart,
   setReplayCursor,
+  setReplayDate,
   setReplayPlaying,
   setReplaySpeed,
   type ReplaySpeed,
@@ -28,13 +29,71 @@ function formatTime(t: number): string {
   return d.toISOString().slice(0, 16).replace("T", " ");
 }
 
+/** Unix seconds -> the value of a datetime-local input, in UTC ("2024-03-04T09:30"). */
+function toInputValue(t: number): string {
+  return new Date(t * 1000).toISOString().slice(0, 16);
+}
+
+/** A datetime-local value, read as UTC -> Unix seconds (null if incomplete). */
+function fromInputValue(v: string): number | null {
+  const ms = Date.parse(`${v}:00Z`);
+  return Number.isFinite(ms) ? Math.floor(ms / 1000) : null;
+}
+
+const DAY = 86_400;
+
+/** Pick the replay's start date and time (UTC). */
+function DatePicker({ initial, onStart, onClose }: { initial: number | null; onStart: (t: number) => void; onClose: () => void }) {
+  // Without a place yet, 30 days back.
+  const [value, setValue] = useState(() => toInputValue(initial ?? Math.floor(Date.now() / 1000) - 30 * DAY));
+  const [max] = useState(() => toInputValue(Math.floor(Date.now() / 1000)));
+  const chosen = fromInputValue(value);
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (chosen !== null) onStart(chosen);
+      }}
+      className="absolute bottom-full left-1/2 mb-2 w-72 -translate-x-1/2 rounded-md border border-line bg-raised p-3 shadow-xl"
+    >
+      <label htmlFor="replay-date" className="mb-1 block text-xs font-medium text-fg">
+        Start replay from
+      </label>
+      <input
+        id="replay-date"
+        type="datetime-local"
+        value={value}
+        max={max}
+        onChange={(e) => setValue(e.target.value)}
+        className="h-9 w-full rounded border border-line bg-panel px-2 text-sm text-fg [color-scheme:inherit] max-md:text-base"
+      />
+      <p className="mt-1 text-[11px] text-muted">Times are UTC. Or close this and click a bar on the chart.</p>
+      <div className="mt-2 flex justify-end gap-2">
+        <button type="button" onClick={onClose} className="h-8 rounded px-3 text-xs text-muted hover:bg-hover hover:text-fg">
+          Close
+        </button>
+        <button type="submit" disabled={chosen === null} className="h-8 rounded bg-accent px-3 text-xs font-medium text-on-accent disabled:opacity-40">
+          Start here
+        </button>
+      </div>
+    </form>
+  );
+}
+
 /**
  * Bar replay controls, floating at the bottom of the chart: pick a start bar, then play (1–10 bars a
  * second), step forward or back, or leave. Play from the start without picking begins 150 bars back.
  */
-export default function ReplayBar({ candles, precision }: Props) {
+export default function ReplayBar(props: Props) {
+  const active = useAppSelector((s) => s.replay.active);
+  // Mounted afresh each time replay starts, so the date picker opens with it.
+  return active ? <ReplayControls {...props} /> : null;
+}
+
+function ReplayControls({ candles, precision }: Props) {
   const dispatch = useAppDispatch();
-  const { active, selecting, cursor, playing, speed } = useAppSelector((s) => s.replay);
+  const { active, selecting, cursor, playing, speed, startDate } = useAppSelector((s) => s.replay);
+  const [dateOpen, setDateOpen] = useState(cursor === null && startDate === null);
   const cursorRef = useRef(cursor);
   const candlesRef = useRef(candles);
   useEffect(() => {
@@ -56,8 +115,6 @@ export default function ReplayBar({ candles, precision }: Props) {
     }, 1000 / speed);
     return () => clearInterval(timer);
   }, [active, playing, speed, dispatch]);
-
-  if (!active) return null;
 
   const ended = atReplayEnd(candles, cursor);
   const shown = cursor !== null ? candles.findLast((c) => c.time <= cursor) : undefined;
@@ -87,7 +144,20 @@ export default function ReplayBar({ candles, precision }: Props) {
       aria-label="Bar replay"
       className="absolute bottom-16 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-md border border-line bg-raised px-1.5 py-1 shadow-xl max-md:bottom-24 max-md:max-w-[calc(100%-1rem)] max-md:overflow-x-auto"
     >
+      {dateOpen && (
+        <DatePicker
+          initial={cursor ?? startDate}
+          onStart={(t) => {
+            dispatch(setReplayDate(t));
+            setDateOpen(false);
+          }}
+          onClose={() => setDateOpen(false)}
+        />
+      )}
       <span className="mr-1 shrink-0 rounded bg-accent px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-on-accent">Replay</span>
+      <button type="button" title="Start from a date" aria-label="Start from a date" onClick={() => setDateOpen((o) => !o)} className={clsx(button, dateOpen && "bg-hover text-accent")}>
+        <MdEditCalendar size={18} />
+      </button>
       <button type="button" title="Select a start bar" aria-label="Select a start bar" onClick={() => dispatch(selectReplayStart())} className={clsx(button, selecting && "bg-hover text-accent")}>
         <MdOutlineAdsClick size={18} />
       </button>
@@ -113,7 +183,13 @@ export default function ReplayBar({ candles, precision }: Props) {
         ))}
       </select>
       <span className="mx-1.5 shrink-0 text-xs tabular-nums text-muted max-sm:hidden">
-        {selecting ? "Click a bar on the chart to start from" : shown ? `${formatTime(shown.time)} · ${shown.close.toFixed(precision)}` : "Press play to start 150 bars back"}
+        {selecting
+          ? "Click a bar on the chart, or pick a date"
+          : shown
+            ? `${formatTime(shown.time)} · ${shown.close.toFixed(precision)}`
+            : startDate !== null
+              ? "Loading history…"
+              : "Press play to start 150 bars back"}
         {ended && !selecting && " · latest bar"}
       </span>
       <button type="button" title="Leave replay" aria-label="Leave replay" onClick={() => dispatch(exitReplay())} className={button}>

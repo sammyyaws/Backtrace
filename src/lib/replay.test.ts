@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { atReplayEnd, defaultReplayStart, indexAtOrBefore, replayCandles, stepCursor } from "./replay";
-import reducer, { exitReplay, initialReplayState, setReplayCursor, setReplayPlaying, startReplay } from "@/store/slices/replaySlice";
-import { setInstrument } from "@/store/slices/chartSlice";
+import { atReplayEnd, barForDate, defaultReplayStart, indexAtOrBefore, replayCandles, stepCursor } from "./replay";
+import reducer, { exitReplay, initialReplayState, setReplayCursor, setReplayDate, setReplayPlaying, startReplay } from "@/store/slices/replaySlice";
+import { setInstrument, setTimeframe } from "@/store/slices/chartSlice";
 
 const bars = Array.from({ length: 300 }, (_, i) => ({ time: 1000 + i * 60, open: i, high: i + 1, low: i - 1, close: i }));
 
@@ -34,5 +34,17 @@ describe("bar replay", () => {
     s = reducer(reducer(s, setReplayPlaying(true)), setInstrument("deriv:R_75"));
     expect(s).toEqual(initialReplayState);
     expect(reducer({ ...s, active: true }, exitReplay())).toEqual(initialReplayState);
+  });
+
+  it("starts from a chosen date: its bar, or the first one after it", () => {
+    expect(barForDate(bars, 1000 + 20 * 60 + 5)).toBe(1000 + 20 * 60);
+    expect(barForDate(bars, 10)).toBe(1000);
+    expect(barForDate([], 10)).toBeNull();
+
+    let s = reducer(reducer(initialReplayState, startReplay()), setReplayDate(5000));
+    expect(s).toMatchObject({ active: true, selecting: false, startDate: 5000, cursor: null });
+    s = reducer(reducer(s, setReplayCursor(4980)), setReplayCursor(6000)); // played on
+    s = reducer(s, setTimeframe("4H"));
+    expect(s).toMatchObject({ startDate: 6000, cursor: null }); // the new timeframe loads from where it was
   });
 });
