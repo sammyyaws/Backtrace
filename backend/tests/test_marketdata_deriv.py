@@ -88,6 +88,8 @@ class FakeConn:
 def respond(payload):
     if "active_symbols" in payload:
         return {"msg_type": "active_symbols", "active_symbols": ACTIVE_SYMBOLS}
+    if "ticks" in payload:
+        return {"msg_type": "tick", "tick": {"epoch": 1765281600, "quote": 107.3, "bid": 107.2, "ask": 107.4, "symbol": payload["ticks"]}}
     if "ticks_history" in payload:
         g = payload["granularity"]
         base = 1765281600  # 2025-12-09 12:00 UTC
@@ -274,8 +276,10 @@ def test_quotes_from_daily_bars():
     quotes = adapter.get_latest_quotes(["R_75", "frxEURUSD"])
     assert len(conns) == 1  # one connection for every symbol
     q = quotes["R_75"]
-    assert q.last == Decimal("107.1") and q.change == Decimal("5.1") and q.high == Decimal("110")
-    assert round(q.change_percent, 2) == Decimal("5.00")
+    # the latest tick gives the price with bid and ask; the daily bars give the day's change
+    assert q.last == Decimal("107.3") and q.bid == Decimal("107.2") and q.ask == Decimal("107.4")
+    assert q.change == Decimal("5.3") and q.high == Decimal("110")
+    assert round(q.change_percent, 2) == Decimal("5.20")
 
 
 @pytest.mark.django_db

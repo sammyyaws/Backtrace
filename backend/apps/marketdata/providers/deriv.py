@@ -393,7 +393,8 @@ class DerivAdapter(ProviderAdapter):
         return candles[-limit:]
 
     def get_latest_quotes(self, symbols: Iterable[str]) -> dict[str, Quote]:
-        """Deriv has no 24h ticker: today's daily candle against yesterday's close."""
+        """Deriv has no 24h ticker: today's daily candle against yesterday's close, plus the latest tick
+        for the current price with bid and ask."""
         symbols = sorted(set(symbols))
         if not symbols:
             return {}
@@ -415,18 +416,32 @@ class DerivAdapter(ProviderAdapter):
                 if not bars:
                     continue
                 today = bars[-1]
+                last, bid, ask, at = today.close, None, None, time.time()
+                try:
+                    tick = self.request({"ticks": symbol}, conn=conn).get("tick") or {}
+                except ProviderError as exc:
+                    if isinstance(exc, RateLimited):
+                        break
+                    tick = {}
+                if (price := _decimal(tick.get("quote"))) is not None:
+                    last, at = price, float(tick.get("epoch") or at)
+                    bid, ask = _decimal(tick.get("bid")), _decimal(tick.get("ask"))
+                    if bid is not None and ask is not None and ask < bid:
+                        bid = ask = None
                 prev_close = bars[-2].close if len(bars) > 1 else today.open
-                change = today.close - prev_close
+                change = last - prev_close
                 pct = (change / prev_close * 100) if prev_close else None
                 out[symbol] = Quote(
                     symbol=symbol,
                     provider=self.code,
-                    time=time.time(),
-                    last=today.close,
+                    time=at,
+                    bid=bid,
+                    ask=ask,
+                    last=last,
                     change=change,
                     change_percent=pct,
-                    high=today.high,
-                    low=today.low,
+                    high=max(today.high, last),
+                    low=min(today.low, last),
                 )
         finally:
             with contextlib.suppress(Exception):
