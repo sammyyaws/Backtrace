@@ -189,7 +189,7 @@ export default function Watchlist({ quotes, onSelect, onAddingChange }: Props) {
       </ul>
 
       {/* Add symbol: while open its results take the space below the list (the details hide). */}
-      <div className={clsx("border-t border-line bg-panel", adding ? "flex max-h-[70%] min-h-0 shrink-0 flex-col" : "shrink-0")}>
+      <div className={clsx("border-t border-line bg-panel", adding ? "flex max-h-[75%] min-h-64 shrink-0 flex-col" : "shrink-0")}>
         {adding ? (
           <AddSymbol
             existing={list.instrumentIds}
