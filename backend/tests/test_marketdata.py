@@ -116,7 +116,7 @@ def test_errors(client, fake_binance, placeholders):
 
 def test_limit_is_capped(client, fake_binance):
     data = client.get(URL + "?timeframe=1m&limit=99999").json()
-    assert len(data["candles"]) == 1000
+    assert len(data["candles"]) == 5000  # MARKET_DATA_MAX_CANDLES
 
 
 def test_provider_failure_becomes_a_clear_error(client, fake_binance):

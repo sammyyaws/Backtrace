@@ -233,7 +233,8 @@ MARKET_DATA = {
     # Deriv markets brought into the catalog by `manage.py sync_symbols` (crypto comes from Binance).
     "DERIV_MARKETS": env_list("DERIV_MARKETS", "synthetic_index,derived,basket_index,forex,indices,stock_index,commodities"),
     "TIMEOUT_SECONDS": float(env("MARKET_DATA_TIMEOUT", "8")),
-    "MAX_CANDLES": 1000,
+    # Most bars one chart request returns (5000 1m bars is about 3.5 days).
+    "MAX_CANDLES": int(env("MARKET_DATA_MAX_CANDLES", "5000")),
     # Kept in the historical repository. Other timeframes are built from these when read.
     "STORED_TIMEFRAMES": env_list("MARKET_DATA_STORED_TIMEFRAMES", "1m,5m,15m,30m,1H,4H,1D,1W,1M"),
     # Built from stored 1m bars rather than requested separately (daily and up keep the provider's own
@@ -241,7 +242,7 @@ MARKET_DATA = {
     "ROLLUP_TIMEFRAMES": env_list("MARKET_DATA_ROLLUP_TIMEFRAMES", "5m,15m,30m,1H,4H"),
     # A chart request waits for at most this many missing bars to be fetched; larger gaps are returned
     # partially and filled in the background.
-    "SYNC_FETCH_MAX_BARS": int(env("MARKET_DATA_SYNC_FETCH_MAX_BARS", "3000")),
+    "SYNC_FETCH_MAX_BARS": int(env("MARKET_DATA_SYNC_FETCH_MAX_BARS", "6000")),
     # Timeframes that aren't stored (1s, and those built from it) are read straight from the provider:
     # at most this many requests per chart load (30 × 1000 1s bars fills 1000 30s bars).
     "PASSTHROUGH_MAX_PAGES": int(env("MARKET_DATA_PASSTHROUGH_MAX_PAGES", "30")),

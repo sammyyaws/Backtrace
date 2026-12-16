@@ -61,7 +61,11 @@ listing automatically.
 `DERIV_API_TOKEN` is kept for account features later and is not sent for prices). History is
 `ticks_history` with `style: candles` (1m–4H and 1D native, the rest aggregated); live data is one
 subscribed 1m candle stream per symbol, whose updates arrive on every tick. Deriv has no 24h ticker,
-so quotes compare today's daily bar with yesterday's close.
+so quotes compare today's daily bar with yesterday's close. Seconds charts (1s, and 5s/15s/30s from it)
+are built from Deriv's ticks: history reads at most 6 windows of 5000 s per chart (recent hours), live
+data comes from a tick subscription. History windows are never wider than one Deriv reply (Deriv sends
+the newest `count` bars of a window), and closed bars in which nothing traded (Deriv's daily pause on
+stock indices) are left out.
 
 Adapters that can list what they offer implement `list_instruments()`. `python manage.py sync_symbols`
 (all such providers, or `--provider deriv`) turns that into Instruments `"<provider>:<symbol>"`
@@ -261,7 +265,8 @@ Commands: `run_feeds`, `run_jobs [--loop]`, `preload [--run]`,
 | `MARKET_DATA_CREDENTIALS_KEY` | derived from the secret key | Fernet key for provider credentials. Set it in production. |
 | `MARKET_DATA_STORED_TIMEFRAMES` | `1m,5m,15m,30m,1H,4H,1D,1W,1M` | |
 | `MARKET_DATA_ROLLUP_TIMEFRAMES` | `5m,15m,30m,1H,4H` | Built from 1m |
-| `MARKET_DATA_SYNC_FETCH_MAX_BARS` | 3000 | Most bars a chart request waits for |
+| `MARKET_DATA_MAX_CANDLES` | 5000 | Most bars one chart request returns |
+| `MARKET_DATA_SYNC_FETCH_MAX_BARS` | 6000 | Most bars a chart request waits for |
 | `MARKET_DATA_JOB_MAX_BARS` | 50000 | Bars per job |
 | `MARKET_DATA_RETENTION_DAYS` | — | e.g. `1s=7` |
 | `MARKET_DATA_STALE_SECONDS` / `MARKET_DATA_FAILOVER_SECONDS` | 30 / 60 | |

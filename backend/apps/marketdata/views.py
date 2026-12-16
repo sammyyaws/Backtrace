@@ -101,7 +101,7 @@ CANDLE_PARAMS = [
     OpenApiParameter("end", int, description="Unix seconds (UTC)"),
     OpenApiParameter("before", int, description="Older page: bars before this time"),
     OpenApiParameter("after", int, description="Newer page: bars after this time"),
-    OpenApiParameter("limit", int, description="1-1000, default 500"),
+    OpenApiParameter("limit", int, description="1-MAX_CANDLES (5000), default 500"),
     OpenApiParameter("provider", str),
 ]
 

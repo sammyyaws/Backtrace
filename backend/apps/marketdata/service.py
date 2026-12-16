@@ -193,7 +193,8 @@ def _fetch_pages(adapter, symbol: str, tf: str, a: int, b: int, *, newest_first:
         while lo <= b:
             windows.append((lo, min(b, lo + span - step)))
             lo += span
-    windows = windows[: settings.MARKET_DATA["PASSTHROUGH_MAX_PAGES"]]
+    max_pages = settings.MARKET_DATA["PASSTHROUGH_MAX_PAGES"]
+    windows = windows[: min(max_pages, getattr(adapter, "passthrough_max_pages", max_pages))]
     # Cut short by the cap: keep only whole `bucket` bars, so the edge bar isn't built from part of its data.
     lo, hi = min(w[0] for w in windows), max(w[1] for w in windows)
     if lo > a and bucket_start(lo, bucket) != lo:

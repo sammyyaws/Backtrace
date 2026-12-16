@@ -48,6 +48,10 @@ GRANULARITY = {
     "1D": 86400,
 }
 _FROM_GRANULARITY = {v: k for k, v in GRANULARITY.items()}
+# Seconds: Deriv has no candles under a minute, so 1s bars are built from its ticks (5s/15s/30s from those).
+NATIVE = {"1s": 1, **GRANULARITY}
+TICKS_PER_REQUEST = 5000
+TICK_REQUESTS = 2  # per history window: a busy symbol can tick more than once a second
 
 # Deriv market code -> SaysTicks asset class. Markets not listed here are skipped by the catalog sync.
 MARKETS = {
@@ -132,6 +136,36 @@ def parse_candle(row: dict, closed: bool = True) -> Candle:
     return Candle(time=t, open=o, high=h, low=lo, close=c, volume=None, is_closed=closed)
 
 
+def bars_from_ticks(times, prices) -> list[Candle]:
+    """1-second bars from (epoch, price) ticks, oldest first. Seconds without a tick have no bar."""
+    bars: dict[int, list[Decimal]] = {}
+    for t, p in zip(times, prices, strict=False):
+        price = _decimal(p)
+        if price is None:
+            continue
+        sec = int(t)
+        bar = bars.get(sec)
+        if bar is None:
+            bars[sec] = [price, price, price, price]
+        else:
+            bar[1], bar[2], bar[3] = max(bar[1], price), min(bar[2], price), price
+    return [Candle(t, o, h, lo, c, None, True) for t, (o, h, lo, c) in sorted(bars.items())]
+
+
+def drop_idle_bars(candles: list[Candle]) -> list[Candle]:
+    """Leave out closed bars in which nothing traded: no range at all and the previous bar's close.
+    Deriv sends these for its daily pause on stock indices (and quiet forex hours); drawn, they show as
+    flat dashes with empty space around them. A bar with one real tick, or the forming bar, is kept."""
+    out: list[Candle] = []
+    prev_close = None
+    for c in candles:
+        idle = c.is_closed and c.high == c.low == c.open == c.close and (prev_close is None or c.close == prev_close)
+        prev_close = c.close
+        if not idle:
+            out.append(c)
+    return out
+
+
 def error_of(message: dict) -> ProviderError | None:
     err = message.get("error")
     if not err:
@@ -147,10 +181,12 @@ def error_of(message: dict) -> ProviderError | None:
 
 class DerivAdapter(ProviderAdapter):
     adapter = "deriv"
-    native = GRANULARITY
-    live_intervals = ("1m",)
+    native = NATIVE
+    live_intervals = ("1s", "1m")
     max_per_request = 5000
     max_stream_symbols = 100
+    #: Seconds charts read ticks straight from Deriv: at most this many windows (of 5000 s) per chart load.
+    passthrough_max_pages = 6
 
     def __init__(self, config: ProviderConfig | None = None, connector=None):
         super().__init__(config or ProviderConfig(code="deriv"))
@@ -170,7 +206,12 @@ class DerivAdapter(ProviderAdapter):
         self._subs: dict[str, str] = {}  # subscription id -> provider symbol
         self._by_symbol: dict[str, set[str]] = {}
         self._forming: dict[str, Candle] = {}
-        self._daily: dict[str, dict] = {}  # symbol -> {"day", "prev_close", "high", "low"} for 24h quote fields
+        self._daily: dict[str, dict] = {}
+        self._candle_streams: set[str] = set()  # symbols with a 1m candle subscription sent
+        self._tick_streams: dict[str, str | None] = {}  # symbol -> tick subscription id (None until known)
+        self._seconds: dict[
+            str, Candle
+        ] = {}  # symbol -> the forming 1s bar  # symbol -> {"day", "prev_close", "high", "low"} for 24h quote fields
         self._keepalive: asyncio.Task | None = None
 
     def _headers(self) -> dict:
@@ -272,26 +313,75 @@ class DerivAdapter(ProviderAdapter):
 
     # ------------------------------------------------------------------ history
 
+    def _tick_history(self, symbol, *, start, end, limit) -> list[Candle]:
+        """1s bars built from ticks: newest first, up to TICK_REQUESTS requests to reach `start`."""
+        times: list[int] = []
+        prices: list = []
+        upto = end
+        conn = self._open_sync()
+        try:
+            for _ in range(TICK_REQUESTS):
+                payload: dict = {"ticks_history": symbol, "style": "ticks", "end": str(int(upto)) if upto is not None else "latest"}
+                payload["count"] = TICKS_PER_REQUEST
+                if start is not None:
+                    payload["start"] = int(start)
+                else:
+                    payload["adjust_start_time"] = 1
+                history = self.request(payload, conn=conn).get("history") or {}
+                t, p = list(history.get("times") or []), list(history.get("prices") or [])
+                if not t:
+                    break
+                times, prices = t + times, p + prices
+                first = int(t[0])
+                if len(t) < TICKS_PER_REQUEST or (start is not None and first <= start) or (start is None and len(times) >= limit):
+                    break
+                upto = first - 1
+        finally:
+            with contextlib.suppress(Exception):
+                conn.close()
+        bars = bars_from_ticks(times, prices)
+        # The oldest second may be cut by the tick count: drop it unless it's at the window's start.
+        if bars and len(times) >= TICKS_PER_REQUEST and (start is None or bars[0].time > start):
+            bars = bars[1:]
+        now = time.time()
+        bars = [b.with_closed(b.time + 1 <= now) for b in bars]
+        if start is not None:
+            bars = [b for b in bars if b.time >= start]
+        if end is not None:
+            bars = [b for b in bars if b.time <= end]
+        return bars[-limit:]
+
     def get_historical_data(self, symbol, timeframe, *, start, end, limit):
+        if timeframe == "1s":
+            return self._tick_history(symbol, start=start, end=end, limit=limit)
         granularity = GRANULARITY.get(timeframe)
         if granularity is None:
             raise ProviderError(f"Deriv doesn't serve {timeframe} bars.", status=400)
+        count = max(1, min(limit, self.max_per_request))
+        if start is not None:
+            # Deriv returns the newest `count` bars of a window. A window holding more than that would come
+            # back without its start (and be recorded as complete), so it is never asked for.
+            last = int(start) + (count - 1) * granularity
+            end = last if end is None else min(int(end), last)
         payload: dict = {
             "ticks_history": symbol,
             "style": "candles",
             "granularity": granularity,
             "end": str(int(end)) if end is not None else "latest",
-            "count": max(1, min(limit, self.max_per_request)),
-            "adjust_start_time": 1,
+            "count": count,
         }
         if start is not None:
             payload["start"] = int(start)
+        else:
+            payload["adjust_start_time"] = 1  # newest bars: step back over a closed market
         reply = self.request(payload)
         try:
             candles = [parse_candle(r) for r in reply.get("candles") or []]
         except (KeyError, TypeError, ValueError) as exc:
             raise ProviderError("Deriv returned data in an unexpected format.") from exc
         candles.sort(key=lambda c: c.time)
+        now = time.time()
+        candles = drop_idle_bars([c.with_closed(c.time + granularity <= now) for c in candles])
         if start is not None:
             candles = [c for c in candles if c.time >= start]
         if end is not None:
@@ -379,44 +469,54 @@ class DerivAdapter(ProviderAdapter):
         self._by_symbol.clear()
         self._forming.clear()
         self._daily.clear()
+        self._candle_streams.clear()
+        self._tick_streams.clear()
+        self._seconds.clear()
+
+    async def _send(self, payload: dict) -> None:
+        await self._ws.send(json.dumps({**payload, "req_id": next(self._ids)}))
+        await asyncio.sleep(0.05)
 
     async def subscribe(self, symbols, intervals=("1m",)):
         if self._ws is None:
             raise ProviderError("Deriv stream isn't connected.")
+        intervals = set(intervals)
         for symbol in symbols:
-            if symbol in self._by_symbol:
-                continue
-            self._by_symbol[symbol] = set()
-            # One 1-minute candle stream per symbol: every tick updates the forming bar (and the quote).
-            await self._ws.send(
-                json.dumps(
-                    {
-                        "ticks_history": symbol,
-                        "style": "candles",
-                        "granularity": 60,
-                        "end": "latest",
-                        "count": 1,
-                        "subscribe": 1,
-                        "req_id": next(self._ids),
-                        "passthrough": {"symbol": symbol},
-                    }
-                )
-            )
-            # Today's and yesterday's daily bars, so live quotes carry the day's change, high and low.
-            await self._ws.send(
-                json.dumps(
-                    {
-                        "ticks_history": symbol,
-                        "style": "candles",
-                        "granularity": 86400,
-                        "end": "latest",
-                        "count": 2,
-                        "req_id": next(self._ids),
-                        "passthrough": {"symbol": symbol, "daily": 1},
-                    }
-                )
-            )
-            await asyncio.sleep(0.05)
+            if "1m" in intervals and symbol not in self._candle_streams:
+                self._candle_streams.add(symbol)
+                self._by_symbol.setdefault(symbol, set())
+                # One 1-minute candle stream per symbol: every tick updates the forming bar (and the quote).
+                await self._send(
+                    {"ticks_history": symbol, "style": "candles", "granularity": 60, "end": "latest", "count": 1, "subscribe": 1,
+                     "passthrough": {"symbol": symbol}}
+                )  # fmt: skip
+                # Today's and yesterday's daily bars, so live quotes carry the day's change, high and low.
+                await self._send(
+                    {"ticks_history": symbol, "style": "candles", "granularity": 86400, "end": "latest", "count": 2,
+                     "passthrough": {"symbol": symbol, "daily": 1}}
+                )  # fmt: skip
+            if "1s" in intervals and symbol not in self._tick_streams:
+                # Seconds charts: every tick, built into 1s bars here.
+                self._tick_streams[symbol] = None
+                await self._send({"ticks": symbol, "subscribe": 1, "passthrough": {"symbol": symbol}})
+
+    async def unsubscribe_interval(self, symbols, interval: str):
+        for symbol in symbols:
+            if interval == "1s" and symbol in self._tick_streams:
+                sub_id = self._tick_streams.pop(symbol)
+                self._seconds.pop(symbol, None)
+                if sub_id and self._ws is not None:
+                    with contextlib.suppress(Exception):
+                        await self._ws.send(json.dumps({"forget": sub_id}))
+            elif interval == "1m" and symbol in self._candle_streams:
+                self._candle_streams.discard(symbol)
+                self._forming.pop(symbol, None)
+                self._daily.pop(symbol, None)
+                for sub_id in self._by_symbol.pop(symbol, set()):
+                    self._subs.pop(sub_id, None)
+                    if self._ws is not None:
+                        with contextlib.suppress(Exception):
+                            await self._ws.send(json.dumps({"forget": sub_id}))
 
     def _quote(self, symbol: str, price: Decimal, event_time: float) -> Quote | None:
         """The live quote, once the day's reference has arrived (a price without the day's change would
@@ -443,26 +543,25 @@ class DerivAdapter(ProviderAdapter):
         )
 
     async def unsubscribe(self, symbols):
-        for symbol in symbols:
-            ids = self._by_symbol.pop(symbol, set())
-            self._forming.pop(symbol, None)
-            self._daily.pop(symbol, None)
-            for sub_id in ids:
-                self._subs.pop(sub_id, None)
-                if self._ws is not None:
-                    with contextlib.suppress(Exception):
-                        await self._ws.send(json.dumps({"forget": sub_id}))
+        await self.unsubscribe_interval(symbols, "1m")
+        await self.unsubscribe_interval(symbols, "1s")
 
     def _handle(self, message: dict):
         """One stream message -> events (a closed bar, the forming bar, a quote)."""
         kind = message.get("msg_type")
         sub_id = (message.get("subscription") or {}).get("id")
         if err := message.get("error"):
-            symbol = ((message.get("echo_req") or {}).get("passthrough") or {}).get("symbol")
+            echo = message.get("echo_req") or {}
+            symbol = (echo.get("passthrough") or {}).get("symbol")
             logger.warning("Deriv stream error for %s: %s", symbol or "?", err)
-            if symbol:
+            if symbol and "ticks" in echo:
+                self._tick_streams.pop(symbol, None)
+            elif symbol:
                 self._by_symbol.pop(symbol, None)
+                self._candle_streams.discard(symbol)
             return []
+        if kind == "tick":
+            return self._on_tick(message, sub_id)
         if kind == "candles":
             echo = message.get("echo_req") or {}
             passthrough = echo.get("passthrough") or {}
@@ -502,6 +601,32 @@ class DerivAdapter(ProviderAdapter):
             events.append(CandleEvent(symbol, "1m", bar, self.code, event_time=event_time))
             if (quote := self._quote(symbol, bar.close, event_time)) is not None:
                 events.append(QuoteEvent(quote))
+        return events
+
+    def _on_tick(self, message: dict, sub_id: str | None):
+        tick = message.get("tick") or {}
+        symbol = (
+            tick.get("symbol") or tick.get("underlying_symbol") or ((message.get("echo_req") or {}).get("passthrough") or {}).get("symbol")
+        )
+        price = _decimal(tick.get("quote"))
+        if not symbol or price is None or symbol not in self._tick_streams:
+            return []
+        if sub_id:
+            self._tick_streams[symbol] = sub_id
+        t = int(tick.get("epoch") or time.time())
+        events = []
+        current = self._seconds.get(symbol)
+        if current is not None and t < current.time:
+            return []  # late tick for a finished second
+        if current is not None and t > current.time:
+            events.append(CandleEvent(symbol, "1s", current.with_closed(True), self.code, event_time=float(t)))
+            current = None
+        if current is None:
+            bar = Candle(t, price, price, price, price, None, False)
+        else:
+            bar = Candle(t, current.open, max(current.high, price), min(current.low, price), price, None, False)
+        self._seconds[symbol] = bar
+        events.append(CandleEvent(symbol, "1s", bar, self.code, event_time=float(t)))
         return events
 
     async def stream(self):

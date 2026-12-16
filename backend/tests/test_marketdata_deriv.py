@@ -175,7 +175,70 @@ def test_history_request_and_parsing():
     assert [b.time for b in bars] == sorted(b.time for b in bars) and bars[0].close == Decimal("1.15")
     assert conns[0].closed
     with pytest.raises(ProviderError):
-        adapter.get_historical_data("R_75", "1s", start=None, end=None, limit=3)
+        adapter.get_historical_data("R_75", "1W", start=None, end=None, limit=3)  # built from 1D, not served
+
+
+def test_a_window_never_holds_more_bars_than_one_reply():
+    adapter, conns = adapter_with()
+    adapter.get_historical_data("R_75", "1m", start=1_000_020, end=2_000_000, limit=100)
+    sent = conns[0].sent[0]
+    # Deriv returns the newest `count` bars of a window, so the window is cut to `count` bars
+    assert sent["start"] == 1_000_020 and sent["end"] == str(1_000_020 + 99 * 60) and sent["count"] == 100
+    assert "adjust_start_time" not in sent
+
+
+def test_idle_bars_are_left_out():
+    from apps.marketdata.providers.deriv import drop_idle_bars
+    from apps.marketdata.schemas import Candle
+
+    def bar(t, o, h, lo, c, closed=True):
+        return Candle(t, Decimal(o), Decimal(h), Decimal(lo), Decimal(c), None, closed)
+
+    bars = [
+        bar(0, 10, 12, 9, 11),
+        bar(60, 11, 11, 11, 11),  # nothing traded (pause): dropped
+        bar(120, 11, 11, 11, 11),  # dropped
+        bar(180, 12, 12, 12, 12),  # one tick at a new price: kept
+        bar(240, 12, 12, 12, 12, closed=False),  # the forming bar: kept
+    ]
+    assert [b.time for b in drop_idle_bars(bars)] == [0, 180, 240]
+
+
+def test_seconds_bars_are_built_from_ticks():
+    t0 = 1_765_281_600
+    times = [t0, t0, t0 + 1, t0 + 3]
+    prices = ["10", "11", "10.5", "9"]
+
+    def respond_ticks(payload):
+        assert payload["style"] == "ticks"
+        return {"msg_type": "history", "history": {"times": times, "prices": prices}}
+
+    adapter, _ = adapter_with(respond_ticks)
+    bars = adapter.get_historical_data("frxGBPUSD", "1s", start=t0, end=t0 + 10, limit=100)
+    assert [(b.time, b.open, b.high, b.low, b.close) for b in bars] == [
+        (t0, 10, 11, 10, 11),
+        (t0 + 1, Decimal("10.5"), Decimal("10.5"), Decimal("10.5"), Decimal("10.5")),
+        (t0 + 3, 9, 9, 9, 9),
+    ]
+    assert "1s" in adapter.native and "5s" not in adapter.native  # 5s/15s/30s are aggregated from 1s
+
+
+def test_live_ticks_become_1s_bars():
+    adapter = DerivAdapter()
+    adapter._tick_streams["frxGBPUSD"] = None
+    t0 = 1_765_281_600
+
+    def tick(t, q):
+        return {"msg_type": "tick", "tick": {"epoch": t, "quote": q, "symbol": "frxGBPUSD", "id": "t1"}, "subscription": {"id": "t1"}}
+
+    first = adapter._handle(tick(t0, 1.25))
+    assert first[0].timeframe == "1s" and not first[0].candle.is_closed
+    adapter._handle(tick(t0, 1.27))
+    events = adapter._handle(tick(t0 + 1, 1.26))
+    closed, forming = events
+    assert closed.candle.is_closed and closed.candle.high == Decimal("1.27") and closed.candle.close == Decimal("1.27")
+    assert forming.candle.time == t0 + 1 and adapter._tick_streams["frxGBPUSD"] == "t1"
+    assert adapter._handle(tick(t0, 1.30)) == []  # late tick for a finished second
 
 
 def test_errors_become_provider_errors():
