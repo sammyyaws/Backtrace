@@ -203,6 +203,13 @@ def test_idle_bars_are_left_out():
     ]
     assert [b.time for b in drop_idle_bars(bars)] == [0, 180, 240]
 
+    # In a larger batch, bars that move a point or two while the rest move ~100 are paused bars too.
+    normal = [bar(i * 60, 1000, 1100, 1000, 1050) for i in range(30)]
+    paused = bar(30 * 60, 1050, 1051, 1050, 1051)
+    quiet = bar(31 * 60, 1050, 1070, 1050, 1060)  # 20% of the usual range: kept
+    kept = drop_idle_bars([*normal, paused, quiet])
+    assert paused not in kept and quiet in kept and len(kept) == 31
+
 
 def test_seconds_bars_are_built_from_ticks():
     t0 = 1_765_281_600
@@ -223,9 +230,21 @@ def test_seconds_bars_are_built_from_ticks():
     assert "1s" in adapter.native and "5s" not in adapter.native  # 5s/15s/30s are aggregated from 1s
 
 
+def test_live_ticks_give_quotes_with_bid_and_ask():
+    adapter = DerivAdapter()
+    adapter._tick_streams["frxGBPUSD"] = None
+    adapter._daily["frxGBPUSD"] = {"day": 1_765_238_400, "prev_close": Decimal("1.25"), "high": Decimal("1.26"), "low": Decimal("1.24")}
+    tick = {"epoch": 1_765_281_600, "quote": 1.2600, "bid": 1.2599, "ask": 1.2601, "symbol": "frxGBPUSD"}
+    events = adapter._handle({"msg_type": "tick", "tick": tick})
+    assert len(events) == 1  # a quote; no 1s bars unless a seconds chart wants them
+    q = events[0].quote
+    assert q.bid == Decimal("1.2599") and q.ask == Decimal("1.2601") and q.last == Decimal("1.26") and q.change == Decimal("0.01")
+
+
 def test_live_ticks_become_1s_bars():
     adapter = DerivAdapter()
     adapter._tick_streams["frxGBPUSD"] = None
+    adapter._seconds_wanted.add("frxGBPUSD")
     t0 = 1_765_281_600
 
     def tick(t, q):

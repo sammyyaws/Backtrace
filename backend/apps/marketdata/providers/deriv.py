@@ -152,12 +152,23 @@ def bars_from_ticks(times, prices) -> list[Candle]:
     return [Candle(t, o, h, lo, c, None, True) for t, (o, h, lo, c) in sorted(bars.items())]
 
 
+IDLE_RANGE_FRACTION = Decimal("0.05")
+IDLE_MIN_SAMPLE = 20
+
+
 def drop_idle_bars(candles: list[Candle]) -> list[Candle]:
-    """Leave out closed candles in which the price never moved (high == low). Deriv sends these while a
-    market is paused (its daily break on stock indices, quiet forex hours), often at a price apart from
-    the bars around them; drawn, they show as flat dashes with empty space around them. The forming bar
-    is kept. (Seconds bars are built from real ticks and don't pass through here.)"""
-    return [c for c in candles if not (c.is_closed and c.high == c.low)]
+    """Leave out closed candles in which the market was paused. Deriv keeps sending candles through its
+    daily break on stock indices (and quiet forex hours): flat, or moving a point or two at a price apart
+    from the bars around them. Drawn, they show as specks with empty space around them.
+
+    Dropped: closed bars whose high equals their low, and, in a batch large enough to judge, closed bars
+    whose range is under 5% of the batch's median range. The forming bar is always kept. (Seconds bars
+    are built from real ticks and don't pass through here.)"""
+    ranges = sorted(c.high - c.low for c in candles if c.high > c.low)
+    floor = Decimal(0)
+    if len(ranges) >= IDLE_MIN_SAMPLE:
+        floor = ranges[len(ranges) // 2] * IDLE_RANGE_FRACTION
+    return [c for c in candles if not (c.is_closed and (c.high == c.low or c.high - c.low < floor))]
 
 
 def error_of(message: dict) -> ProviderError | None:
@@ -200,12 +211,11 @@ class DerivAdapter(ProviderAdapter):
         self._subs: dict[str, str] = {}  # subscription id -> provider symbol
         self._by_symbol: dict[str, set[str]] = {}
         self._forming: dict[str, Candle] = {}
-        self._daily: dict[str, dict] = {}
+        self._daily: dict[str, dict] = {}  # symbol -> {"day", "prev_close", "high", "low"} for 24h quote fields
         self._candle_streams: set[str] = set()  # symbols with a 1m candle subscription sent
         self._tick_streams: dict[str, str | None] = {}  # symbol -> tick subscription id (None until known)
-        self._seconds: dict[
-            str, Candle
-        ] = {}  # symbol -> the forming 1s bar  # symbol -> {"day", "prev_close", "high", "low"} for 24h quote fields
+        self._seconds: dict[str, Candle] = {}  # symbol -> the forming 1s bar
+        self._seconds_wanted: set[str] = set()  # symbols whose 1s bars are streamed
         self._keepalive: asyncio.Task | None = None
 
     def _headers(self) -> dict:
@@ -466,6 +476,7 @@ class DerivAdapter(ProviderAdapter):
         self._candle_streams.clear()
         self._tick_streams.clear()
         self._seconds.clear()
+        self._seconds_wanted.clear()
 
     async def _send(self, payload: dict) -> None:
         await self._ws.send(json.dumps({**payload, "req_id": next(self._ids)}))
@@ -489,21 +500,25 @@ class DerivAdapter(ProviderAdapter):
                     {"ticks_history": symbol, "style": "candles", "granularity": 86400, "end": "latest", "count": 2,
                      "passthrough": {"symbol": symbol, "daily": 1}}
                 )  # fmt: skip
-            if "1s" in intervals and symbol not in self._tick_streams:
-                # Seconds charts: every tick, built into 1s bars here.
+            if "1s" in intervals:
+                self._seconds_wanted.add(symbol)
+            if symbol not in self._tick_streams:
+                # Every tick: the live quote (bid, ask, last) and, for seconds charts, 1s bars.
                 self._tick_streams[symbol] = None
                 await self._send({"ticks": symbol, "subscribe": 1, "passthrough": {"symbol": symbol}})
 
     async def unsubscribe_interval(self, symbols, interval: str):
         for symbol in symbols:
-            if interval == "1s" and symbol in self._tick_streams:
-                sub_id = self._tick_streams.pop(symbol)
+            if interval == "1s":
+                # The tick stream stays for the quote while the 1m stream is still wanted.
+                self._seconds_wanted.discard(symbol)
                 self._seconds.pop(symbol, None)
-                if sub_id and self._ws is not None:
-                    with contextlib.suppress(Exception):
-                        await self._ws.send(json.dumps({"forget": sub_id}))
+                if symbol not in self._candle_streams:
+                    await self._forget_ticks(symbol)
             elif interval == "1m" and symbol in self._candle_streams:
                 self._candle_streams.discard(symbol)
+                if symbol not in self._seconds_wanted:
+                    await self._forget_ticks(symbol)
                 self._forming.pop(symbol, None)
                 self._daily.pop(symbol, None)
                 for sub_id in self._by_symbol.pop(symbol, set()):
@@ -512,7 +527,15 @@ class DerivAdapter(ProviderAdapter):
                         with contextlib.suppress(Exception):
                             await self._ws.send(json.dumps({"forget": sub_id}))
 
-    def _quote(self, symbol: str, price: Decimal, event_time: float) -> Quote | None:
+    async def _forget_ticks(self, symbol: str) -> None:
+        sub_id = self._tick_streams.pop(symbol, None)
+        if sub_id and self._ws is not None:
+            with contextlib.suppress(Exception):
+                await self._ws.send(json.dumps({"forget": sub_id}))
+
+    def _quote(
+        self, symbol: str, price: Decimal, event_time: float, bid: Decimal | None = None, ask: Decimal | None = None
+    ) -> Quote | None:
         """The live quote, once the day's reference has arrived (a price without the day's change would
         replace the full REST quote in the watchlist)."""
         day = int(event_time) - int(event_time) % 86400
@@ -529,6 +552,8 @@ class DerivAdapter(ProviderAdapter):
             symbol=symbol,
             provider=self.code,
             time=event_time,
+            bid=bid,
+            ask=ask,
             last=price,
             change=change,
             change_percent=pct,
@@ -593,7 +618,8 @@ class DerivAdapter(ProviderAdapter):
         if previous is None or bar.time >= previous.time:
             self._forming[symbol] = bar
             events.append(CandleEvent(symbol, "1m", bar, self.code, event_time=event_time))
-            if (quote := self._quote(symbol, bar.close, event_time)) is not None:
+            # Quotes come from the tick stream (with bid and ask) when there is one.
+            if symbol not in self._tick_streams and (quote := self._quote(symbol, bar.close, event_time)) is not None:
                 events.append(QuoteEvent(quote))
         return events
 
@@ -609,9 +635,16 @@ class DerivAdapter(ProviderAdapter):
             self._tick_streams[symbol] = sub_id
         t = int(tick.get("epoch") or time.time())
         events = []
+        bid, ask = _decimal(tick.get("bid")), _decimal(tick.get("ask"))
+        if bid is not None and ask is not None and ask < bid:
+            bid = ask = None
+        if (quote := self._quote(symbol, price, float(tick.get("epoch") or t), bid, ask)) is not None:
+            events.append(QuoteEvent(quote))
+        if symbol not in self._seconds_wanted:
+            return events
         current = self._seconds.get(symbol)
         if current is not None and t < current.time:
-            return []  # late tick for a finished second
+            return events  # late tick for a finished second
         if current is not None and t > current.time:
             events.append(CandleEvent(symbol, "1s", current.with_closed(True), self.code, event_time=float(t)))
             current = None
