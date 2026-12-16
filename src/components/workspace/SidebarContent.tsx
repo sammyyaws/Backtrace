@@ -12,7 +12,7 @@ import InstrumentInfo from "./InstrumentInfo";
 import Watchlist from "./Watchlist";
 
 /** How often prices refresh while the sidebar is on screen and the tab is focused. */
-const QUOTE_REFRESH_MS = 15_000;
+const QUOTE_REFRESH_MS = 10_000;
 
 type Tab = "watchlist" | "indicators" | "drawings";
 

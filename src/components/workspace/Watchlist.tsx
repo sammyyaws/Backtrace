@@ -145,7 +145,7 @@ export default function Watchlist({ quotes, onSelect, onAddingChange }: Props) {
                   onSelect?.();
                 }}
                 className={clsx(
-                  "grid min-w-0 flex-1 items-center gap-3 px-3 py-1.5 text-left hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40 max-md:py-2.5",
+                  "grid min-w-0 flex-1 items-center gap-x-3 gap-y-0.5 px-3 py-1.5 text-left hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40 max-md:py-2.5",
                   // While editing, the move/remove buttons take the price columns' place.
                   editing ? "grid-cols-1" : "grid-cols-[minmax(0,1fr)_auto_auto]",
                 )}
@@ -153,6 +153,7 @@ export default function Watchlist({ quotes, onSelect, onAddingChange }: Props) {
                 <span className="min-w-0">
                   <span className="block truncate font-medium text-fg">{instrument.symbol}</span>
                   <span className="block truncate text-xs text-muted">{usable ? `${instrument.name} · ${providerLabel(instrument.provider)}` : "no data"}</span>
+
                 </span>
                 {!editing && (
                   <span className="text-right text-[13px] tabular-nums text-fg">
@@ -162,6 +163,17 @@ export default function Watchlist({ quotes, onSelect, onAddingChange }: Props) {
                 {!editing && (
                   <span className={clsx("w-16 text-right text-xs tabular-nums", quote ? changeClass(quote.changePercent) : "text-muted")}>
                     {quote ? formatPercent(quote.changePercent) : "—"}
+                  </span>
+                )}
+                {/* Bid and ask under the row, across its full width, when the provider streams them (Deriv). */}
+                {quote?.bid !== undefined && quote?.ask !== undefined && (
+                  <span className="col-span-full flex gap-3 text-[11px] tabular-nums">
+                    <span className="text-muted">
+                      Bid <span className="text-down">{formatPrice(quote.bid, instrument.pricePrecision)}</span>
+                    </span>
+                    <span className="text-muted">
+                      Ask <span className="text-up">{formatPrice(quote.ask, instrument.pricePrecision)}</span>
+                    </span>
                   </span>
                 )}
               </button>
