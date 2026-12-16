@@ -159,6 +159,11 @@ export function searchInstruments(query: string, options: SearchOptions = {}): I
   return hits.slice(0, limit).map((h) => h.i);
 }
 
+/** Whether any provider's own symbols (Deriv, ...) have loaded, beyond the built-in crypto list. */
+export function hasProviderCatalog(): boolean {
+  return list.length > SEED_INSTRUMENTS.length || list.some((i) => !SEED_INSTRUMENTS.some((s) => s.id === i.id));
+}
+
 /** Asset classes present in the catalog, in display order (for the search filter chips). */
 export function catalogAssetClasses(): AssetClass[] {
   const present = new Set(list.map((i) => i.assetClass));

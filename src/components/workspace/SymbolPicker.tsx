@@ -3,7 +3,7 @@
 import clsx from "clsx";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { MdClose, MdSearch } from "react-icons/md";
-import { ASSET_CLASS_LABELS, catalogAssetClasses, providerLabel, searchInstruments } from "@/lib/market/instruments";
+import { ASSET_CLASS_LABELS, catalogAssetClasses, hasProviderCatalog, providerLabel, searchInstruments } from "@/lib/market/instruments";
 import type { AssetClass, Instrument } from "@/lib/market/types";
 import { useCatalogVersion } from "@/lib/market/useCatalog";
 
@@ -177,6 +177,12 @@ export default function SymbolPicker({
           );
         })}
         {results.length === 0 && <li className="px-3 py-2 text-sm text-muted">{query ? emptyText(query) : "No symbols"}</li>}
+        {results.length < 5 && !hasProviderCatalog() && (
+          <li className="px-3 py-2 text-xs text-muted">
+            Forex, indices and synthetics appear once the SaysTicks server has loaded Deriv&apos;s symbols (run the backend; see its log for
+            &quot;deriv: … symbols&quot;).
+          </li>
+        )}
         {results.length === MAX_RESULTS && <li className="px-3 py-1.5 text-[11px] text-muted">Showing the first {MAX_RESULTS}. Type more to narrow it down.</li>}
       </ul>
     </div>
