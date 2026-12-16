@@ -1,0 +1,183 @@
+"use client";
+
+import clsx from "clsx";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { MdClose, MdSearch } from "react-icons/md";
+import { ASSET_CLASS_LABELS, catalogAssetClasses, providerLabel, searchInstruments } from "@/lib/market/instruments";
+import type { AssetClass, Instrument } from "@/lib/market/types";
+import { useCatalogVersion } from "@/lib/market/useCatalog";
+
+interface Props {
+  onPick: (instrument: Instrument) => void;
+  onClose?: () => void;
+  /** Ids to leave out (e.g. what the watchlist already holds). */
+  exclude?: readonly string[];
+  placeholder?: string;
+  /** Icon at the end of each row (e.g. a "+" when adding to a watchlist). */
+  rowIcon?: ReactNode;
+  /** Tailwind max-height class of the result list. */
+  listClassName?: string;
+  autoFocus?: boolean;
+  /** Shown when nothing matches the typed text (default: "No symbols match …"). */
+  emptyText?: (query: string) => string;
+}
+
+const MAX_RESULTS = 100;
+
+/**
+ * Symbol search used by every symbol box (chart symbol search, watchlist "Add symbol", indicator
+ * symbol fields): filters the catalog as you type and shows each symbol's source (Deriv, Binance, ...).
+ * Arrow keys move through the results, Enter picks, Escape closes.
+ */
+export default function SymbolPicker({
+  onPick,
+  onClose,
+  exclude,
+  placeholder = "Search symbol or name",
+  rowIcon,
+  listClassName = "max-h-80 max-md:max-h-[60dvh]",
+  autoFocus = true,
+  emptyText = (q) => `No symbols match “${q}”`,
+}: Props) {
+  const catalog = useCatalogVersion();
+  const [query, setQuery] = useState("");
+  const [assetClass, setAssetClass] = useState<AssetClass | null>(null);
+  const [active, setActive] = useState(0);
+  const listRef = useRef<HTMLUListElement>(null);
+  const listId = useId();
+
+  const classes = useMemo(
+    () => catalogAssetClasses(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- recompute when the catalog changes
+    [catalog],
+  );
+  const results = useMemo(
+    () => searchInstruments(query, { assetClass, exclude, limit: MAX_RESULTS }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- recompute when the catalog changes
+    [query, assetClass, exclude, catalog],
+  );
+
+  useEffect(() => {
+    listRef.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [active]);
+
+  const pick = (i: Instrument | undefined) => {
+    if (i && i.status === "active") onPick(i);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") onClose?.();
+    else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActive((a) => Math.min(results.length - 1, a + 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive((a) => Math.max(0, a - 1));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      pick(results[active]);
+    }
+  };
+
+  return (
+    <div className="flex min-h-0 flex-col">
+      <div className="flex items-center gap-1 border-b border-line px-2">
+        <MdSearch size={16} className="shrink-0 text-muted" />
+        <input
+          autoFocus={autoFocus}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setActive(0);
+          }}
+          onKeyDown={onKeyDown}
+          placeholder={placeholder}
+          aria-label={placeholder}
+          role="combobox"
+          aria-expanded
+          aria-controls={listId}
+          className="h-9 min-w-0 flex-1 bg-transparent px-1 text-sm text-fg outline-none placeholder:text-muted max-md:text-base"
+        />
+        {query && (
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={() => {
+              setQuery("");
+              setActive(0);
+            }}
+            className="rounded p-1 text-muted hover:bg-hover hover:text-fg"
+          >
+            <MdClose size={14} />
+          </button>
+        )}
+        {onClose && !query && (
+          <button type="button" aria-label="Close" onClick={onClose} className="rounded p-1 text-muted hover:bg-hover hover:text-fg">
+            <MdClose size={16} />
+          </button>
+        )}
+      </div>
+
+      {classes.length > 1 && (
+        <div className="flex gap-1 overflow-x-auto border-b border-line px-2 py-1.5 [scrollbar-width:none]">
+          {[null, ...classes].map((c) => (
+            <button
+              key={c ?? "all"}
+              type="button"
+              onClick={() => {
+                setAssetClass(c);
+                setActive(0);
+              }}
+              className={clsx(
+                "h-6 shrink-0 rounded-full border px-2.5 text-[11px]",
+                assetClass === c ? "border-accent bg-accent text-on-accent" : "border-line text-muted hover:bg-hover hover:text-fg",
+              )}
+            >
+              {c ? ASSET_CLASS_LABELS[c] : "All"}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <ul id={listId} ref={listRef} role="listbox" className={clsx("min-h-0 overflow-y-auto py-1", listClassName)}>
+        {results.map((i, index) => {
+          const usable = i.status === "active";
+          return (
+            <li key={i.id} role="option" aria-selected={index === active} data-index={index}>
+              <button
+                type="button"
+                disabled={!usable}
+                onClick={() => pick(i)}
+                onMouseMove={() => index !== active && setActive(index)}
+                className={clsx(
+                  "flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm disabled:opacity-40 max-md:py-2.5",
+                  index === active ? "bg-hover" : "hover:bg-hover",
+                )}
+              >
+                <span className="min-w-0 flex-1 truncate">
+                  <span className="font-medium text-fg">{i.symbol}</span>
+                  <span className="ml-2 text-xs text-muted">{i.name}</span>
+                </span>
+                <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-muted">
+                  {usable ? (
+                    <>
+                      <span className="max-sm:hidden">{ASSET_CLASS_LABELS[i.assetClass] ?? i.assetClass}</span>
+                      <span className="rounded border border-line px-1.5 py-px text-fg-soft" title={`Data from ${providerLabel(i.provider)}`}>
+                        {providerLabel(i.provider)}
+                      </span>
+                    </>
+                  ) : (
+                    "no data yet"
+                  )}
+                </span>
+                {rowIcon && usable && <span className="shrink-0 text-muted">{rowIcon}</span>}
+              </button>
+            </li>
+          );
+        })}
+        {results.length === 0 && <li className="px-3 py-2 text-sm text-muted">{query ? emptyText(query) : "No symbols"}</li>}
+        {results.length === MAX_RESULTS && <li className="px-3 py-1.5 text-[11px] text-muted">Showing the first {MAX_RESULTS}. Type more to narrow it down.</li>}
+      </ul>
+    </div>
+  );
+}

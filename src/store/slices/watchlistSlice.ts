@@ -1,5 +1,5 @@
 import { createSlice, nanoid, type PayloadAction } from "@reduxjs/toolkit";
-import { INSTRUMENTS } from "@/lib/market/instruments";
+import { SEED_INSTRUMENTS } from "@/lib/market/instruments";
 import { workspaceApplied } from "../actions";
 
 /** A watchlist (SRS §3.5, §7.4): an ordered list of instrument ids. */
@@ -17,7 +17,7 @@ export interface WatchlistState {
 export const DEFAULT_WATCHLIST_ID = "default";
 
 const initialState: WatchlistState = {
-  lists: [{ id: DEFAULT_WATCHLIST_ID, name: "Watchlist", instrumentIds: INSTRUMENTS.map((i) => i.id) }],
+  lists: [{ id: DEFAULT_WATCHLIST_ID, name: "Watchlist", instrumentIds: SEED_INSTRUMENTS.map((i) => i.id) }],
   activeId: DEFAULT_WATCHLIST_ID,
 };
 

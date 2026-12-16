@@ -2,6 +2,8 @@
 
 import clsx from "clsx";
 import { useMemo, useState } from "react";
+import { resolveInstrument } from "@/lib/market/instruments";
+import { useCatalogVersion } from "@/lib/market/useCatalog";
 import { useGetQuotesQuery } from "@/store/api/marketApi";
 import { useAppSelector } from "@/store/hooks";
 import DrawingsPanel from "../drawing/DrawingsPanel";
@@ -28,8 +30,14 @@ export default function SidebarContent({ onSelect }: { onSelect?: () => void }) 
   const indicatorCount = useAppSelector((s) => s.indicators.order.length);
   const listIds = (lists.find((l) => l.id === activeId) ?? lists[0])?.instrumentIds;
 
-  // Sorted so the same set of symbols always hits the same cache entry.
-  const ids = useMemo(() => [...new Set([...(listIds ?? []), currentId])].sort(), [listIds, currentId]);
+  const catalog = useCatalogVersion();
+  // Sorted so the same set of symbols always hits the same cache entry. Placeholders ask for the
+  // listing that stands for them.
+  const ids = useMemo(
+    () => [...new Set([...(listIds ?? []), currentId].map((id) => resolveInstrument(id)?.id ?? id))].sort(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- recompute when the catalog changes
+    [listIds, currentId, catalog],
+  );
   const { data: quotes } = useGetQuotesQuery(ids, { pollingInterval: QUOTE_REFRESH_MS, skipPollingIfUnfocused: true, skip: tab !== "watchlist" });
 
   return (

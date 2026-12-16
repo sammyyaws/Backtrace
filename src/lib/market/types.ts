@@ -24,7 +24,8 @@ export interface Quote {
   volume?: number;
 }
 
-export type AssetClass = "forex" | "commodity" | "index" | "crypto" | "stock";
+/** "synthetic": Deriv's synthetic indices (generated markets, open 24/7). */
+export type AssetClass = "forex" | "commodity" | "index" | "crypto" | "stock" | "synthetic";
 
 export type InstrumentStatus = "active" | "unavailable";
 
@@ -45,4 +46,4 @@ export interface Instrument {
   status: InstrumentStatus;
 }
 
-export type ProviderId = "binance" | "unassigned";
+export type ProviderId = "binance" | "deriv" | "ctrader" | "unassigned";

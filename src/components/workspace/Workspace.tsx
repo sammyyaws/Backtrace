@@ -10,6 +10,7 @@ import DrawingHint from "@/components/drawing/DrawingHint";
 import DrawingLimitNotice from "@/components/drawing/DrawingLimitNotice";
 import FavoritesBar from "@/components/drawing/FavoritesBar";
 import ToolFlyout from "@/components/drawing/ToolFlyout";
+import { loadCatalog } from "@/lib/market/catalog";
 import { useAppSelector } from "@/store/hooks";
 import { useCloudSync, useWorkspaceService } from "@/store/persistence/usePersistence";
 import BottomPanel from "./BottomPanel";
@@ -31,6 +32,11 @@ export default function Workspace() {
   useEffect(() => {
     void service.init().then(() => cloud.start());
   }, [service, cloud]);
+
+  // Every provider's symbols (Deriv, Binance, ...) for the search bars and watchlists.
+  useEffect(() => {
+    void loadCatalog();
+  }, []);
 
   // Wait for the saved state so the chart doesn't load defaults and then reload.
   if (status === "loading") return <WorkspaceSkeleton />;

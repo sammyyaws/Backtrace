@@ -1,5 +1,5 @@
 import { changeClass, formatPercent, formatPrice, formatVolume } from "@/lib/market/format";
-import { getInstrument } from "@/lib/market/instruments";
+import { ASSET_CLASS_LABELS, getInstrument, providerLabel } from "@/lib/market/instruments";
 import { getProvider } from "@/lib/market/providers";
 import type { Quote } from "@/lib/market/types";
 import clsx from "clsx";
@@ -19,9 +19,12 @@ export default function InstrumentInfo({ instrumentId, quote }: { instrumentId: 
     ["24h high", quote ? formatPrice(quote.high, p) : "—"],
     ["24h low", quote ? formatPrice(quote.low, p) : "—"],
     ["24h volume", quote?.volume !== undefined ? formatVolume(quote.volume) : "—"],
-    ["Asset class", instrument.assetClass],
-    ["Exchange", instrument.exchange],
-    ["Data", provider ? `${instrument.provider} · ${DATA_KIND[provider.dataKind]}` : "No provider yet"],
+    ["Asset class", ASSET_CLASS_LABELS[instrument.assetClass] ?? instrument.assetClass],
+    ["Source", instrument.provider === "unassigned" ? "No provider yet" : providerLabel(instrument.provider)],
+    [
+      "Data",
+      provider ? DATA_KIND[provider.dataKind] : instrument.status === "active" ? "Live (SaysTicks server)" : "Not available yet",
+    ],
     ["Session", instrument.tradingSession],
     ["Tick size", String(instrument.tickSize)],
   ];

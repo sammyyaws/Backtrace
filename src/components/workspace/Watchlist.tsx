@@ -4,7 +4,8 @@ import clsx from "clsx";
 import { useState, type FormEvent } from "react";
 import { MdAdd, MdArrowDownward, MdArrowUpward, MdCheck, MdClose, MdDeleteOutline, MdEdit } from "react-icons/md";
 import { formatPercent, formatPrice, changeClass } from "@/lib/market/format";
-import { getInstrument, searchInstruments } from "@/lib/market/instruments";
+import { providerLabel, resolveInstrument } from "@/lib/market/instruments";
+import { useCatalogVersion } from "@/lib/market/useCatalog";
 import type { Quote } from "@/lib/market/types";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setInstrument } from "@/store/slices/chartSlice";
@@ -17,6 +18,7 @@ import {
   renameWatchlist,
   setActiveWatchlist,
 } from "@/store/slices/watchlistSlice";
+import SymbolPicker from "./SymbolPicker";
 import ToolButton from "./ToolButton";
 
 interface Props {
@@ -31,6 +33,7 @@ interface Props {
  */
 export default function Watchlist({ quotes, onSelect }: Props) {
   const dispatch = useAppDispatch();
+  useCatalogVersion();
   const { lists, activeId } = useAppSelector((s) => s.watchlists);
   const currentId = useAppSelector((s) => s.chart.instrumentId);
   const list = lists.find((l) => l.id === activeId) ?? lists[0];
@@ -122,24 +125,25 @@ export default function Watchlist({ quotes, onSelect }: Props) {
           <span className="w-16 text-right">Chg%</span>
         </li>
         {list.instrumentIds.map((id, index) => {
-          const instrument = getInstrument(id);
+          // A placeholder shows the provider listing that stands for it (resolveInstrument).
+          const instrument = resolveInstrument(id);
           if (!instrument) return null;
-          const quote = quotes?.[id];
+          const quote = quotes?.[instrument.id];
           const usable = instrument.status === "active";
           return (
-            <li key={id} className={clsx("flex items-center", id === currentId && "bg-hover")}>
+            <li key={id} className={clsx("flex items-center", instrument.id === currentId && "bg-hover")}>
               <button
                 type="button"
                 disabled={!usable}
                 onClick={() => {
-                  dispatch(setInstrument(id));
+                  dispatch(setInstrument(instrument.id));
                   onSelect?.();
                 }}
                 className="grid min-w-0 flex-1 grid-cols-[1fr_auto_auto] items-center gap-3 px-3 py-1.5 text-left hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40 max-md:py-2.5"
               >
                 <span className="min-w-0">
                   <span className="block font-medium text-fg">{instrument.symbol}</span>
-                  <span className="block truncate text-xs text-muted">{usable ? instrument.name : "no data"}</span>
+                  <span className="block truncate text-xs text-muted">{usable ? `${instrument.name} · ${providerLabel(instrument.provider)}` : "no data"}</span>
                 </span>
                 <span className="text-right tabular-nums text-fg">
                   {quote ? formatPrice(quote.last, instrument.pricePrecision) : "—"}
@@ -233,38 +237,17 @@ function NameForm({
 }
 
 function AddSymbol({ existing, onAdd, onClose }: { existing: string[]; onAdd: (id: string) => void; onClose: () => void }) {
-  const [query, setQuery] = useState("");
-  const results = searchInstruments(query).filter((i) => !existing.includes(i.id));
+  // What the list holds, including the listings its placeholders stand for.
+  const exclude = [...existing, ...existing.map((id) => resolveInstrument(id)?.id ?? id)];
   return (
-    <div>
-      <div className="flex items-center">
-        <input
-          autoFocus
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => e.key === "Escape" && onClose()}
-          placeholder="Search symbol or name"
-          aria-label="Search symbol to add"
-          className="h-9 min-w-0 flex-1 bg-transparent px-3 text-fg outline-none placeholder:text-muted max-md:text-base"
-        />
-        <ToolButton label="Close" onClick={onClose}>
-          <MdClose size={16} />
-        </ToolButton>
-      </div>
-      <ul className="max-h-40 overflow-y-auto border-t border-line">
-        {results.map((i) => (
-          <li key={i.id}>
-            <button type="button" onClick={() => onAdd(i.id)} className="flex w-full items-center justify-between px-3 py-1.5 text-left hover:bg-hover max-md:py-2.5">
-              <span className="min-w-0 truncate">
-                <span className="font-medium text-fg">{i.symbol}</span>
-                <span className="ml-2 text-xs text-muted">{i.name}</span>
-              </span>
-              <MdAdd size={16} className="shrink-0 text-muted" />
-            </button>
-          </li>
-        ))}
-        {results.length === 0 && <li className="px-3 py-2 text-xs text-muted">No more matches</li>}
-      </ul>
-    </div>
+    <SymbolPicker
+      placeholder="Search symbol to add"
+      exclude={exclude}
+      onPick={(i) => onAdd(i.id)}
+      onClose={onClose}
+      rowIcon={<MdAdd size={16} />}
+      emptyText={(q) => `No more symbols match “${q}” (matches already in this list are hidden)`}
+      listClassName="max-h-56 max-md:max-h-[40dvh]"
+    />
   );
 }

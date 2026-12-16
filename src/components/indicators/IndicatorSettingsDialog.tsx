@@ -22,8 +22,10 @@ import {
   type Params,
   type PlotType,
 } from "@/lib/indicators";
-import { INSTRUMENTS } from "@/lib/market/instruments";
+import { getInstrument, providerLabel } from "@/lib/market/instruments";
+import { useCatalogVersion } from "@/lib/market/useCatalog";
 import { ColorButton } from "@/components/drawing/ColorPicker";
+import SymbolPicker from "@/components/workspace/SymbolPicker";
 import ToolButton from "@/components/workspace/ToolButton";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setIndicatorLocked, setIndicatorVisible, updateIndicator } from "@/store/slices/indicatorsSlice";
@@ -154,6 +156,33 @@ function Dialog({ inst }: { inst: IndicatorInstance }) {
  * Inputs
  * --------------------------------------------------------------------------------------------- */
 
+/** A symbol parameter (e.g. a comparison symbol): the shared symbol search in a small dropdown. */
+function InstrumentField({ id, value, onChange }: { id: string; value: string; onChange: (v: ParamValue) => void }) {
+  useCatalogVersion();
+  const [open, setOpen] = useState(false);
+  const current = getInstrument(value);
+  return (
+    <div className="relative">
+      <button id={id} type="button" onClick={() => setOpen((o) => !o)} className={clsx(field, "flex w-44 items-center justify-between gap-2 text-left")}>
+        <span className="truncate">{current ? current.symbol : value || "Choose symbol"}</span>
+        {current && <span className="shrink-0 text-[11px] text-muted">{providerLabel(current.provider)}</span>}
+      </button>
+      {open && (
+        <div className="absolute right-0 top-full z-40 mt-1 w-80 max-w-[90vw] rounded-md border border-line bg-raised shadow-xl">
+          <SymbolPicker
+            listClassName="max-h-60"
+            onPick={(i) => {
+              onChange(i.id);
+              setOpen(false);
+            }}
+            onClose={() => setOpen(false)}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
 const SOURCE_LABELS: Record<string, string> = { open: "Open", high: "High", low: "Low", close: "Close", hl2: "HL2 (H+L)/2", hlc3: "HLC3 (H+L+C)/3", ohlc4: "OHLC4 (O+H+L+C)/4", hlcc4: "Weighted close (H+L+2C)/4" };
 
 function ParamField({ def, value, error, onChange }: { def: ParamDef; value: unknown; error?: string; onChange: (v: ParamValue) => void }) {
@@ -200,11 +229,7 @@ function ParamField({ def, value, error, onChange }: { def: ParamDef; value: unk
       input = <input id={id} type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4 accent-[var(--color-accent)]" />;
       break;
     case "instrument":
-      input = (
-        <select id={id} value={String(value)} onChange={(e) => onChange(e.target.value)} className={field}>
-          {INSTRUMENTS.filter((i) => i.status === "active").map((i) => <option key={i.id} value={i.id}>{i.symbol} · {i.name}</option>)}
-        </select>
-      );
+      input = <InstrumentField id={id} value={String(value ?? "")} onChange={onChange} />;
       break;
   }
   return (

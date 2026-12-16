@@ -13,11 +13,20 @@ export interface LoadCandlesArgs {
   limit?: number;
 }
 
+/**
+ * Timeframes served natively by providers that only the backend talks to (no browser adapter).
+ * Mirrors each backend adapter's `native` map; the rest are built from these by aggregation.
+ */
+const BACKEND_NATIVE: Partial<Record<string, readonly Timeframe[]>> = {
+  deriv: ["1m", "3m", "5m", "15m", "30m", "1H", "2H", "4H", "1D"],
+};
+
 /** Whether a timeframe can be served for an instrument (natively or by aggregation). */
 export function isTimeframeSupported(instrumentId: string, timeframe: Timeframe): boolean {
   const instrument = getInstrument(instrumentId);
-  const provider = instrument && getProvider(instrument.provider);
-  return !!provider && planTimeframe(timeframe, provider.nativeTimeframes) !== null;
+  if (!instrument) return false;
+  const native = getProvider(instrument.provider)?.nativeTimeframes ?? BACKEND_NATIVE[instrument.provider];
+  return !!native && planTimeframe(timeframe, native) !== null;
 }
 
 /**
