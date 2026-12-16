@@ -85,6 +85,7 @@ describe("searchInstruments", () => {
     setCatalog(parseCatalog(BACKEND));
     expect(isTimeframeSupported("deriv:R_75", "1m")).toBe(true);
     expect(isTimeframeSupported("deriv:R_75", "1W")).toBe(true); // built from 1D
-    expect(isTimeframeSupported("deriv:R_75", "1s")).toBe(false);
+    expect(isTimeframeSupported("deriv:R_75", "1s")).toBe(true); // built from ticks by the backend
+    expect(isTimeframeSupported("deriv:R_75", "15s")).toBe(true);
   });
 });

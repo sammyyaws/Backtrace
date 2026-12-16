@@ -18,7 +18,8 @@ export interface LoadCandlesArgs {
  * Mirrors each backend adapter's `native` map; the rest are built from these by aggregation.
  */
 const BACKEND_NATIVE: Partial<Record<string, readonly Timeframe[]>> = {
-  deriv: ["1m", "3m", "5m", "15m", "30m", "1H", "2H", "4H", "1D"],
+  // 1s bars are built from Deriv's ticks by the backend (5s/15s/30s from those).
+  deriv: ["1s", "1m", "3m", "5m", "15m", "30m", "1H", "2H", "4H", "1D"],
 };
 
 /** Whether a timeframe can be served for an instrument (natively or by aggregation). */
@@ -34,8 +35,10 @@ export function isTimeframeSupported(instrumentId: string, timeframe: Timeframe)
  * (it stores history and aggregates timeframes itself), otherwise straight from the provider, aggregating
  * from a smaller native timeframe when the provider doesn't serve it directly.
  */
-// 1000 bars (the provider maximum) gives indicators enough history to warm up (Indicator SRS §13).
-export async function loadCandles({ instrumentId, timeframe, limit = 1000 }: LoadCandlesArgs): Promise<Candle[]> {
+/** Bars per chart load: 5000 1m bars is about 3.5 days (the backend's MARKET_DATA_MAX_CANDLES). */
+export const DEFAULT_CANDLE_LIMIT = 5000;
+
+export async function loadCandles({ instrumentId, timeframe, limit = DEFAULT_CANDLE_LIMIT }: LoadCandlesArgs): Promise<Candle[]> {
   const instrument = getInstrument(instrumentId);
   if (!instrument) throw new Error(`Unknown instrument ${instrumentId}`);
   if (instrument.status !== "active") throw new Error(`${instrument.symbol}: no data provider configured yet`);
