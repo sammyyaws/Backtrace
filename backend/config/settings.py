@@ -225,6 +225,13 @@ CACHES = {
 MARKET_DATA = {
     "BINANCE_API_URL": env("BINANCE_API_URL", "https://api.binance.com/api/v3"),
     "BINANCE_WS_URL": env("BINANCE_WS_URL", "wss://stream.binance.com:9443/stream"),
+    # Deriv: synthetic indices (plus forex, indices, commodities). Public prices need only the app id;
+    # the token is for account features added later. "{app_id}" in the URL is replaced by the app id.
+    "DERIV_WS_URL": env("DERIV_WS_URL", "wss://api.derivws.com/trading/v1/options/ws/public"),
+    "DERIV_APP_ID": env("DERIV_APP_ID"),
+    "DERIV_API_TOKEN": env("DERIV_API_TOKEN"),
+    # Deriv markets brought into the catalog by `manage.py sync_symbols` (crypto comes from Binance).
+    "DERIV_MARKETS": env_list("DERIV_MARKETS", "synthetic_index,derived,basket_index,forex,indices,stock_index,commodities"),
     "TIMEOUT_SECONDS": float(env("MARKET_DATA_TIMEOUT", "8")),
     "MAX_CANDLES": 1000,
     # Kept in the historical repository. Other timeframes are built from these when read.
@@ -253,7 +260,7 @@ MARKET_DATA = {
     "WS_MAX_SUBSCRIPTIONS": int(env("MARKET_DATA_WS_MAX_SUBSCRIPTIONS", "20")),
     "WS_REQUIRE_AUTH": env_bool("MARKET_DATA_WS_REQUIRE_AUTH", False),
     # A close-to-close move larger than this fraction is flagged as an outlier (kept, not dropped).
-    "OUTLIER_THRESHOLDS": {"crypto": 0.25, "forex": 0.05, "commodity": 0.1, "index": 0.1, "stock": 0.25},
+    "OUTLIER_THRESHOLDS": {"crypto": 0.25, "forex": 0.05, "commodity": 0.1, "index": 0.1, "stock": 0.25, "synthetic": 0.25},
 }
 
 # --------------------------------------------------------------------------- live (Channels) and jobs (Celery)
@@ -279,6 +286,7 @@ CELERY_BEAT_SCHEDULE = {
     "marketdata-scan-gaps": {"task": "marketdata.scan_gaps", "schedule": 60 * 60.0},
     "marketdata-refresh-coverage": {"task": "marketdata.refresh_coverage", "schedule": 60 * 60.0},
     "marketdata-retention": {"task": "marketdata.apply_retention", "schedule": 24 * 60 * 60.0},
+    "marketdata-sync-symbols": {"task": "marketdata.sync_symbols", "schedule": 24 * 60 * 60.0},
 }
 # Without a broker, queued jobs wait for `manage.py run_jobs`.
 MARKET_DATA["USE_CELERY"] = bool(CELERY_BROKER_URL) and not env_bool("MARKET_DATA_DISABLE_CELERY", False)

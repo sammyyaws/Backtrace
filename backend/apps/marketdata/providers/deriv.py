@@ -1,0 +1,473 @@
+"""
+Deriv (synthetic indices, plus forex, stock indices and commodities) over Deriv's public WebSocket.
+
+Docs: https://developers.deriv.com/docs/data/ (active_symbols, ticks, ticks_history, forget).
+Public market data needs no login: DERIV_APP_ID identifies the app, DERIV_API_TOKEN is kept for the
+authenticated calls added later (account data, trading) and is not used for prices.
+
+Everything goes through one message format, so history and live share the parsing:
+  active_symbols   {"active_symbols": "brief"}                           -> the symbol catalog
+  ticks_history    {"ticks_history": "R_50", "style": "candles", "granularity": 60, "end": "latest", "count": N}
+                   with "subscribe": 1 the first reply is "candles", then "ohlc" updates on every tick
+  forget           {"forget": "<subscription id>"}                       -> stop one subscription
+
+Field names differ a little between Deriv's API versions (symbol / underlying_symbol, numbers sent as
+strings), so the parsers accept both.
+
+Before public or commercial use, check Deriv's terms for storage, display and redistribution and
+record the outcome on the Provider row (spec §22).
+"""
+
+import asyncio
+import contextlib
+import itertools
+import json
+import logging
+import math
+import time
+from collections.abc import Iterable
+from decimal import Decimal, InvalidOperation
+
+from django.conf import settings
+
+from ..schemas import Candle, CandleEvent, Quote, QuoteEvent
+from .base import ProviderAdapter, ProviderConfig, ProviderError, RateLimited
+
+logger = logging.getLogger("saysticks.marketdata.deriv")
+
+# SaysTicks timeframe -> Deriv candle granularity in seconds (the values ticks_history accepts).
+GRANULARITY = {
+    "1m": 60,
+    "3m": 180,
+    "5m": 300,
+    "15m": 900,
+    "30m": 1800,
+    "1H": 3600,
+    "2H": 7200,
+    "4H": 14400,
+    "1D": 86400,
+}
+_FROM_GRANULARITY = {v: k for k, v in GRANULARITY.items()}
+
+# Deriv market code -> SaysTicks asset class. Markets not listed here are skipped by the catalog sync.
+MARKETS = {
+    "forex": "forex",
+    "synthetic_index": "synthetic",
+    "derived": "synthetic",
+    "basket_index": "synthetic",
+    "indices": "index",
+    "stock_index": "index",
+    "commodities": "commodity",
+    "cryptocurrency": "crypto",
+    "stocks": "stock",
+}
+
+SESSIONS = {"synthetic": "24x7", "crypto": "24x7", "forex": "24x5"}
+
+
+def _decimal(value) -> Decimal | None:
+    if value is None or value == "":
+        return None
+    try:
+        d = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        return None
+    return d if d.is_finite() else None
+
+
+def precision_from_pip(pip) -> int:
+    """Deriv's pip_size is the smallest price step (0.001) in active_symbols, or a number of decimals in
+    price messages (3). Either way: the number of decimals to show."""
+    try:
+        p = float(pip)
+    except (TypeError, ValueError):
+        return 2
+    if p <= 0 or not math.isfinite(p):
+        return 2
+    decimals = round(-math.log10(p)) if p < 1 else int(p) if p == int(p) and p <= 10 else 0
+    return max(0, min(10, decimals))
+
+
+def display_symbol(code: str) -> str:
+    """frxEURUSD -> EURUSD, OTC_NDX -> NDX, cryBTCUSD -> BTCUSD; synthetics (R_50, 1HZ100V) unchanged."""
+    for prefix in ("frx", "OTC_", "cry", "WLD"):
+        if code.startswith(prefix) and len(code) > len(prefix):
+            return code[len(prefix) :]
+    return code
+
+
+def parse_symbol(row: dict) -> dict | None:
+    """One active_symbols entry -> the fields of an Instrument, or None if its market isn't supported."""
+    code = row.get("underlying_symbol") or row.get("symbol")
+    market = row.get("market") or ""
+    asset_class = MARKETS.get(market)
+    if not code or asset_class is None:
+        return None
+    name = row.get("underlying_symbol_name") or row.get("display_name") or code
+    precision = precision_from_pip(row.get("pip_size"))
+    suspended = bool(row.get("is_trading_suspended"))
+    return {
+        "provider_symbol": code,
+        "symbol": display_symbol(code),
+        "name": name,
+        "asset_class": asset_class,
+        "market": market,
+        "submarket": row.get("submarket") or "",
+        "price_precision": precision,
+        "tick_size": f"{10**-precision:.{precision}f}" if precision else "1",
+        "trading_session": SESSIONS.get(asset_class, "exchange"),
+        "suspended": suspended,
+    }
+
+
+def parse_candle(row: dict, closed: bool = True) -> Candle:
+    t = int(row.get("open_time") or row["epoch"])
+    o, h, lo, c = (_decimal(row.get(k)) for k in ("open", "high", "low", "close"))
+    if None in (o, h, lo, c):
+        raise ValueError("candle without prices")
+    return Candle(time=t, open=o, high=h, low=lo, close=c, volume=None, is_closed=closed)
+
+
+def error_of(message: dict) -> ProviderError | None:
+    err = message.get("error")
+    if not err:
+        return None
+    code = err.get("code", "") if isinstance(err, dict) else ""
+    text = err.get("message", "") if isinstance(err, dict) else str(err)
+    if code in ("RateLimit", "TooManyRequests"):
+        return RateLimited("Deriv is rate limiting requests. Try again shortly.", retry_after=10)
+    if code in ("InvalidSymbol", "MarketIsClosed", "InputValidationFailed", "StreamingNotAllowed"):
+        return ProviderError(f"Deriv: {text or code}", status=400)
+    return ProviderError(f"Deriv: {text or code or 'request failed'}")
+
+
+class DerivAdapter(ProviderAdapter):
+    adapter = "deriv"
+    native = GRANULARITY
+    live_intervals = ("1m",)
+    max_per_request = 5000
+    max_stream_symbols = 100
+
+    def __init__(self, config: ProviderConfig | None = None, connector=None):
+        super().__init__(config or ProviderConfig(code="deriv"))
+        cfg = settings.MARKET_DATA
+        creds = self.config.credentials or {}
+        self.app_id = str(creds.get("app_id") or cfg.get("DERIV_APP_ID") or "")
+        self.token = creds.get("api_token") or cfg.get("DERIV_API_TOKEN") or ""
+        url = self.config.ws_url or cfg.get("DERIV_WS_URL") or ""
+        self.ws_url = url.replace("{app_id}", self.app_id or "1089")
+        self.timeout = self.config.timeout or cfg.get("TIMEOUT_SECONDS", 8)
+        self._connector = connector  # tests: (url, headers) -> sync connection with send/recv/close
+        self._ws = None
+        self._ids = itertools.count(1)
+        self._subs: dict[str, str] = {}  # subscription id -> provider symbol
+        self._by_symbol: dict[str, set[str]] = {}
+        self._forming: dict[str, Candle] = {}
+        self._daily: dict[str, dict] = {}  # symbol -> {"day", "prev_close", "high", "low"} for 24h quote fields
+        self._keepalive: asyncio.Task | None = None
+
+    def _headers(self) -> dict:
+        return {"Deriv-App-ID": self.app_id} if self.app_id else {}
+
+    # ------------------------------------------------------------------ request / response
+
+    def _open_sync(self):
+        if self._connector is not None:
+            return self._connector(self.ws_url, self._headers())
+        from websockets.sync.client import connect
+
+        try:
+            return connect(self.ws_url, additional_headers=self._headers(), open_timeout=self.timeout, close_timeout=2)
+        except Exception as exc:  # noqa: BLE001 - any connection failure means the provider is unreachable
+            raise ProviderError("Deriv can't be reached right now.") from exc
+
+    def request(self, payload: dict, conn=None) -> dict:
+        """Send one request and wait for its reply (matched by req_id)."""
+        own = conn is None
+        conn = conn or self._open_sync()
+        req_id = next(self._ids)
+        try:
+            conn.send(json.dumps({**payload, "req_id": req_id}))
+            deadline = time.monotonic() + self.timeout
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise ProviderError("Deriv didn't answer in time.", status=504)
+                try:
+                    raw = conn.recv(timeout=remaining)
+                except TimeoutError as exc:
+                    raise ProviderError("Deriv didn't answer in time.", status=504) from exc
+                except ProviderError:
+                    raise
+                except Exception as exc:  # noqa: BLE001 - a dropped socket
+                    raise ProviderError("Deriv closed the connection.") from exc
+                try:
+                    message = json.loads(raw)
+                except ValueError:
+                    continue
+                if message.get("req_id") not in (None, req_id):
+                    continue
+                if err := error_of(message):
+                    raise err
+                return message
+        finally:
+            if own:
+                with contextlib.suppress(Exception):
+                    conn.close()
+
+    # ------------------------------------------------------------------ catalog
+
+    def list_instruments(self) -> list[dict]:
+        """Every symbol Deriv offers, as Instrument fields (unsupported markets left out)."""
+        reply = self.request({"active_symbols": "brief"})
+        rows = reply.get("active_symbols") or []
+        out, skipped = [], set()
+        for row in rows:
+            parsed = parse_symbol(row) if isinstance(row, dict) else None
+            if parsed is None:
+                skipped.add(str(row.get("market") if isinstance(row, dict) else "?"))
+                continue
+            out.append(parsed)
+        if skipped:
+            logger.info("Deriv markets not mapped to an asset class: %s", ", ".join(sorted(skipped)))
+        return out
+
+    # ------------------------------------------------------------------ history
+
+    def get_historical_data(self, symbol, timeframe, *, start, end, limit):
+        granularity = GRANULARITY.get(timeframe)
+        if granularity is None:
+            raise ProviderError(f"Deriv doesn't serve {timeframe} bars.", status=400)
+        payload: dict = {
+            "ticks_history": symbol,
+            "style": "candles",
+            "granularity": granularity,
+            "end": str(int(end)) if end is not None else "latest",
+            "count": max(1, min(limit, self.max_per_request)),
+            "adjust_start_time": 1,
+        }
+        if start is not None:
+            payload["start"] = int(start)
+        reply = self.request(payload)
+        try:
+            candles = [parse_candle(r) for r in reply.get("candles") or []]
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ProviderError("Deriv returned data in an unexpected format.") from exc
+        candles.sort(key=lambda c: c.time)
+        if start is not None:
+            candles = [c for c in candles if c.time >= start]
+        if end is not None:
+            candles = [c for c in candles if c.time <= end]
+        return candles[-limit:]
+
+    def get_latest_quotes(self, symbols: Iterable[str]) -> dict[str, Quote]:
+        """Deriv has no 24h ticker: today's daily candle against yesterday's close."""
+        symbols = sorted(set(symbols))
+        if not symbols:
+            return {}
+        out: dict[str, Quote] = {}
+        conn = self._open_sync()
+        try:
+            for symbol in symbols:
+                try:
+                    reply = self.request(
+                        {"ticks_history": symbol, "style": "candles", "granularity": 86400, "end": "latest", "count": 2}, conn=conn
+                    )
+                    bars = sorted((parse_candle(r) for r in reply.get("candles") or []), key=lambda c: c.time)
+                except ProviderError as exc:
+                    if isinstance(exc, RateLimited):
+                        break
+                    continue
+                except (KeyError, TypeError, ValueError):
+                    continue
+                if not bars:
+                    continue
+                today = bars[-1]
+                prev_close = bars[-2].close if len(bars) > 1 else today.open
+                change = today.close - prev_close
+                pct = (change / prev_close * 100) if prev_close else None
+                out[symbol] = Quote(
+                    symbol=symbol,
+                    provider=self.code,
+                    time=time.time(),
+                    last=today.close,
+                    change=change,
+                    change_percent=pct,
+                    high=today.high,
+                    low=today.low,
+                )
+        finally:
+            with contextlib.suppress(Exception):
+                conn.close()
+        return out
+
+    # ------------------------------------------------------------------ live
+
+    async def connect(self):
+        import websockets
+
+        await self.disconnect()
+        try:
+            self._ws = await websockets.connect(
+                self.ws_url, additional_headers=self._headers(), ping_interval=20, ping_timeout=20, max_queue=4096, open_timeout=15
+            )
+        except Exception as exc:  # noqa: BLE001
+            raise ProviderError("Deriv can't be reached right now.") from exc
+        # Deriv drops connections that send nothing for a while; a ping message keeps it open.
+        self._keepalive = asyncio.create_task(self._ping_loop())
+
+    async def _ping_loop(self):
+        with contextlib.suppress(asyncio.CancelledError, Exception):
+            while self._ws is not None:
+                await asyncio.sleep(30)
+                await self._ws.send(json.dumps({"ping": 1}))
+
+    async def disconnect(self):
+        if self._keepalive is not None:
+            self._keepalive.cancel()
+            self._keepalive = None
+        if self._ws is not None:
+            ws, self._ws = self._ws, None
+            with contextlib.suppress(Exception):
+                await ws.close()
+        self._subs.clear()
+        self._by_symbol.clear()
+        self._forming.clear()
+        self._daily.clear()
+
+    async def subscribe(self, symbols, intervals=("1m",)):
+        if self._ws is None:
+            raise ProviderError("Deriv stream isn't connected.")
+        for symbol in symbols:
+            if symbol in self._by_symbol:
+                continue
+            self._by_symbol[symbol] = set()
+            # One 1-minute candle stream per symbol: every tick updates the forming bar (and the quote).
+            await self._ws.send(
+                json.dumps(
+                    {
+                        "ticks_history": symbol,
+                        "style": "candles",
+                        "granularity": 60,
+                        "end": "latest",
+                        "count": 1,
+                        "subscribe": 1,
+                        "req_id": next(self._ids),
+                        "passthrough": {"symbol": symbol},
+                    }
+                )
+            )
+            # Today's and yesterday's daily bars, so live quotes carry the day's change, high and low.
+            await self._ws.send(
+                json.dumps(
+                    {
+                        "ticks_history": symbol,
+                        "style": "candles",
+                        "granularity": 86400,
+                        "end": "latest",
+                        "count": 2,
+                        "req_id": next(self._ids),
+                        "passthrough": {"symbol": symbol, "daily": 1},
+                    }
+                )
+            )
+            await asyncio.sleep(0.05)
+
+    def _quote(self, symbol: str, price: Decimal, event_time: float) -> Quote | None:
+        """The live quote, once the day's reference has arrived (a price without the day's change would
+        replace the full REST quote in the watchlist)."""
+        day = int(event_time) - int(event_time) % 86400
+        ref = self._daily.get(symbol)
+        if ref is None:
+            return None
+        if day > ref["day"]:  # a new UTC day: yesterday's last price is the new reference
+            ref.update(day=day, prev_close=ref.get("last") or ref["prev_close"], high=price, low=price)
+        ref["high"], ref["low"], ref["last"] = max(ref["high"], price), min(ref["low"], price), price
+        prev = ref["prev_close"]
+        change = price - prev if prev else None
+        pct = change / prev * 100 if prev else None
+        return Quote(
+            symbol=symbol,
+            provider=self.code,
+            time=event_time,
+            last=price,
+            change=change,
+            change_percent=pct,
+            high=ref["high"],
+            low=ref["low"],
+        )
+
+    async def unsubscribe(self, symbols):
+        for symbol in symbols:
+            ids = self._by_symbol.pop(symbol, set())
+            self._forming.pop(symbol, None)
+            self._daily.pop(symbol, None)
+            for sub_id in ids:
+                self._subs.pop(sub_id, None)
+                if self._ws is not None:
+                    with contextlib.suppress(Exception):
+                        await self._ws.send(json.dumps({"forget": sub_id}))
+
+    def _handle(self, message: dict):
+        """One stream message -> events (a closed bar, the forming bar, a quote)."""
+        kind = message.get("msg_type")
+        sub_id = (message.get("subscription") or {}).get("id")
+        if err := message.get("error"):
+            symbol = ((message.get("echo_req") or {}).get("passthrough") or {}).get("symbol")
+            logger.warning("Deriv stream error for %s: %s", symbol or "?", err)
+            if symbol:
+                self._by_symbol.pop(symbol, None)
+            return []
+        if kind == "candles":
+            echo = message.get("echo_req") or {}
+            passthrough = echo.get("passthrough") or {}
+            symbol = passthrough.get("symbol") or echo.get("ticks_history")
+            if passthrough.get("daily"):
+                bars = sorted((parse_candle(r) for r in message.get("candles") or []), key=lambda c: c.time)
+                if symbol and bars:
+                    today = bars[-1]
+                    prev = bars[-2].close if len(bars) > 1 else today.open
+                    self._daily[symbol] = {"day": today.time, "prev_close": prev, "high": today.high, "low": today.low, "last": today.close}
+                return []
+            if symbol and sub_id:
+                self._subs[sub_id] = symbol
+                self._by_symbol.setdefault(symbol, set()).add(sub_id)
+            rows = message.get("candles") or []
+            if symbol and rows:
+                last = parse_candle(rows[-1], closed=False)
+                self._forming[symbol] = last
+                return [CandleEvent(symbol=symbol, timeframe="1m", candle=last, provider=self.code, event_time=time.time())]
+            return []
+        if kind != "ohlc":
+            return []
+        ohlc = message.get("ohlc") or {}
+        symbol = self._subs.get(sub_id or ohlc.get("id")) or ohlc.get("symbol") or ohlc.get("underlying_symbol")
+        timeframe = _FROM_GRANULARITY.get(int(ohlc.get("granularity") or 60))
+        if not symbol or timeframe != "1m":
+            return []
+        bar = parse_candle(ohlc, closed=False)
+        event_time = float(ohlc.get("epoch") or time.time())
+        events = []
+        previous = self._forming.get(symbol)
+        if previous is not None and bar.time > previous.time:
+            # A new minute started: the previous bar is final.
+            events.append(CandleEvent(symbol, "1m", previous.with_closed(True), self.code, event_time=event_time))
+        if previous is None or bar.time >= previous.time:
+            self._forming[symbol] = bar
+            events.append(CandleEvent(symbol, "1m", bar, self.code, event_time=event_time))
+            if (quote := self._quote(symbol, bar.close, event_time)) is not None:
+                events.append(QuoteEvent(quote))
+        return events
+
+    async def stream(self):
+        if self._ws is None:
+            raise ProviderError("Deriv stream isn't connected.")
+        async for raw in self._ws:
+            try:
+                message = json.loads(raw)
+                events = self._handle(message)
+            except (ValueError, KeyError, TypeError, ArithmeticError):
+                logger.warning("Unreadable Deriv message: %.200s", raw)
+                continue
+            for event in events:
+                yield event

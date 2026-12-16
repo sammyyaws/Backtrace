@@ -14,6 +14,7 @@ class Instrument(models.Model):
         INDEX = "index"
         CRYPTO = "crypto"
         STOCK = "stock"
+        SYNTHETIC = "synthetic"  # Deriv's synthetic indices (generated markets, open 24/7)
 
     class Status(models.TextChoices):
         ACTIVE = "active"  # data is available

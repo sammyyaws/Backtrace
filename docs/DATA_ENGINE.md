@@ -50,9 +50,25 @@ is the code that speaks the provider's API (`providers/binance.py`, `providers/m
 A **listing** (`ProviderInstrument`) says "provider X calls instrument Y by symbol Z", so one
 instrument can have several providers without being duplicated.
 
-Seeded: `binance` (enabled, crypto) and `mock` (disabled; deterministic simulated data for development
-and tests, always marked `simulated: true`). Every instrument whose `provider` field names a registered
-provider gets a listing automatically.
+Seeded: `binance` (enabled, crypto), `deriv` (enabled: synthetic indices, plus forex, stock indices
+and commodities) and `mock` (disabled; deterministic simulated data for development and tests, always
+marked `simulated: true`). Every instrument whose `provider` field names a registered provider gets a
+listing automatically.
+
+### Deriv and symbol catalogs
+
+`providers/deriv.py` talks to Deriv's public WebSocket (no login: `DERIV_APP_ID` identifies the app;
+`DERIV_API_TOKEN` is kept for account features later and is not sent for prices). History is
+`ticks_history` with `style: candles` (1m–4H and 1D native, the rest aggregated); live data is one
+subscribed 1m candle stream per symbol, whose updates arrive on every tick. Deriv has no 24h ticker,
+so quotes compare today's daily bar with yesterday's close.
+
+Adapters that can list what they offer implement `list_instruments()`. `python manage.py sync_symbols`
+(all such providers, or `--provider deriv`) turns that into Instruments `"<provider>:<symbol>"`
+(e.g. `deriv:R_75`, `deriv:frxEURUSD`) with listings, so they appear in search at once. It runs when
+the API container starts and daily from Celery beat; symbols a provider drops become `unavailable`
+(never deleted). `DERIV_MARKETS` chooses which Deriv markets are brought in (crypto comes from
+Binance). Search hides an `unassigned:` placeholder once a provider lists the same symbol.
 
 **Adapter contract** (`providers/base.py`): `get_historical_data`, `get_latest_quote(s)`, `connect`,
 `disconnect`, `subscribe`, `unsubscribe`, `stream`. Adapters return canonical `Candle`, `Quote`,
@@ -251,6 +267,9 @@ Commands: `run_feeds`, `run_jobs [--loop]`, `preload [--run]`,
 | `MARKET_DATA_STALE_SECONDS` / `MARKET_DATA_FAILOVER_SECONDS` | 30 / 60 | |
 | `MARKET_DATA_WS_MAX_SUBSCRIPTIONS` / `MARKET_DATA_WS_REQUIRE_AUTH` | 20 / false | |
 | `BINANCE_API_URL` / `BINANCE_WS_URL` | Binance global | Some regions need other endpoints |
+| `DERIV_APP_ID` / `DERIV_API_TOKEN` | — | From developers.deriv.com. The token isn't used for prices. |
+| `DERIV_WS_URL` | `wss://api.derivws.com/trading/v1/options/ws/public` | `{app_id}` is replaced by the app id |
+| `DERIV_MARKETS` | synthetics, forex, indices, commodities | Deriv markets brought into the catalog |
 
 ## How this differs from the spec
 
@@ -274,12 +293,11 @@ Changes made to fit the existing project or to close gaps in the spec:
 
 ## Not done yet
 
-- **A forex / index / commodity provider.** EURUSD, XAUUSD, NAS100 etc. are still `unassigned`.
-  FXCM's public API status and terms need checking before writing that adapter; the mock can stand in
-  for frontend work (enable it and add listings).
+- **cTrader (Pepperstone) adapter** for forex and index CFDs, once the Open API application is approved.
+  Until then Deriv serves forex and indices.
 - **Frontend switch-over.** The chart still calls Binance directly. Point `loadCandles` / `loadQuotes`
   at `/api/market-data/` and add a WebSocket client for live updates (protocol above).
 - **Exchange holiday calendars** for `exchange` sessions.
 - **Tick storage.** The schema has `supports_ticks`; no tick table yet (wait for a backtesting need).
 - **Partitioning.** Ready (time is in the key); worth doing past tens of millions of rows.
-- **Licensing review** for Binance before public launch, recorded on its Provider row.
+- **Licensing review** for Binance and Deriv before public launch, recorded on their Provider rows.

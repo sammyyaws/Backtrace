@@ -44,3 +44,11 @@ def apply_retention() -> int:
 @shared_task(name="marketdata.refresh_coverage")
 def refresh_coverage() -> int:
     return jobs.refresh_coverage()
+
+
+@shared_task(name="marketdata.sync_symbols")
+def sync_symbols() -> list[str]:
+    """Refresh every provider's symbol catalog (new symbols appear in search, delisted ones go unavailable)."""
+    from .symbols import sync_all
+
+    return [str(r) for r in sync_all()]
