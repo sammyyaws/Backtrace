@@ -1,6 +1,6 @@
 import { API_URL } from "@/lib/auth/api";
 import { setCatalog } from "./instruments";
-import { marketSource } from "./source";
+import { marketSource, onBackendAvailable } from "./source";
 import type { AssetClass, Instrument, InstrumentStatus } from "./types";
 
 /**
@@ -82,8 +82,18 @@ export function loadCatalog(): Promise<void> {
     const cached = readCache();
     if (cached.length > 0) setCatalog(cached);
     if ((await marketSource()) !== "backend") {
-      // Without the backend only the browser's own providers work: back to the seed list.
+      // Without the backend only the browser's own providers work: back to the seed list, until the
+      // backend answers (it may still be starting).
       if (cached.length > 0) setCatalog([]);
+      const stop = onBackendAvailable(() => {
+        stop();
+        void fetchCatalog().then((fresh) => {
+          if (fresh) {
+            setCatalog(fresh);
+            writeCache(fresh);
+          }
+        });
+      });
       return;
     }
     const fresh = await fetchCatalog();

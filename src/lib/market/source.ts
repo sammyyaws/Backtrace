@@ -18,6 +18,37 @@ const PROBE_TIMEOUT_MS = 3000;
 
 let resolved: Promise<MarketSource> | null = null;
 
+/**
+ * A backend that wasn't answering yet (still starting, or briefly down) is asked again for a while,
+ * so a page opened too early switches to it instead of staying on browser-only data.
+ */
+const RETRY_MS = 10_000;
+const RETRIES = 18; // three minutes
+const backendListeners = new Set<() => void>();
+let retrying = false;
+
+function retryProbe(attempt = 1): void {
+  if (attempt > RETRIES) {
+    retrying = false;
+    return;
+  }
+  setTimeout(async () => {
+    if ((await probe()) === "backend") {
+      retrying = false;
+      resolved = Promise.resolve("backend");
+      for (const listener of backendListeners) listener();
+      return;
+    }
+    retryProbe(attempt + 1);
+  }, RETRY_MS);
+}
+
+/** Called once if the backend becomes reachable after the page decided it wasn't. */
+export function onBackendAvailable(listener: () => void): () => void {
+  backendListeners.add(listener);
+  return () => backendListeners.delete(listener);
+}
+
 async function probe(): Promise<MarketSource> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
@@ -40,7 +71,15 @@ async function probe(): Promise<MarketSource> {
 /** The market data source for this page load (decided once, then reused). */
 export function marketSource(): Promise<MarketSource> {
   if (CONFIGURED === "backend" || CONFIGURED === "direct") return Promise.resolve(CONFIGURED);
-  resolved ??= probe();
+  if (!resolved) {
+    resolved = probe();
+    void resolved.then((source) => {
+      if (source === "direct" && !retrying && typeof window !== "undefined") {
+        retrying = true;
+        retryProbe();
+      }
+    });
+  }
   return resolved;
 }
 
