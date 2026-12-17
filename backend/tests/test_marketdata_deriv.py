@@ -374,3 +374,34 @@ def test_live_messages_become_bars_and_quotes():
     bars = [e for e in adapter._handle(nxt) if isinstance(e, CandleEvent)]
     assert bars[0].candle.time == t0 and bars[0].candle.is_closed and bars[0].candle.close == Decimal("11.5")
     assert bars[1].candle.time == t0 + 60 and not bars[1].candle.is_closed
+
+
+@pytest.mark.django_db
+def test_sync_command_carries_on_past_an_unreachable_provider():
+    """Binance failing must not stop Deriv's symbols from being refreshed."""
+    from io import StringIO
+
+    from django.core.management import call_command
+    from django.core.management.base import CommandError
+
+    class Unreachable:
+        def __init__(self, *a, **k):
+            pass
+
+        def list_instruments(self):
+            raise ProviderError("Binance can't be reached right now.")
+
+    adapter, _ = adapter_with()
+    registry.register("binance", Unreachable)
+    registry.register("deriv", lambda *a: adapter)
+    registry.register("dukascopy", Unreachable)
+    err = StringIO()
+    try:
+        with pytest.raises(CommandError, match="binance"):
+            call_command("sync_symbols", stdout=StringIO(), stderr=err)
+        assert Instrument.objects.filter(provider="deriv").exists()  # still synced
+        assert "already in the catalog are kept" in err.getvalue()
+    finally:
+        for code in ("binance", "deriv", "dukascopy"):
+            registry._overrides.pop(code, None)
+        registry.clear_cache()

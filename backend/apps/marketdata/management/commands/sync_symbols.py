@@ -22,9 +22,19 @@ class Command(BaseCommand):
         if not providers:
             self.stdout.write("No enabled provider can list its symbols.")
             return
+        # Each provider on its own: one that can't be reached doesn't stop the others.
+        failed = []
         for provider in providers:
             try:
                 result = sync_provider(provider)
             except ProviderError as exc:
-                raise CommandError(f"{provider.code}: {exc}") from exc
+                failed.append(provider.code)
+                self.stderr.write(self.style.ERROR(f"{provider.code}: {exc} (its symbols already in the catalog are kept)"))
+                continue
+            except Exception as exc:  # noqa: BLE001 - report it and carry on with the next provider
+                failed.append(provider.code)
+                self.stderr.write(self.style.ERROR(f"{provider.code}: symbol sync failed: {exc!r}"))
+                continue
             self.stdout.write(self.style.SUCCESS(str(result)))
+        if failed:
+            raise CommandError(f"Symbol sync failed for: {', '.join(failed)}")
