@@ -14,6 +14,7 @@ Interactive API docs (OpenAPI): `http://localhost:8000/api/docs/` while the serv
 | `apps/watchlists` | Watchlists and their ordered instruments |
 | `apps/workspaces` | Workspaces, charts, indicators, drawings; snapshot load/save; bulk drawing sync |
 | `apps/backtesting` | Backtesting sessions, simulated orders, trades and fills, statistics ([BACKTESTING.md](BACKTESTING.md)) |
+| `apps/journal` | Trading journal: trades, notes, screenshots, emotions, mistakes, reviews, analytics, reports ([JOURNAL.md](JOURNAL.md)) |
 | `apps/marketdata` | The Data Engine: providers, historical repository, coverage, background jobs, live feeds, WebSockets ([DATA_ENGINE.md](DATA_ENGINE.md)) |
 | `apps/core` | Shared pieces: ids, JSON validation, CSRF check, error format, trailing-slash middleware, health |
 
@@ -170,6 +171,10 @@ coverage, provider health and a WebSocket for live updates. Full reference: [DAT
 
 `/api/backtesting/sessions/...` (signed in, own sessions only): sessions, state, advance, orders, trades,
 statistics. See [BACKTESTING.md](BACKTESTING.md).
+
+### Journal
+
+`/api/journal/...` (signed in, own records only). See [JOURNAL.md](JOURNAL.md).
 
 ### Other
 

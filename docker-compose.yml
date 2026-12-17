@@ -45,6 +45,9 @@ services:
       REDIS_URL: redis://redis:6379/0
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,api
       FRONTEND_ORIGINS: http://localhost:3000
+      MEDIA_ROOT: /app/media
+    volumes:
+      - media:/app/media  # journal screenshots
     ports:
       - "8000:8000"
 
@@ -85,3 +88,4 @@ services:
 
 volumes:
   pgdata:
+  media:

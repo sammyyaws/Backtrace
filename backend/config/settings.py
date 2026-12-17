@@ -73,6 +73,7 @@ INSTALLED_APPS = [
     "apps.workspaces",
     "apps.marketdata",
     "apps.backtesting",
+    "apps.journal",
 ]
 
 MIDDLEWARE = [
@@ -312,6 +313,13 @@ USE_TZ = True
 # so nothing goes stale after a Django upgrade or a code change.
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# Uploaded files (journal screenshots). Never served as public static files: the API hands them out
+# only to their owner (apps/journal/views.py ScreenshotImage). In Docker, MEDIA_ROOT is a volume.
+# Object storage (S3 and alike) can replace the default backend here without code changes.
+MEDIA_ROOT = Path(env("MEDIA_ROOT", str(BASE_DIR / "media")))
+MEDIA_URL = "/media/"
+JOURNAL_MAX_IMAGE_BYTES = int(env("JOURNAL_MAX_IMAGE_BYTES", str(8 * 1024 * 1024)))
+DATA_UPLOAD_MAX_MEMORY_SIZE = JOURNAL_MAX_IMAGE_BYTES + 1024 * 1024
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},

@@ -5,6 +5,7 @@ from . import views
 S = "sessions/<str:key>/"
 
 urlpatterns = [
+    path("compare/", views.SessionCompare.as_view(), name="backtest-compare"),
     path("sessions/", views.SessionList.as_view(), name="backtest-session-list"),
     path(S, views.SessionDetail.as_view(), name="backtest-session-detail"),
     path(S + "open/", views.SessionOpen.as_view(), name="backtest-session-open"),
@@ -21,5 +22,6 @@ urlpatterns = [
     path(S + "trades/<int:number>/", views.TradeDetail.as_view(), name="backtest-trade"),
     path(S + "trades/<int:number>/close/", views.TradeClose.as_view(), name="backtest-trade-close"),
     path(S + "statistics/", views.SessionStatistics.as_view(), name="backtest-statistics"),
+    path(S + "equity-curve/", views.SessionEquityCurve.as_view(), name="backtest-equity-curve"),
     path(S + "balance-curve/", views.SessionBalanceCurve.as_view(), name="backtest-balance-curve"),
 ]

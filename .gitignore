@@ -16,3 +16,6 @@ backend/staticfiles/
 
 # Redis snapshots from local runs
 dump.rdb
+
+# Uploaded files (journal screenshots)
+backend/media/

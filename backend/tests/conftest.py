@@ -107,3 +107,30 @@ def staff_client(make_user):
     c = APIClient()
     login(c, staff.email)
     return c
+
+
+@pytest.fixture
+def market(monkeypatch, db):
+    """Instruments for BTC, ETH and USDJPY, and market data from tests/fake_market.py."""
+    from apps.backtesting import engine
+    from apps.instruments.models import Instrument
+
+    from .fake_market import BTC, ETH, USDJPY, FakeMarket
+
+    for iid, symbol, cls, tick in [
+        (BTC, "BTCUSD", "crypto", "0.01"),
+        (ETH, "ETHUSD", "crypto", "0.01"),
+        (USDJPY, "USDJPY", "forex", "0.001"),
+    ]:
+        Instrument.objects.update_or_create(
+            id=iid,
+            defaults={
+                "symbol": symbol, "provider_symbol": iid.split(":")[1], "name": symbol, "asset_class": cls,
+                "exchange": iid.split(":")[0], "provider": iid.split(":")[0], "price_precision": 3, "tick_size": tick,
+                "trading_session": "24x7", "status": "active",
+            },
+        )  # fmt: skip
+    fake = FakeMarket()
+    monkeypatch.setattr(engine.market, "get_candles", fake.get_candles)
+    monkeypatch.setattr(engine.market, "max_candles", lambda: 5000)
+    return fake

@@ -123,6 +123,7 @@ class Engine:
 
     session: BacktestSession
     events: list[Event] = field(default_factory=list)
+    touched: dict[int, BacktestPosition] = field(default_factory=dict)
     _symbols: dict[str, object] = field(default_factory=dict)
     _prices: dict[tuple[str, int], tuple[Decimal, int] | None] = field(default_factory=dict)
     _rates: dict[tuple[str, int], Decimal] = field(default_factory=dict)
@@ -313,6 +314,7 @@ class Engine:
             # The initial risk is kept once set: later adds only raise it.
             p.risk_amount = risk if p.risk_amount is None else max(p.risk_amount, risk)
         p.save()
+        self.touched[p.pk] = p
 
         self.session.balance -= commission
         BacktestExecution.objects.create(
@@ -366,6 +368,7 @@ class Engine:
                 o.status, o.cancelled_at, o.reject_reason = BacktestOrder.Status.CANCELLED, t, "The trade was closed."
                 o.save()
         p.save()
+        self.touched[p.pk] = p
 
         self.session.balance += pnl - commission
         ex = BacktestExecution.objects.create(
@@ -537,6 +540,7 @@ class Engine:
         if "setup" in changes:
             p.setup = changes["setup"]
         p.save()
+        self.touched[p.pk] = p
         return p
 
     def close(self, p: BacktestPosition, quantity: Decimal | None, key: str = "") -> BacktestPosition:
@@ -685,11 +689,17 @@ class Engine:
 
 
 def run(session: BacktestSession, fn):
-    """Runs fn(engine) on the session, locked, in one transaction; returns (result, engine)."""
+    """Runs fn(engine) on the session, locked, in one transaction; returns (result, engine).
+    Trades it opened, changed or closed are brought into the journal in the same transaction."""
+    from apps.journal.sync import sync_position
+
     with transaction.atomic():
         engine = Engine.locked(session.pk)
         result = fn(engine)
         engine.session.save()
+        for p in engine.touched.values():
+            p.session = engine.session
+            sync_position(p)
     return result, engine
 
 

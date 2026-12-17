@@ -81,24 +81,29 @@ does nothing new.
 Trading responses return the new state plus `events` (fills, stop-losses, take-profits, rejected orders).
 Errors: 400 with `detail` (shown to the trader as is), 503 when history for the range is still loading.
 
+## Journal side
+
+Documentation of backtest trades lives in the journal (`apps/journal`, [JOURNAL.md](JOURNAL.md)): every
+position has a JournalTrade (source BACKTEST) kept in sync by `apps/journal/sync.py` in the same
+transaction as the fill. Notes, screenshots (with structured annotations), emotions, mistakes, ratings
+and reviews are written there; session notes are journal notes linked to the session with a replay time.
+
+| | |
+|---|---|
+| `sessions/{id}/equity-curve/` GET | balance and equity (open trades valued at bar closes) over time, equity drawdown |
+| `compare/?ids=a,b` GET | spec 6.5 figures side by side |
+| Export | `/api/journal/reports/export/?backtestSession={id}&type=csv|xlsx|pdf` |
+
 ## Status against the spec
 
-Done (phase 1 and 2, plus most of 3):
-sessions with all spec settings and statuses; multi-symbol replay with no look-ahead; speeds 0.25×–50×;
-market, limit and stop orders; SL/TP; partial close; adding to trades; hedging; margin; spread,
-commission, slippage; idempotent requests; session statistics; balance and drawdown curve; review mode;
-resume where you left off.
-
-Not yet:
-* Equity curve with unrealized P/L over time, session comparison (5.3, 6.5)
-* Screenshots, notes, annotations, emotions, mistakes, ratings, reviews, strategies (7–9)
-* Trade filters by strategy / setup / emotion / mistake (10)
-* Trading Journal Engine and sync (11, journal spec)
-* Export of results; session snapshots (12.12); swap / overnight fees; versioned `/api/v1/` paths
-  (all APIs here use `/api/`, the project's convention)
+All sections are built. Left for later: swap / overnight fees, versioned `/api/v1/` paths (the project
+uses `/api/`), and stored session snapshots (12.12): the session row, positions, orders and fills are
+the saved state, written in one transaction per change, so a reload resumes exactly.
 
 ## Tests
 
 `tests/test_backtesting.py` replaces market data with a fake feed and checks each rule above: fills at
 the ask, gaps, stop-before-target, pending triggers with slippage, partial close, adds, margin, currency
 conversion, idempotency, no trading on already-seen candles, statistics, completion, privacy.
+`tests/test_journal.py` covers the journal and the backtest sync. The fake feed is `tests/fake_market.py`
+(fixture `market` in conftest).

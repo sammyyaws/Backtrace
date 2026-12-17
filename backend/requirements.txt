@@ -18,3 +18,7 @@ celery==5.7.0
 redis==8.2.1
 packaging==26.4  # needed by Celery's Redis transport (kombu), which doesn't declare it
 cryptography==50.0.1
+# Journal: screenshot uploads (ImageField) and report exports
+pillow==13.0.0.post1
+XlsxWriter==3.2.9
+reportlab==5.0.1

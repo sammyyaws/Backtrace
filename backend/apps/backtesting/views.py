@@ -28,6 +28,8 @@ Replay and trading (everything at the session clock; see engine.py)
 Statistics
   GET    sessions/{id}/statistics/
   GET    sessions/{id}/balance-curve/  balance and drawdown after each fill
+  GET    sessions/{id}/equity-curve/   balance and equity (open trades valued) over time, equity drawdown
+  GET    compare/?ids=a,b,c            the same figures for several sessions
 
 Trading requests carry `at`, the clock the trader acted at. The engine first runs up to it, so fills
 triggered before then happen first; an `at` before what was already processed is refused (the trader
@@ -374,3 +376,23 @@ class SessionStatistics(APIView):
 class SessionBalanceCurve(APIView):
     def get(self, request, key):
         return Response(stats.balance_curve(_session(request, key)))
+
+
+class SessionEquityCurve(APIView):
+    def get(self, request, key):
+        try:
+            return Response(stats.equity_curve(_session(request, key)))
+        except engine.DataNotReady as e:
+            return Response({"detail": str(e)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+
+class SessionCompare(APIView):
+    def get(self, request):
+        keys = [k for k in request.query_params.get("ids", "").split(",") if k][:10]
+        if len(keys) < 2:
+            raise ValidationError({"ids": "Pick at least two sessions."})
+        found = {s.key: s for s in _sessions(request.user).filter(key__in=keys)}
+        missing = [k for k in keys if k not in found]
+        if missing:
+            return Response({"detail": "Unknown session."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(stats.comparison([found[k] for k in keys]))
