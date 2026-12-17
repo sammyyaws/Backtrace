@@ -27,6 +27,8 @@ interface Props {
   autoFocus?: boolean;
   /** Shown when nothing matches the typed text (default: "No symbols match …"). */
   emptyText?: (query: string) => string;
+  /** Backtesting session setup: also offer backtesting-only sources (Dukascopy's deep history). */
+  backtesting?: boolean;
 }
 
 const MAX_RESULTS = 100;
@@ -45,6 +47,7 @@ export default function SymbolPicker({
   listClassName = "max-h-80 max-md:max-h-[60dvh]",
   autoFocus = true,
   emptyText = (q) => `No symbols match “${q}”`,
+  backtesting = false,
 }: Props) {
   const catalog = useCatalogVersion();
   const [query, setQuery] = useState("");
@@ -60,14 +63,14 @@ export default function SymbolPicker({
     [catalog],
   );
   const providers = useMemo(
-    () => catalogProviders(),
+    () => catalogProviders(backtesting),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- recompute when the catalog changes
-    [catalog],
+    [catalog, backtesting],
   );
   const results = useMemo(
-    () => searchInstruments(query, { assetClass, provider, exclude, limit: MAX_RESULTS }),
+    () => searchInstruments(query, { assetClass, provider, exclude, limit: MAX_RESULTS, backtesting }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- recompute when the catalog changes
-    [query, assetClass, provider, exclude, catalog],
+    [query, assetClass, provider, exclude, catalog, backtesting],
   );
 
   useEffect(() => {

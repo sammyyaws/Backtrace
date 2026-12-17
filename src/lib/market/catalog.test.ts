@@ -75,11 +75,14 @@ describe("searchInstruments", () => {
     expect(searchInstruments("").at(-1)?.status).toBe("unavailable");
   });
 
-  it("filters by data source", () => {
+  it("filters by data source; Dukascopy only when backtesting", () => {
     setCatalog(parseCatalog([...BACKEND, { ...BACKEND[3], id: "dukascopy:EURUSD", provider: "dukascopy", exchange: "Dukascopy" }]));
-    expect(searchInstruments("eurusd", { provider: "dukascopy" }).map((i) => i.id)).toEqual(["dukascopy:EURUSD"]);
-    expect(searchInstruments("eurusd").map((i) => i.id)).toEqual(["deriv:frxEURUSD", "dukascopy:EURUSD"]);
-    expect(catalogProviders()).toEqual(["binance", "deriv", "dukascopy"]);
+    // Dukascopy is for backtesting sessions only: left out of the normal search
+    expect(searchInstruments("eurusd").map((i) => i.id)).toEqual(["deriv:frxEURUSD"]);
+    expect(catalogProviders()).toEqual(["binance", "deriv"]);
+    expect(searchInstruments("eurusd", { provider: "dukascopy", backtesting: true }).map((i) => i.id)).toEqual(["dukascopy:EURUSD"]);
+    expect(searchInstruments("eurusd", { backtesting: true }).map((i) => i.id)).toEqual(["deriv:frxEURUSD", "dukascopy:EURUSD"]);
+    expect(catalogProviders(true)).toEqual(["binance", "deriv", "dukascopy"]);
   });
 
   it("filters by asset class and leaves out excluded ids", () => {

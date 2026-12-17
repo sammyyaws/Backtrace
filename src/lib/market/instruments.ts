@@ -65,7 +65,10 @@ export function providerLabel(provider: ProviderId | string): string {
   return PROVIDER_LABELS[provider] ?? provider;
 }
 
-/** Providers with history only (no live updates): good for replay and backtesting. */
+/**
+ * Providers with history only (no live updates), offered in backtesting sessions only: the normal
+ * symbol search leaves them out (their candles also need a signed-in account).
+ */
 export const HISTORICAL_ONLY_PROVIDERS: ReadonlySet<string> = new Set(["dukascopy"]);
 
 // ------------------------------------------------------------------ the live catalog
@@ -125,6 +128,8 @@ export interface SearchOptions {
   assetClass?: AssetClass | null;
   /** Only this data source (deriv, dukascopy, binance, ...). */
   provider?: string | null;
+  /** Include backtesting-only sources (Dukascopy): only in backtesting session setup. */
+  backtesting?: boolean;
   /** Leave out these ids (e.g. what a watchlist already holds). */
   exclude?: readonly string[];
   limit?: number;
@@ -151,7 +156,7 @@ function score(i: Instrument, q: string): number {
  */
 export function searchInstruments(query: string, options: SearchOptions = {}): Instrument[] {
   const q = query.trim().toLowerCase();
-  const { assetClass, provider, exclude, limit = 100 } = options;
+  const { assetClass, provider, exclude, limit = 100, backtesting = false } = options;
   const skip = exclude ? new Set(exclude) : null;
 
   const hits: { i: Instrument; s: number; order: number }[] = [];
@@ -159,6 +164,7 @@ export function searchInstruments(query: string, options: SearchOptions = {}): I
     if (skip?.has(i.id)) return;
     if (assetClass && i.assetClass !== assetClass) return;
     if (provider && i.provider !== provider) return;
+    if (!backtesting && HISTORICAL_ONLY_PROVIDERS.has(i.provider)) return;
     const s = q ? score(i, q) : 0;
     if (s >= 0) hits.push({ i, s, order });
   });
@@ -172,8 +178,10 @@ export function hasProviderCatalog(): boolean {
 }
 
 /** Data sources present in the catalog, ordered by name (for the search's Source filter). */
-export function catalogProviders(): string[] {
-  const present = new Set(list.filter((i) => i.provider !== "unassigned").map((i) => i.provider));
+export function catalogProviders(backtesting = false): string[] {
+  const present = new Set(
+    list.filter((i) => i.provider !== "unassigned" && (backtesting || !HISTORICAL_ONLY_PROVIDERS.has(i.provider))).map((i) => i.provider),
+  );
   return [...present].sort((a, b) => providerLabel(a).localeCompare(providerLabel(b)));
 }
 
