@@ -24,11 +24,14 @@ import { DrawingEngine } from "./drawing/DrawingEngine";
 import { IndicatorChartAdapter } from "./indicators/IndicatorChartAdapter";
 import IndicatorLegends from "./indicators/IndicatorLegends";
 import { useBidAskLines } from "./useBidAskLines";
+import { useTradeLines } from "./useTradeLines";
 import { useLiveCandles } from "./useLiveCandles";
 import ReplayBar from "./ReplayBar";
+import SessionBar from "@/components/backtesting/SessionBar";
 import { barForDate, REPLAY_CONTEXT_BARS, replayCandles } from "@/lib/replay";
 import { timeframeSeconds } from "@/lib/market/timeframes";
-import { setReplayCursor } from "@/store/slices/replaySlice";
+import { DEFAULT_CANDLE_LIMIT } from "@/lib/market/service";
+import { reanchorSession, setReplayCursor } from "@/store/slices/replaySlice";
 
 /**
  * Hosts the Lightweight Charts instance. Chart types come from the registry in
@@ -54,6 +57,7 @@ export default function ChartCanvas() {
   const instrument = getInstrument(instrumentId);
 
   const replay = useAppSelector((s) => s.replay);
+  const inSession = replay.session !== null;
   // Replay from a date: history from shortly before that date instead of the latest bars.
   const replayFrom =
     replay.active && replay.startDate !== null ? replay.startDate - REPLAY_CONTEXT_BARS * (timeframeSeconds(timeframe) ?? 60) : undefined;
@@ -61,10 +65,14 @@ export default function ChartCanvas() {
     replayFrom !== undefined ? { instrumentId, timeframe, start: replayFrom } : { instrumentId, timeframe },
   );
   // Bar replay: only the bars up to the replay cursor are shown (and fed to indicators and drawings).
-  const replaying = replay.active && !replay.selecting && replay.cursor !== null;
+  // In a backtesting session the cut comes from the session clock: only bars that had closed by then
+  // (open time + timeframe <= clock), so a higher timeframe never shows a bar that is still forming.
+  const tfSeconds = timeframeSeconds(timeframe) ?? 60;
+  const cut = replay.session && replay.clock !== null ? replay.clock - tfSeconds : replay.cursor;
+  const replaying = replay.active && !replay.selecting && cut !== null;
   const candles = useMemo(
-    () => (replaying && allCandles ? (replayCandles(allCandles, replay.cursor) as typeof allCandles) : allCandles),
-    [replaying, allCandles, replay.cursor],
+    () => (replaying && allCandles ? (replayCandles(allCandles, cut) as typeof allCandles) : allCandles),
+    [replaying, allCandles, cut],
   );
   // Live updates are merged into the cached candles above, so everything below redraws from one list.
   const { status: live, quote: liveQuote } = useLiveCandles({ instrumentId, timeframe, ready: !!currentData, refetch });
@@ -111,10 +119,19 @@ export default function ChartCanvas() {
 
   // Replay from a date: once its history has loaded, start on the date's bar.
   useEffect(() => {
-    if (!replay.active || replay.startDate === null || replay.cursor !== null || !currentData?.length) return;
+    if (!replay.active || inSession || replay.startDate === null || replay.cursor !== null || !currentData?.length) return;
     const bar = barForDate(currentData, replay.startDate);
     if (bar !== null) dispatch(setReplayCursor(bar));
-  }, [replay.active, replay.startDate, replay.cursor, currentData, dispatch]);
+  }, [replay.active, inSession, replay.startDate, replay.cursor, currentData, dispatch]);
+
+  // Session: when the clock runs past the loaded history (and there was more to load), load again
+  // from the clock. A window that came back short means the source has nothing later: no reload.
+  useEffect(() => {
+    if (!replay.session || replay.clock === null || !currentData?.length) return;
+    const last = currentData[currentData.length - 1].time;
+    const full = currentData.length >= DEFAULT_CANDLE_LIMIT * 0.9;
+    if (full && replay.clock > last + tfSeconds) dispatch(reanchorSession());
+  }, [replay.session, replay.clock, currentData, tfSeconds, dispatch]);
 
   // Replay start: while choosing, a click on the chart picks the bar to start from.
   useEffect(() => {
@@ -180,6 +197,9 @@ export default function ChartCanvas() {
   }, [chartType, instrument, palette]);
 
   useBidAskLines(mainSeries, appearance.bidAskVisible && !replay.active ? liveQuote : null, palette);
+  const tradePositions = useAppSelector((s) => s.backtest.positions);
+  const tradeOrders = useAppSelector((s) => s.backtest.orders);
+  useTradeLines(mainSeries, instrumentId, tradePositions, tradeOrders, palette, replay.session !== null);
 
   // Indicator inputs: the candles they calculate on, and the instrument's price decimals.
   useEffect(() => {
@@ -239,7 +259,11 @@ export default function ChartCanvas() {
       <BrandMark height={20} className="pointer-events-none absolute bottom-9 left-3 z-[5] opacity-60" />
 
       <OhlcLegend instrument={instrument} timeframe={timeframe} candle={legendCandle} palette={palette} live={replay.active ? null : live} />
-      <ReplayBar candles={allCandles ?? []} precision={instrument?.pricePrecision ?? 2} />
+      {replay.session ? (
+        <SessionBar hasData={(candles?.length ?? 0) > 0} loading={isFetching} />
+      ) : (
+        <ReplayBar candles={allCandles ?? []} precision={instrument?.pricePrecision ?? 2} />
+      )}
       {indicators && <IndicatorLegends adapter={indicators} />}
 
       {((isFetching && !currentData) || error) && (

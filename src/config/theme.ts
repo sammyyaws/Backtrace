@@ -29,6 +29,11 @@ export interface ChartPalette {
   /** Live bid and ask price lines. */
   bid: string;
   ask: string;
+  /** Backtesting trade lines: entry, stop-loss, take-profit, pending orders. */
+  entry: string;
+  stop: string;
+  target: string;
+  order: string;
   /** Optional per-part candle colours; each falls back to `up` / `down`. */
   wickUp?: string;
   wickDown?: string;
@@ -52,6 +57,10 @@ const TOKENS: Record<keyof Omit<ChartPalette, "wickUp" | "wickDown" | "borderUp"
   label: "label",
   bid: "bid",
   ask: "ask",
+  entry: "entry",
+  stop: "stop",
+  target: "target",
+  order: "order",
 };
 
 /**
@@ -73,6 +82,10 @@ const NO_STYLESHEET: ChartPalette = {
   label: "#c0c0c0",
   bid: "#a00000",
   ask: "#00a000",
+  entry: "#808080",
+  stop: "#a00000",
+  target: "#00a000",
+  order: "#808080",
 };
 
 const cache = new Map<Theme, ChartPalette>();

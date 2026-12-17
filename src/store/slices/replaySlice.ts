@@ -1,4 +1,6 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import type { SessionSymbol } from "@/lib/api/backtesting";
+import type { Timeframe } from "@/lib/market/timeframes";
 import { workspaceApplied } from "../actions";
 import { setInstrument, setTimeframe } from "./chartSlice";
 
@@ -7,7 +9,7 @@ import { setInstrument, setTimeframe } from "./chartSlice";
  * bar at a time, so you can practise reading a market without seeing what came next. Indicators are
  * calculated on the shown bars only, so nothing leaks from the future.
  */
-export const REPLAY_SPEEDS = [1, 2, 3, 5, 10] as const;
+export const REPLAY_SPEEDS = [0.25, 0.5, 1, 2, 3, 5, 10, 20, 50] as const;
 export type ReplaySpeed = (typeof REPLAY_SPEEDS)[number];
 
 export interface ReplayState {
@@ -24,9 +26,35 @@ export interface ReplayState {
    * the latest bars, so a replay can start anywhere in the past. Null: replay within the loaded bars.
    */
   startDate: number | null;
+  /**
+   * A backtesting session is open: every one of its symbols is shown as it was at `clock`, and
+   * switching between them keeps the clock. Null: a plain replay (or none).
+   */
+  session: ActiveSession | null;
+  /** The session clock (Unix seconds, UTC): bars that had closed by then are shown, nothing later. */
+  clock: number | null;
 }
 
-export const initialReplayState: ReplayState = { active: false, selecting: false, cursor: null, playing: false, speed: 1, startDate: null };
+export interface ActiveSession {
+  id: string;
+  name: string;
+  startTime: number;
+  /** The clock stops here (null: the present). */
+  endTime?: number | null;
+  step: Timeframe;
+  symbols: SessionSymbol[];
+}
+
+export const initialReplayState: ReplayState = {
+  active: false,
+  selecting: false,
+  cursor: null,
+  playing: false,
+  speed: 1,
+  startDate: null,
+  session: null,
+  clock: null,
+};
 
 const replaySlice = createSlice({
   name: "replay",
@@ -47,7 +75,32 @@ const replaySlice = createSlice({
       state.selecting = false;
     },
     setReplayPlaying(state, action: PayloadAction<boolean>) {
-      state.playing = action.payload && state.cursor !== null;
+      state.playing = action.payload && (state.cursor !== null || state.clock !== null);
+    },
+    /** Open a backtesting session at its saved clock. */
+    sessionOpened(state, action: PayloadAction<{ session: ActiveSession; clock: number }>) {
+      return {
+        ...initialReplayState,
+        speed: state.speed,
+        active: true,
+        session: action.payload.session,
+        clock: action.payload.clock,
+        startDate: action.payload.clock,
+      };
+    },
+    /** Move the session clock (clamped to the session's start). */
+    setSessionClock(state, action: PayloadAction<number>) {
+      if (state.session) state.clock = Math.max(state.session.startTime, action.payload);
+    },
+    setSessionStep(state, action: PayloadAction<Timeframe>) {
+      if (state.session) state.session.step = action.payload;
+    },
+    setSessionSymbols(state, action: PayloadAction<SessionSymbol[]>) {
+      if (state.session) state.session.symbols = action.payload;
+    },
+    /** The clock passed the loaded history: load again from the clock. */
+    reanchorSession(state) {
+      if (state.session && state.clock !== null) state.startDate = state.clock;
     },
     /** Start from a date: history around it is loaded, and the replay begins at its bar. */
     setReplayDate(state, action: PayloadAction<number>) {
@@ -65,11 +118,23 @@ const replaySlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    // Another market, or another workspace: start over.
-    builder.addCase(setInstrument, () => initialReplayState);
+    // Another market: a plain replay starts over; in a session, switching between its symbols keeps
+    // the clock (history is loaded from there), and any other symbol leaves the session.
+    builder.addCase(setInstrument, (state, action) => {
+      if (state.session && state.session.symbols.some((s) => s.instrumentId === action.payload)) {
+        state.startDate = state.clock;
+        state.playing = false;
+        return;
+      }
+      return initialReplayState;
+    });
     builder.addCase(workspaceApplied, () => initialReplayState);
     // Another timeframe: keep the place in time; history is loaded from there.
     builder.addCase(setTimeframe, (state) => {
+      if (state.session) {
+        state.startDate = state.clock;
+        return;
+      }
       if (state.startDate !== null && state.cursor !== null) {
         state.startDate = state.cursor;
         state.cursor = null;
@@ -79,6 +144,18 @@ const replaySlice = createSlice({
   },
 });
 
-export const { startReplay, selectReplayStart, setReplayCursor, setReplayDate, setReplayPlaying, setReplaySpeed, exitReplay } =
-  replaySlice.actions;
+export const {
+  startReplay,
+  selectReplayStart,
+  setReplayCursor,
+  setReplayDate,
+  setReplayPlaying,
+  setReplaySpeed,
+  exitReplay,
+  sessionOpened,
+  setSessionClock,
+  setSessionStep,
+  setSessionSymbols,
+  reanchorSession,
+} = replaySlice.actions;
 export default replaySlice.reducer;

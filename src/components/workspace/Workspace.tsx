@@ -13,6 +13,7 @@ import ToolFlyout from "@/components/drawing/ToolFlyout";
 import { loadCatalog } from "@/lib/market/catalog";
 import { useAppSelector } from "@/store/hooks";
 import { useCloudSync, useWorkspaceService } from "@/store/persistence/usePersistence";
+import SessionSync from "@/components/backtesting/SessionSync";
 import BottomPanel from "./BottomPanel";
 import LeftToolbar from "./LeftToolbar";
 import MobileDock from "./MobileDock";
@@ -58,6 +59,7 @@ export default function Workspace() {
             <MobileDock />
           </div>
           <BottomPanel />
+          <SessionSync />
         </main>
         <RightSidebar />
       </div>

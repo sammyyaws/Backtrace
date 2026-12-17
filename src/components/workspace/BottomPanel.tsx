@@ -31,7 +31,10 @@ export default function BottomPanel() {
             key={t.id}
             type="button"
             title={t.component ? t.label : `${t.label} (${t.phase})`}
-            onClick={() => setActiveId(t.id)}
+            onClick={() => {
+              setActiveId(t.id);
+              if (!open) dispatch(toggleBottomPanel());
+            }}
             className={clsx(
               "rounded px-2 py-1 text-xs hover:bg-hover",
               t.id === activeId && open ? "text-accent" : "text-muted",
@@ -49,7 +52,7 @@ export default function BottomPanel() {
         </ToolButton>
       </div>
       {open && (
-        <div className="h-40 max-md:h-[40dvh] overflow-auto">
+        <div className={clsx("overflow-auto", active?.tall ? "h-72 max-md:h-[52dvh]" : "h-40 max-md:h-[40dvh]")}>
           {Content ? (
             <Content />
           ) : (

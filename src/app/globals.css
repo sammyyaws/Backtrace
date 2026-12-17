@@ -76,6 +76,10 @@
   --color-chart-label: #1f2937;     /* emphasised labels drawn on the chart (e.g. external structure) */
   --color-chart-bid: #d84343;       /* live bid price line */
   --color-chart-ask: #1f9d8f;       /* live ask price line */
+  --color-chart-entry: #2563eb;     /* backtesting: a trade's entry line */
+  --color-chart-stop: #dc2626;      /* backtesting: stop-loss lines */
+  --color-chart-target: #16a34a;    /* backtesting: take-profit lines */
+  --color-chart-order: #9333ea;     /* backtesting: pending order lines */
 }
 
 /* Theme is driven by a .dark class on the workspace root (Redux ui.theme), not the OS setting. */
@@ -121,6 +125,10 @@
   --color-chart-label: #e2e8f0;
   --color-chart-bid: #ef5350;
   --color-chart-ask: #26a69a;
+  --color-chart-entry: #60a5fa;
+  --color-chart-stop: #f87171;
+  --color-chart-target: #4ade80;
+  --color-chart-order: #c084fc;
 }
 
 html,
