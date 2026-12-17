@@ -13,6 +13,7 @@ Interactive API docs (OpenAPI): `http://localhost:8000/api/docs/` while the serv
 | `apps/instruments` | Instrument catalog (seeded from `catalog.py`, same list as `src/lib/market/instruments.ts`) |
 | `apps/watchlists` | Watchlists and their ordered instruments |
 | `apps/workspaces` | Workspaces, charts, indicators, drawings; snapshot load/save; bulk drawing sync |
+| `apps/backtesting` | Backtesting sessions, simulated orders, trades and fills, statistics ([BACKTESTING.md](BACKTESTING.md)) |
 | `apps/marketdata` | The Data Engine: providers, historical repository, coverage, background jobs, live feeds, WebSockets ([DATA_ENGINE.md](DATA_ENGINE.md)) |
 | `apps/core` | Shared pieces: ids, JSON validation, CSRF check, error format, trailing-slash middleware, health |
 
@@ -164,6 +165,11 @@ coverage, provider health and a WebSocket for live updates. Full reference: [DAT
 - Also: `candles/`, `candles/latest/`, `quotes/`, `timeframes/`, `providers/`, `providers/status/`,
   `availability/` (public); `feeds/status/`, `coverage/`, `backfills/`, `quality/`, `storage/` (staff).
 - Live: `ws://<api>/ws/market-data/`.
+
+### Backtesting
+
+`/api/backtesting/sessions/...` (signed in, own sessions only): sessions, state, advance, orders, trades,
+statistics. See [BACKTESTING.md](BACKTESTING.md).
 
 ### Other
 

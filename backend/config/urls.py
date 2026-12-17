@@ -33,6 +33,7 @@ urlpatterns = [
     path("api/watchlists/", include("apps.watchlists.urls")),
     path("api/workspaces/", include("apps.workspaces.urls")),
     path("api/market-data/", include("apps.marketdata.urls")),
+    path("api/backtesting/", include("apps.backtesting.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
 ]

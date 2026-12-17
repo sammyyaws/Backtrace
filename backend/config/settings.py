@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     "apps.watchlists",
     "apps.workspaces",
     "apps.marketdata",
+    "apps.backtesting",
 ]
 
 MIDDLEWARE = [
