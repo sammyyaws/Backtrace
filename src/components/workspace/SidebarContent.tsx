@@ -1,13 +1,14 @@
 "use client";
 
 import clsx from "clsx";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { MdExpandLess, MdExpandMore } from "react-icons/md";
-import { useDeviceFlag } from "@/lib/ui/devicePrefs";
+import { useDeviceFlag, useDeviceNumber } from "@/lib/ui/devicePrefs";
 import { useGetQuotesQuery } from "@/store/api/marketApi";
 import { useAppSelector } from "@/store/hooks";
 import DrawingsPanel from "../drawing/DrawingsPanel";
 import ActiveIndicatorsPanel from "../indicators/ActiveIndicatorsPanel";
+import HeightHandle from "./HeightHandle";
 import InstrumentInfo from "./InstrumentInfo";
 import Watchlist from "./Watchlist";
 
@@ -22,12 +23,21 @@ type Tab = "watchlist" | "indicators" | "drawings";
  * share a single request. To add another sidebar section (SRS §3.1.4), add a tab here.
  * Only mounted while the sidebar/panel is open, so prices aren't polled when hidden.
  */
+/** Symbol details' starting height, and the room always kept for the watchlist's rows. */
+const DETAILS_DEFAULT_HEIGHT = 300;
+const WATCHLIST_MIN_HEIGHT = 140;
+
 export default function SidebarContent({ onSelect }: { onSelect?: () => void }) {
   const [tab, setTab] = useState<Tab>("watchlist");
   // The details of the active symbol (24h change, session, ...): shown or hidden with the toggle bar,
   // remembered on this device, and moved out of the way while a symbol is being added.
   const [detailsOpen, setDetailsOpen] = useDeviceFlag("instrumentDetailsOpen", true);
   const [adding, setAdding] = useState(false);
+  // Height of the symbol details under the watchlist: drag the handle between them to resize.
+  const [savedDetailsHeight, saveDetailsHeight] = useDeviceNumber("instrumentDetailsHeight", DETAILS_DEFAULT_HEIGHT);
+  const [dragDetailsHeight, setDragDetailsHeight] = useState<number | null>(null);
+  const detailsHeight = dragDetailsHeight ?? savedDetailsHeight;
+  const containerRef = useRef<HTMLDivElement>(null);
   const { lists, activeId } = useAppSelector((s) => s.watchlists);
   const currentId = useAppSelector((s) => s.chart.instrumentId);
   const drawingCount = useAppSelector((s) => s.drawings.order.filter((id) => s.drawings.byId[id].instrumentId === s.chart.instrumentId).length);
@@ -39,7 +49,7 @@ export default function SidebarContent({ onSelect }: { onSelect?: () => void }) 
   const { data: quotes } = useGetQuotesQuery(ids, { pollingInterval: QUOTE_REFRESH_MS, skipPollingIfUnfocused: true, skip: tab !== "watchlist" });
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div ref={containerRef} className="flex min-h-0 flex-1 flex-col">
       <div role="tablist" aria-label="Sidebar sections" className="flex shrink-0 border-b border-line">
         {([["watchlist", "Watchlist"], ["indicators", `Indicators${indicatorCount ? ` (${indicatorCount})` : ""}`], ["drawings", `Drawings${drawingCount ? ` (${drawingCount})` : ""}`]] as const).map(([id, name]) => (
           <button
@@ -59,9 +69,20 @@ export default function SidebarContent({ onSelect }: { onSelect?: () => void }) 
       </div>
       {tab === "watchlist" ? (
         <>
-          <Watchlist quotes={quotes} onSelect={onSelect} onAddingChange={setAdding} />
+          <Watchlist quotes={quotes} onSelect={onSelect} onAddingChange={setAdding} containerRef={containerRef} />
           {!adding && (
             <>
+              {detailsOpen && (
+                <HeightHandle
+                  label="Resize watchlist and symbol details"
+                  height={detailsHeight}
+                  onPreview={setDragDetailsHeight}
+                  onCommit={saveDetailsHeight}
+                  containerRef={containerRef}
+                  defaultHeight={DETAILS_DEFAULT_HEIGHT}
+                  minAbove={WATCHLIST_MIN_HEIGHT}
+                />
+              )}
               <button
                 type="button"
                 aria-expanded={detailsOpen}
@@ -71,7 +92,11 @@ export default function SidebarContent({ onSelect }: { onSelect?: () => void }) 
                 {detailsOpen ? "Hide symbol details" : "Show symbol details"}
                 {detailsOpen ? <MdExpandMore size={16} /> : <MdExpandLess size={16} />}
               </button>
-              {detailsOpen && <InstrumentInfo instrumentId={currentId} quote={quotes?.[currentId]} />}
+              {detailsOpen && (
+                <div className="flex min-h-0 shrink-0 flex-col" style={{ height: detailsHeight }}>
+                  <InstrumentInfo instrumentId={currentId} quote={quotes?.[currentId]} />
+                </div>
+              )}
             </>
           )}
         </>

@@ -39,7 +39,7 @@ export default function InstrumentInfo({ instrumentId, quote }: { instrumentId: 
   ];
 
   return (
-    <section className="max-h-[45%] shrink-0 overflow-y-auto bg-panel px-3 pb-2 text-xs">
+    <section className="min-h-0 flex-1 overflow-y-auto bg-panel px-3 pb-2 text-xs">
       <h3 className="mb-1 flex items-baseline justify-between">
         <span className="text-sm font-semibold text-fg">{instrument.symbol}</span>
         <span className="truncate pl-2 text-muted">{instrument.name}</span>

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { parseCatalog } from "./catalog";
 import {
   catalogAssetClasses,
+  catalogProviders,
   getInstrument,
   isKnownInstrumentId,
   resetCatalog,
@@ -72,6 +73,13 @@ describe("searchInstruments", () => {
     expect(getInstrument("unassigned:US100")).toBeUndefined();
     expect(searchInstruments("eurusd").map((i) => i.id)).toEqual(["deriv:frxEURUSD"]);
     expect(searchInstruments("").at(-1)?.status).toBe("unavailable");
+  });
+
+  it("filters by data source", () => {
+    setCatalog(parseCatalog([...BACKEND, { ...BACKEND[3], id: "dukascopy:EURUSD", provider: "dukascopy", exchange: "Dukascopy" }]));
+    expect(searchInstruments("eurusd", { provider: "dukascopy" }).map((i) => i.id)).toEqual(["dukascopy:EURUSD"]);
+    expect(searchInstruments("eurusd").map((i) => i.id)).toEqual(["deriv:frxEURUSD", "dukascopy:EURUSD"]);
+    expect(catalogProviders()).toEqual(["binance", "deriv", "dukascopy"]);
   });
 
   it("filters by asset class and leaves out excluded ids", () => {

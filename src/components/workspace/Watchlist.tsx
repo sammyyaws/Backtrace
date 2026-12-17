@@ -1,7 +1,8 @@
 "use client";
 
 import clsx from "clsx";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type RefObject } from "react";
+import { useDeviceNumber } from "@/lib/ui/devicePrefs";
 import { MdAdd, MdArrowDownward, MdArrowUpward, MdCheck, MdClose, MdDeleteOutline, MdEdit } from "react-icons/md";
 import { formatPercent, formatPrice, changeClass } from "@/lib/market/format";
 import { getInstrument, providerLabel } from "@/lib/market/instruments";
@@ -18,6 +19,7 @@ import {
   renameWatchlist,
   setActiveWatchlist,
 } from "@/store/slices/watchlistSlice";
+import HeightHandle from "./HeightHandle";
 import SymbolPicker from "./SymbolPicker";
 import ToolButton from "./ToolButton";
 
@@ -27,13 +29,19 @@ interface Props {
   onSelect?: () => void;
   /** The "Add symbol" search opened or closed (the sidebar makes room for its results). */
   onAddingChange?: (adding: boolean) => void;
+  /** The sidebar column, for the add-symbol panel's resize limit. */
+  containerRef?: RefObject<HTMLElement | null>;
 }
+
+/** The add-symbol panel's starting height, and the room always kept for the list's rows. */
+const ADD_DEFAULT_HEIGHT = 340;
+const LIST_MIN_HEIGHT = 140;
 
 /**
  * Watchlists (SRS §3.5): several named lists you can create, rename, delete,
  * add to, remove from and reorder, with the latest price and 24h change per row.
  */
-export default function Watchlist({ quotes, onSelect, onAddingChange }: Props) {
+export default function Watchlist({ quotes, onSelect, onAddingChange, containerRef }: Props) {
   const dispatch = useAppDispatch();
   useCatalogVersion();
   const { lists, activeId } = useAppSelector((s) => s.watchlists);
@@ -47,6 +55,11 @@ export default function Watchlist({ quotes, onSelect, onAddingChange }: Props) {
     onAddingChange?.(value);
   };
   const [creating, setCreating] = useState(false);
+  // Drag the handle above the add-symbol panel to trade its height against the list's.
+  const [savedAddHeight, saveAddHeight] = useDeviceNumber("watchlistAddHeight", ADD_DEFAULT_HEIGHT);
+  const [dragAddHeight, setDragAddHeight] = useState<number | null>(null);
+  const addHeight = dragAddHeight ?? savedAddHeight;
+  const ownRef = useRef<HTMLDivElement>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const stopEditing = () => {
@@ -55,7 +68,7 @@ export default function Watchlist({ quotes, onSelect, onAddingChange }: Props) {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden text-sm">
+    <div ref={ownRef} className="flex min-h-0 flex-1 flex-col overflow-hidden text-sm">
       {/* List picker and actions */}
       <div className="flex items-center gap-1 border-b border-line px-2 py-1.5">
         <select
@@ -201,7 +214,22 @@ export default function Watchlist({ quotes, onSelect, onAddingChange }: Props) {
       </ul>
 
       {/* Add symbol: while open its results take the space below the list (the details hide). */}
-      <div className={clsx("border-t border-line bg-panel", adding ? "flex max-h-[75%] min-h-64 shrink-0 flex-col" : "shrink-0")}>
+      {adding && (
+        <HeightHandle
+          label="Resize watchlist and symbol search"
+          height={addHeight}
+          onPreview={setDragAddHeight}
+          onCommit={saveAddHeight}
+          containerRef={containerRef ?? ownRef}
+          defaultHeight={ADD_DEFAULT_HEIGHT}
+          min={200}
+          minAbove={LIST_MIN_HEIGHT}
+        />
+      )}
+      <div
+        className={clsx("border-t border-line bg-panel", adding ? "flex min-h-0 shrink-0 flex-col" : "shrink-0")}
+        style={adding ? { height: addHeight } : undefined}
+      >
         {adding ? (
           <AddSymbol
             existing={list.instrumentIds}
@@ -270,7 +298,7 @@ function AddSymbol({ existing, onAdd, onClose }: { existing: string[]; onAdd: (i
       onClose={onClose}
       rowIcon={<MdAdd size={16} />}
       emptyText={(q) => `No more symbols match “${q}” (matches already in this list are hidden)`}
-      listClassName="max-h-72 max-md:max-h-[45dvh]"
+      listClassName="flex-1"
     />
   );
 }

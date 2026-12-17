@@ -2,8 +2,15 @@
 
 import clsx from "clsx";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { MdClose, MdSearch } from "react-icons/md";
-import { ASSET_CLASS_LABELS, catalogAssetClasses, hasProviderCatalog, providerLabel, searchInstruments } from "@/lib/market/instruments";
+import { MdClose, MdExpandMore, MdSearch } from "react-icons/md";
+import {
+  ASSET_CLASS_LABELS,
+  catalogAssetClasses,
+  catalogProviders,
+  hasProviderCatalog,
+  providerLabel,
+  searchInstruments,
+} from "@/lib/market/instruments";
 import type { AssetClass, Instrument } from "@/lib/market/types";
 import { useCatalogVersion } from "@/lib/market/useCatalog";
 
@@ -42,6 +49,7 @@ export default function SymbolPicker({
   const catalog = useCatalogVersion();
   const [query, setQuery] = useState("");
   const [assetClass, setAssetClass] = useState<AssetClass | null>(null);
+  const [provider, setProvider] = useState<string | null>(null);
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);
   const listId = useId();
@@ -51,10 +59,15 @@ export default function SymbolPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- recompute when the catalog changes
     [catalog],
   );
-  const results = useMemo(
-    () => searchInstruments(query, { assetClass, exclude, limit: MAX_RESULTS }),
+  const providers = useMemo(
+    () => catalogProviders(),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- recompute when the catalog changes
-    [query, assetClass, exclude, catalog],
+    [catalog],
+  );
+  const results = useMemo(
+    () => searchInstruments(query, { assetClass, provider, exclude, limit: MAX_RESULTS }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- recompute when the catalog changes
+    [query, assetClass, provider, exclude, catalog],
   );
 
   useEffect(() => {
@@ -120,7 +133,7 @@ export default function SymbolPicker({
         )}
       </div>
 
-      {classes.length > 1 && (
+      {(classes.length > 1 || providers.length > 1) && (
         // Chips wrap onto a second row in narrow places (the sidebar), so every category stays visible.
         <div className="flex shrink-0 flex-wrap gap-1.5 border-b border-line px-2 py-2">
           {[null, ...classes].map((c) => (
@@ -139,6 +152,36 @@ export default function SymbolPicker({
               {c ? ASSET_CLASS_LABELS[c] : "All"}
             </button>
           ))}
+          {providers.length > 1 && (
+            // Source: a chip with a dropdown of the data sources (Deriv, Dukascopy, ...).
+            <span className="relative inline-flex shrink-0">
+              <select
+                aria-label="Source"
+                value={provider ?? ""}
+                onChange={(e) => {
+                  setProvider(e.target.value || null);
+                  setActive(0);
+                }}
+                className={clsx(
+                  "h-7 cursor-pointer appearance-none rounded-full border pl-3 pr-7 text-xs font-medium outline-none max-md:h-8",
+                  provider ? "border-accent bg-accent text-on-accent" : "border-line bg-transparent text-muted hover:bg-hover hover:text-fg",
+                  "[&>option]:bg-raised [&>option]:text-fg",
+                )}
+              >
+                <option value="">Source: All</option>
+                {providers.map((p) => (
+                  <option key={p} value={p}>
+                    {providerLabel(p)}
+                  </option>
+                ))}
+              </select>
+              <MdExpandMore
+                size={16}
+                aria-hidden
+                className={clsx("pointer-events-none absolute right-2 top-1/2 -translate-y-1/2", provider ? "text-on-accent" : "text-muted")}
+              />
+            </span>
+          )}
         </div>
       )}
 

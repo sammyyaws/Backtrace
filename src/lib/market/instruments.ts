@@ -123,6 +123,8 @@ export function isKnownInstrumentId(id: string): boolean {
 
 export interface SearchOptions {
   assetClass?: AssetClass | null;
+  /** Only this data source (deriv, dukascopy, binance, ...). */
+  provider?: string | null;
   /** Leave out these ids (e.g. what a watchlist already holds). */
   exclude?: readonly string[];
   limit?: number;
@@ -149,13 +151,14 @@ function score(i: Instrument, q: string): number {
  */
 export function searchInstruments(query: string, options: SearchOptions = {}): Instrument[] {
   const q = query.trim().toLowerCase();
-  const { assetClass, exclude, limit = 100 } = options;
+  const { assetClass, provider, exclude, limit = 100 } = options;
   const skip = exclude ? new Set(exclude) : null;
 
   const hits: { i: Instrument; s: number; order: number }[] = [];
   list.forEach((i, order) => {
     if (skip?.has(i.id)) return;
     if (assetClass && i.assetClass !== assetClass) return;
+    if (provider && i.provider !== provider) return;
     const s = q ? score(i, q) : 0;
     if (s >= 0) hits.push({ i, s, order });
   });
@@ -166,6 +169,12 @@ export function searchInstruments(query: string, options: SearchOptions = {}): I
 /** Whether any provider's own symbols (Deriv, ...) have loaded, beyond the built-in crypto list. */
 export function hasProviderCatalog(): boolean {
   return list.length > SEED_INSTRUMENTS.length || list.some((i) => !SEED_INSTRUMENTS.some((s) => s.id === i.id));
+}
+
+/** Data sources present in the catalog, ordered by name (for the search's Source filter). */
+export function catalogProviders(): string[] {
+  const present = new Set(list.filter((i) => i.provider !== "unassigned").map((i) => i.provider));
+  return [...present].sort((a, b) => providerLabel(a).localeCompare(providerLabel(b)));
 }
 
 /** Asset classes present in the catalog, in display order (for the search filter chips). */
