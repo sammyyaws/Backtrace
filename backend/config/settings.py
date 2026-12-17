@@ -232,6 +232,10 @@ MARKET_DATA = {
     "DERIV_API_TOKEN": env("DERIV_API_TOKEN"),
     # Deriv markets brought into the catalog by `manage.py sync_symbols` (crypto comes from Binance).
     "DERIV_MARKETS": env_list("DERIV_MARKETS", "synthetic_index,derived,basket_index,forex,indices,stock_index,commodities"),
+    # Binance pairs brought into the catalog by `manage.py sync_symbols` (most traded USDT pairs first).
+    "BINANCE_MAX_SYMBOLS": int(env("BINANCE_MAX_SYMBOLS", "200")),
+    # Sources only for signed-in backtesting (their candles need an account).
+    "BACKTEST_ONLY_PROVIDERS": env_list("MARKET_DATA_BACKTEST_ONLY_PROVIDERS", "dukascopy"),
     # Dukascopy: deep history (forex, indices, metals, oil) from its public datafeed. No live data.
     "DUKASCOPY_URL": env("DUKASCOPY_URL", "https://datafeed.dukascopy.com/datafeed"),
     "TIMEOUT_SECONDS": float(env("MARKET_DATA_TIMEOUT", "8")),

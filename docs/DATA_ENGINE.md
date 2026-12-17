@@ -63,7 +63,10 @@ instrument's decimal factor (the `INSTRUMENTS` table). Forex goes back to 2003, 
 2011-2014. There is no live data. A period's file appears once the period is over, so the current
 month's hours and the current year's days are rolled up from the finer files, and today's minutes
 arrive tomorrow: adapters can define `coverage_until(now)`, and the ingest never records anything
-after it as fetched. Other timeframes (5m, 4H, 1W, ...) are aggregated by the engine as usual.
+after it as fetched. Other timeframes (5m, 4H, 1W, ...) are aggregated by the engine as usual. Its candles
+need a signed-in account (`MARKET_DATA_BACKTEST_ONLY_PROVIDERS`): it is meant for backtesting
+sessions, and keeping it off the open chart API keeps casual browsing off its request budget. Fetched
+bars are stored, so replaying the same range again doesn't download it again.
 
 ### Deriv and symbol catalogs
 
@@ -77,7 +80,8 @@ data comes from a tick subscription. History windows are never wider than one De
 the newest `count` bars of a window), and closed bars in which nothing traded (Deriv's daily pause on
 stock indices) are left out.
 
-Adapters that can list what they offer implement `list_instruments()`. `python manage.py sync_symbols`
+Adapters that can list what they offer implement `list_instruments()`. Binance lists its most traded
+USDT spot pairs (24h quote volume, `BINANCE_MAX_SYMBOLS`, default 200; stablecoin pairs left out). `python manage.py sync_symbols`
 (all such providers, or `--provider deriv`) turns that into Instruments `"<provider>:<symbol>"`
 (e.g. `deriv:R_75`, `deriv:frxEURUSD`) with listings, so they appear in search at once. It runs when
 the API container starts and daily from Celery beat; symbols a provider drops become `unavailable`

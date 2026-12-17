@@ -23,6 +23,7 @@ Times are Unix seconds (UTC). Candles come back oldest first:
 
 import time
 
+from django.conf import settings
 from django.db import connection
 from django.db.models import Count, Q, Sum
 from drf_spectacular.utils import OpenApiParameter, extend_schema
@@ -116,6 +117,10 @@ def _candles_response(request, symbol: str | None, **overrides):
     instrument = resolve_instrument(symbol, q.get("provider"))
     if instrument is None:
         return Response({"detail": "Unknown instrument."}, status=404)
+    # Backtesting-only sources (Dukascopy's deep history) need a signed-in account: it keeps the
+    # provider's request budget for backtesting rather than casual chart browsing.
+    if instrument.provider in settings.MARKET_DATA["BACKTEST_ONLY_PROVIDERS"] and not request.user.is_authenticated:
+        return Response({"detail": "Sign in to use this data: it's for backtesting sessions."}, status=401)
     try:
         data = get_candles(
             instrument,

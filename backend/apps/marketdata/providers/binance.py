@@ -10,7 +10,7 @@ record the outcome on the Provider row (spec §22).
 import asyncio
 import json
 import logging
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 import httpx
 from django.conf import settings
@@ -36,6 +36,21 @@ INTERVALS = {
     "1M": "1M",
 }
 _FROM_INTERVAL = {v: k for k, v in INTERVALS.items()}
+
+
+# Quote-like assets: their USDT pairs barely move, so they aren't charting instruments.
+STABLECOINS = {"USDC", "FDUSD", "TUSD", "BUSD", "USDP", "DAI", "USDD", "PYUSD", "EUR", "EURI", "AEUR", "XUSD", "USD1"}
+
+
+def precision_of(tick_size) -> int:
+    """Decimals of a tick size like "0.01000000" -> 2 (2 if unknown, at most 8)."""
+    try:
+        d = Decimal(str(tick_size)).normalize()
+    except (InvalidOperation, ValueError, TypeError):
+        return 2
+    if d <= 0:
+        return 2
+    return max(0, min(8, -d.as_tuple().exponent))
 
 
 def parse_kline_row(row) -> Candle:
@@ -147,6 +162,43 @@ class BinanceAdapter(ProviderAdapter):
             return response.json()
         except ValueError as exc:
             raise ProviderError("Binance returned data in an unexpected format.") from exc
+
+    def list_instruments(self) -> list[dict]:
+        """Binance's spot pairs quoted in USDT that are trading, the most traded first (24h quote
+        volume), up to BINANCE_MAX_SYMBOLS. Stablecoin pairs are left out (and Binance's old leveraged
+        tokens no longer trade)."""
+        info = self._get("/exchangeInfo", {"permissions": "SPOT"})
+        tickers = self._get("/ticker/24hr", {})
+        volume = {}
+        for t in tickers if isinstance(tickers, list) else []:
+            try:
+                volume[t["symbol"]] = float(t.get("quoteVolume") or 0)
+            except (KeyError, TypeError, ValueError):
+                continue
+        limit = settings.MARKET_DATA.get("BINANCE_MAX_SYMBOLS", 200)
+        rows = []
+        for s in (info or {}).get("symbols", []):
+            base, quote, code = s.get("baseAsset", ""), s.get("quoteAsset", ""), s.get("symbol", "")
+            if quote != "USDT" or s.get("status") != "TRADING" or not code or base in STABLECOINS:
+                continue
+            tick = next((f.get("tickSize") for f in s.get("filters", []) if f.get("filterType") == "PRICE_FILTER"), None)
+            precision = precision_of(tick)
+            rows.append(
+                {
+                    "provider_symbol": code,
+                    "symbol": f"{base}USD",
+                    "name": f"{base} / Tether",
+                    "asset_class": "crypto",
+                    "market": "crypto",
+                    "price_precision": precision,
+                    "tick_size": f"{10**-precision:.{precision}f}" if precision else "1",
+                    "trading_session": "24x7",
+                    "suspended": False,
+                    "rank": -volume.get(code, 0.0),
+                }
+            )
+        rows.sort(key=lambda r: r["rank"])
+        return rows[:limit]
 
     def get_historical_data(self, symbol, timeframe, *, start, end, limit):
         interval = INTERVALS.get(timeframe)

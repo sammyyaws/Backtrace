@@ -139,3 +139,22 @@ def test_today_is_not_recorded_as_fetched(monkeypatch):
     ingest.fetch_range(listing, adapter_for(files), "1m", ts(2024, 3, 2), now, now=now, wait=True)
     coverage = repository.get_coverage("dukascopy:EURUSD", "dukascopy", "1m")
     assert coverage.ranges == [[ts(2024, 3, 2), ts(2024, 3, 3)]]
+
+
+@pytest.mark.django_db
+def test_dukascopy_candles_need_a_signed_in_account(client, monkeypatch):
+    sync_provider("dukascopy")
+    monkeypatch.setattr("apps.marketdata.providers.dukascopy.time.time", lambda: ts(2024, 3, 10))
+    registry.register("dukascopy", lambda *a: adapter_for({}))
+    try:
+        res = client.get("/api/market-data/dukascopy:EURUSD/candles/?timeframe=1H")
+        assert res.status_code == 401 and "backtesting" in res.json()["detail"]
+
+        from django.contrib.auth import get_user_model
+
+        user = get_user_model().objects.create_user(email="t@example.com", password="pw-123456789")
+        client.force_authenticate(user)
+        assert client.get("/api/market-data/dukascopy:EURUSD/candles/?timeframe=1H").status_code == 200
+    finally:
+        registry._overrides.pop("dukascopy", None)
+        registry.clear_cache()

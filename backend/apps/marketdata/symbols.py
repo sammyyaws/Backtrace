@@ -77,7 +77,8 @@ def sync_provider(provider: Provider | str) -> SyncResult:
             result.skipped_markets.add(row["market"])
             continue
         wanted.append(row)
-    wanted.sort(key=lambda r: (CLASS_ORDER.get(r["asset_class"], 9), r["name"].lower()))
+    # By asset class, then the provider's own ranking when it gives one (Binance: by volume), else name.
+    wanted.sort(key=lambda r: (CLASS_ORDER.get(r["asset_class"], 9), r.get("rank", 0), r["name"].lower()))
 
     seen: set[str] = set()
     with transaction.atomic():
