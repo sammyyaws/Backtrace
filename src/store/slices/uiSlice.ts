@@ -47,6 +47,9 @@ const uiSlice = createSlice({
     toggleRightSidebar(state) {
       state.rightSidebarOpen = !state.rightSidebarOpen;
     },
+    setBottomPanelOpen(state, action: PayloadAction<boolean>) {
+      state.bottomPanelOpen = action.payload;
+    },
     toggleBottomPanel(state) {
       state.bottomPanelOpen = !state.bottomPanelOpen;
     },
@@ -77,6 +80,7 @@ export const {
   setTheme,
   toggleRightSidebar,
   toggleBottomPanel,
+  setBottomPanelOpen,
   toggleMobileDock,
   setMobileWatchlistOpen,
   setToolMenu,

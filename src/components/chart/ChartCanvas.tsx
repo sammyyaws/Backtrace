@@ -25,6 +25,7 @@ import { IndicatorChartAdapter } from "./indicators/IndicatorChartAdapter";
 import IndicatorLegends from "./indicators/IndicatorLegends";
 import { useBidAskLines } from "./useBidAskLines";
 import { useTradeLines } from "./useTradeLines";
+import { setActiveChart } from "@/lib/chart/activeChart";
 import { useLiveCandles } from "./useLiveCandles";
 import ReplayBar from "./ReplayBar";
 import SessionBar from "@/components/backtesting/SessionBar";
@@ -89,6 +90,7 @@ export default function ChartCanvas() {
     if (!containerRef.current) return;
     const chart = createChart(containerRef.current, { autoSize: true });
     chartRef.current = chart;
+    setActiveChart(chart);
 
     const onMove = (p: MouseEventParams) => setHoverTime(p.time !== undefined ? (p.time as number) : null);
     chart.subscribeCrosshairMove(onMove);
@@ -113,6 +115,7 @@ export default function ChartCanvas() {
       chart.unsubscribeCrosshairMove(onMove);
       chart.remove();
       chartRef.current = null;
+      setActiveChart(null);
       mountedRef.current = null;
     };
   }, [store]);

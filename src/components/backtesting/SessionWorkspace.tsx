@@ -10,11 +10,12 @@ import { exitReplay } from "@/store/slices/replaySlice";
 import HistoryPanel from "./HistoryPanel";
 import OrderTicket from "./OrderTicket";
 import PositionsPanel from "./PositionsPanel";
+import SessionNotesPanel from "./SessionNotesPanel";
 import SettingsPanel from "./SettingsPanel";
 import StatsPanel from "./StatsPanel";
 import { price } from "./format";
 
-type Tab = "positions" | "history" | "stats" | "settings";
+type Tab = "positions" | "history" | "notes" | "stats" | "settings";
 
 const KIND: Record<string, string> = { filled: "Filled", stop_loss: "Stop-loss hit", take_profit: "Take-profit hit", rejected: "Order rejected" };
 
@@ -72,6 +73,7 @@ export default function SessionWorkspace() {
   const tabs: { id: Tab; label: string }[] = [
     { id: "positions", label: positions ? `Open (${positions})` : "Open" },
     { id: "history", label: "History" },
+    { id: "notes", label: "Notes" },
     { id: "stats", label: "Statistics" },
     { id: "settings", label: "Settings" },
   ];
@@ -122,6 +124,7 @@ export default function SessionWorkspace() {
         <div className="min-h-0 flex-1 overflow-auto">
           {tab === "positions" && <PositionsPanel />}
           {tab === "history" && <HistoryPanel />}
+          {tab === "notes" && <SessionNotesPanel />}
           {tab === "stats" && <StatsPanel />}
           {tab === "settings" && <SettingsPanel />}
         </div>

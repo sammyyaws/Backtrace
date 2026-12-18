@@ -4,21 +4,23 @@ import clsx from "clsx";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { MdAdd, MdClose, MdDeleteOutline, MdPlayArrow } from "react-icons/md";
+import { Modal } from "@/components/journal/ui";
+import { duration as fmtDuration, money as fmtMoney } from "./format";
 import {
+  compareSessions,
   createSession,
   deleteSession,
   listSessions,
-  openSession,
   SESSION_STEPS,
   type BacktestSession,
+  type ComparisonRow,
   type SessionSymbol,
 } from "@/lib/api/backtesting";
 import { getInstrument, providerLabel } from "@/lib/market/instruments";
 import type { Timeframe } from "@/lib/market/timeframes";
 import SymbolPicker from "@/components/workspace/SymbolPicker";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { setInstrument, setTimeframe } from "@/store/slices/chartSlice";
-import { sessionOpened, setReplaySpeed, REPLAY_SPEEDS, type ReplaySpeed } from "@/store/slices/replaySlice";
+import { openBacktestSession } from "@/lib/backtesting/openSession";
 import SessionWorkspace from "./SessionWorkspace";
 
 const MAX_SYMBOLS = 10;
@@ -87,6 +89,8 @@ function Sessions() {
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [comparing, setComparing] = useState(false);
 
   const reload = useCallback(() => {
     listSessions()
@@ -101,25 +105,7 @@ function Sessions() {
   const open = async (s: BacktestSession) => {
     setBusy(s.id);
     try {
-      const fresh = await openSession(s.id);
-      const first = fresh.symbols[0];
-      const speed = Number(fresh.speed);
-      if ((REPLAY_SPEEDS as readonly number[]).includes(speed)) dispatch(setReplaySpeed(speed as ReplaySpeed));
-      dispatch(setInstrument(first.instrumentId));
-      dispatch(setTimeframe(first.timeframe));
-      dispatch(
-        sessionOpened({
-          session: {
-            id: fresh.id,
-            name: fresh.name,
-            startTime: fresh.startTime,
-            endTime: fresh.endTime,
-            step: fresh.step,
-            symbols: fresh.symbols,
-          },
-          clock: fresh.currentTime,
-        }),
-      );
+      await openBacktestSession(dispatch, s.id);
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -128,7 +114,12 @@ function Sessions() {
   };
 
   const remove = async (s: BacktestSession) => {
-    if (!window.confirm(`Delete the session "${s.name}"? This can't be undone.`)) return;
+    if (
+      !window.confirm(
+        `Delete the session "${s.name}"? Its replay, orders and session notes go and this can't be undone. Its trades stay in your trading journal.`,
+      )
+    )
+      return;
     setBusy(s.id);
     try {
       await deleteSession(s.id);
@@ -157,10 +148,22 @@ function Sessions() {
     <div className="flex flex-col gap-2 p-3">
       <div className="flex items-center gap-2">
         <h2 className="text-sm font-semibold text-fg">My sessions</h2>
+        <Link href="/journal" className="ml-auto text-xs text-accent hover:underline">
+          Trading journal
+        </Link>
+        <button
+          type="button"
+          disabled={picked.length < 2}
+          title="Tick two or more sessions to compare them"
+          onClick={() => setComparing(true)}
+          className="rounded border border-line px-2 py-1 text-xs text-fg hover:bg-hover disabled:opacity-40"
+        >
+          Compare{picked.length ? ` (${picked.length})` : ""}
+        </button>
         <button
           type="button"
           onClick={() => setCreating(true)}
-          className="ml-auto flex items-center gap-1 rounded bg-accent px-2.5 py-1 text-xs font-medium text-on-accent hover:opacity-90"
+          className="flex items-center gap-1 rounded bg-accent px-2.5 py-1 text-xs font-medium text-on-accent hover:opacity-90"
         >
           <MdAdd size={16} /> New session
         </button>
@@ -170,9 +173,17 @@ function Sessions() {
       {sessions?.length === 0 && (
         <p className="text-xs text-muted">No sessions yet. A session replays one or more symbols from a date you choose, on one clock.</p>
       )}
+      {comparing && <Comparison ids={picked} onClose={() => setComparing(false)} />}
       <ul className="flex flex-col divide-y divide-line">
         {sessions?.map((s) => (
           <li key={s.id} className="flex items-center gap-2 py-1.5">
+            <input
+              type="checkbox"
+              aria-label={`Compare ${s.name}`}
+              checked={picked.includes(s.id)}
+              onChange={(e) => setPicked((p) => (e.target.checked ? [...p, s.id].slice(-10) : p.filter((x) => x !== s.id)))}
+              className="h-4 w-4 accent-[var(--color-accent)]"
+            />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span className="truncate text-sm text-fg">{s.name}</span>
@@ -206,6 +217,69 @@ function Sessions() {
         ))}
       </ul>
     </div>
+  );
+}
+
+const COMPARE_ROWS: [string, (r: ComparisonRow) => string][] = [
+  ["Net profit", (r) => fmtMoney(r.netProfit, true)],
+  ["Return", (r) => (r.returnPercent === null ? "–" : `${r.returnPercent.toFixed(2)}%`)],
+  ["Trades", (r) => String(r.totalTrades)],
+  ["Win rate", (r) => (r.winRate === null ? "–" : `${r.winRate.toFixed(1)}%`)],
+  ["Profit factor", (r) => (r.profitFactor === null ? "–" : r.profitFactor.toFixed(2))],
+  ["Max drawdown", (r) => `${fmtMoney(r.maxDrawdown)} (${r.maxDrawdownPercent.toFixed(2)}%)`],
+  ["Planned reward : risk", (r) => (r.averagePlannedRiskReward === null ? "–" : `${r.averagePlannedRiskReward.toFixed(2)} : 1`)],
+  ["Average R", (r) => (r.averageRMultiple === null ? "–" : `${r.averageRMultiple.toFixed(2)}R`)],
+  ["Average hold", (r) => fmtDuration(r.averageHoldingSeconds)],
+  ["Trading costs", (r) => fmtMoney(r.totalCosts)],
+  ["Strategy", (r) => r.strategy || "–"],
+];
+
+/** Sessions side by side (backtesting spec 6.5). */
+function Comparison({ ids, onClose }: { ids: string[]; onClose: () => void }) {
+  const [rows, setRows] = useState<ComparisonRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    compareSessions(ids)
+      .then((r) => live && setRows(r))
+      .catch((e) => live && setError(errorText(e)));
+    return () => {
+      live = false;
+    };
+  }, [ids]);
+  return (
+    <Modal title="Compare sessions" onClose={onClose} wide>
+      {error && <p className="text-xs text-danger">{error}</p>}
+      {!rows && !error && <p className="text-xs text-muted">Loading…</p>}
+      {rows && (
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-xs tabular-nums">
+            <thead>
+              <tr className="border-b border-line">
+                <th />
+                {rows.map((r) => (
+                  <th key={r.id} className="px-2 py-1 text-left font-semibold text-fg">
+                    {r.name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {COMPARE_ROWS.map(([label, fn]) => (
+                <tr key={label} className="border-b border-line/60">
+                  <td className="whitespace-nowrap px-2 py-1 text-muted">{label}</td>
+                  {rows.map((r) => (
+                    <td key={r.id} className="px-2 py-1 text-fg">
+                      {fn(r)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Modal>
   );
 }
 

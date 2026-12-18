@@ -286,5 +286,39 @@ export const closeTrade = (id: string, trade: number, at: number, quantity?: num
 export const getStatistics = (id: string) => apiRequest<Statistics>("GET", `${S(id)}/statistics`);
 export const getBalanceCurve = (id: string) => apiRequest<CurvePoint[]>("GET", `${S(id)}/balance-curve`);
 
+export interface EquityPoint {
+  time: number;
+  balance: number;
+  equity: number;
+  drawdown: number;
+  drawdownPercent: number;
+}
+
+export interface ComparisonRow {
+  id: string;
+  name: string;
+  strategy: string;
+  status: SessionStatus;
+  symbols: string[];
+  startTime: number;
+  processedUntil: number;
+  netProfit: number;
+  returnPercent: number | null;
+  winRate: number | null;
+  profitFactor: number | null;
+  maxDrawdown: number;
+  maxDrawdownPercent: number;
+  totalTrades: number;
+  averagePlannedRiskReward: number | null;
+  averageRMultiple: number | null;
+  averageHoldingSeconds: number | null;
+  expectancy: number | null;
+  totalCosts: number;
+}
+
+export const getEquityCurve = (id: string) => apiRequest<EquityPoint[]>("GET", `${S(id)}/equity-curve`);
+export const compareSessions = (ids: string[]) =>
+  apiRequest<ComparisonRow[]>("GET", `/backtesting/compare?ids=${ids.map(enc).join(",")}`);
+
 /** Steps a session can move by (same list as the backend's STEPS). */
 export const SESSION_STEPS: readonly Timeframe[] = ["1m", "5m", "15m", "30m", "1H", "4H", "1D"];

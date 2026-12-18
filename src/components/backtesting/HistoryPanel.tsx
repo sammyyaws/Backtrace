@@ -7,6 +7,8 @@ import { listTrades, type Trade } from "@/lib/api/backtesting";
 import { errorMessage } from "@/lib/backtesting/useTrading";
 import { useAppSelector } from "@/store/hooks";
 import { duration, money, pnlClass, price, symbolOf, utc } from "./format";
+import TradeJournalDialog from "./TradeJournalDialog";
+import { useJournalLink } from "./useJournalLink";
 
 type Filter = "all" | "wins" | "losses";
 
@@ -23,6 +25,8 @@ export default function HistoryPanel() {
   const [filter, setFilter] = useState<Filter>("all");
   const [symbol, setSymbol] = useState("");
   const [open, setOpen] = useState<number | null>(null);
+  const journal = useJournalLink();
+  const [documenting, setDocumenting] = useState<number | null>(null);
   const key = `${sessionId}|${revision}`;
 
   useEffect(() => {
@@ -87,12 +91,13 @@ export default function HistoryPanel() {
               <th className={head}>Held</th>
               <th className={clsx(head, "text-right")}>Net P/L</th>
               <th className={clsx(head, "text-right")}>R</th>
+              <th className={head} />
             </tr>
           </thead>
           <tbody>
             {shown.length === 0 && (
               <tr>
-                <td colSpan={11} className="px-2 py-3 text-center text-muted">
+                <td colSpan={12} className="px-2 py-3 text-center text-muted">
                   {closed.length ? "No trades match." : "Closed trades show up here."}
                 </td>
               </tr>
@@ -111,11 +116,24 @@ export default function HistoryPanel() {
                   <td className={cell}>{duration(t.closedAt !== null ? t.closedAt - t.openedAt : null)}</td>
                   <td className={clsx(cell, "text-right", pnlClass(t.netPnl))}>{money(t.netPnl, true)}</td>
                   <td className={clsx(cell, "text-right")}>{t.rMultiple !== null ? `${t.rMultiple.toFixed(2)}R` : "–"}</td>
+                  <td className={clsx(cell, "text-right")}>
+                    <button
+                      type="button"
+                      disabled={!journal[t.trade]}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDocumenting(t.trade);
+                      }}
+                      className="rounded border border-line px-1.5 text-[11px] text-fg hover:bg-hover disabled:opacity-40"
+                    >
+                      Review
+                    </button>
+                  </td>
                 </tr>
                 {open === t.trade && (
                   <tr className="border-b border-line/60 bg-sunken">
                     <td />
-                    <td colSpan={10} className="px-2 py-1.5">
+                    <td colSpan={11} className="px-2 py-1.5">
                       <div className="mb-1 flex flex-wrap gap-x-4 text-muted">
                         <span>Initial stop {price(t.initialStopLoss, t.instrumentId)}</span>
                         <span>Initial target {price(t.initialTakeProfit, t.instrumentId)}</span>
@@ -144,6 +162,9 @@ export default function HistoryPanel() {
           </tbody>
         </table>
       </div>
+      {documenting !== null && journal[documenting] && (
+        <TradeJournalDialog tradeId={journal[documenting]} number={documenting} onClose={() => setDocumenting(null)} />
+      )}
     </div>
   );
 }

@@ -8,6 +8,8 @@ import { errorMessage, useTrading } from "@/lib/backtesting/useTrading";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setInstrument } from "@/store/slices/chartSlice";
 import { money, parseLevel, pnlClass, price, symbolOf } from "./format";
+import TradeJournalDialog from "./TradeJournalDialog";
+import { useJournalLink } from "./useJournalLink";
 
 const cell = "px-2 py-1 whitespace-nowrap";
 const head = "px-2 py-1 text-left font-normal text-muted whitespace-nowrap";
@@ -20,6 +22,8 @@ export default function PositionsPanel() {
   const { canTrade, close, cancel } = useTrading();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const journal = useJournalLink();
+  const [documenting, setDocumenting] = useState<number | null>(null);
 
   const act = async (id: string, fn: () => Promise<unknown>) => {
     setBusy(id);
@@ -79,8 +83,9 @@ export default function PositionsPanel() {
               </tr>
             )}
             {positions.map((t) => (
-              <PositionRow key={t.trade} t={t} canTrade={canTrade} busy={busy === `t${t.trade}`}
-                onClose={() => void act(`t${t.trade}`, () => close(t.trade))} onPartial={() => partial(t)} onError={setError} />
+              <PositionRow key={t.trade} t={t} canTrade={canTrade} busy={busy === `t${t.trade}`} hasJournal={!!journal[t.trade]}
+                onClose={() => void act(`t${t.trade}`, () => close(t.trade))} onPartial={() => partial(t)} onError={setError}
+                onJournal={() => setDocumenting(t.trade)} />
             ))}
             {orders.map((o) => (
               <OrderRow key={o.id} o={o} canTrade={canTrade} busy={busy === o.id} onCancel={() => void act(o.id, () => cancel(o.id))} />
@@ -88,6 +93,9 @@ export default function PositionsPanel() {
           </tbody>
         </table>
       </div>
+      {documenting !== null && journal[documenting] && (
+        <TradeJournalDialog tradeId={journal[documenting]} number={documenting} onClose={() => setDocumenting(null)} />
+      )}
     </div>
   );
 }
@@ -110,8 +118,9 @@ function SymbolCell({ instrumentId }: { instrumentId: string }) {
   );
 }
 
-function PositionRow({ t, canTrade, busy, onClose, onPartial, onError }: {
-  t: Trade; canTrade: boolean; busy: boolean; onClose: () => void; onPartial: () => void; onError: (e: string | null) => void;
+function PositionRow({ t, canTrade, busy, hasJournal, onClose, onPartial, onError, onJournal }: {
+  t: Trade; canTrade: boolean; busy: boolean; hasJournal: boolean; onClose: () => void; onPartial: () => void;
+  onError: (e: string | null) => void; onJournal: () => void;
 }) {
   const { modifyTrade } = useTrading();
   const [editing, setEditing] = useState(false);
@@ -173,6 +182,9 @@ function PositionRow({ t, canTrade, busy, onClose, onPartial, onError }: {
               className="rounded p-0.5 text-muted hover:bg-hover hover:text-fg disabled:opacity-40"
             >
               <MdEdit size={15} />
+            </button>
+            <button type="button" disabled={!hasJournal} onClick={onJournal} title="Notes, screenshots, emotions" className="rounded border border-line px-1.5 text-[11px] text-fg hover:bg-hover disabled:opacity-40">
+              Journal
             </button>
             <button type="button" disabled={!canTrade || busy} onClick={onPartial} className="rounded border border-line px-1.5 text-[11px] text-fg hover:bg-hover disabled:opacity-40">
               Part

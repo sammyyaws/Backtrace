@@ -48,8 +48,9 @@ async function csrfToken(): Promise<string> {
 
 async function send(method: Method, path: string, body?: unknown): Promise<Response> {
   const headers: Record<string, string> = { Accept: "application/json" };
+  const form = typeof FormData !== "undefined" && body instanceof FormData;
   if (method !== "GET") {
-    headers["Content-Type"] = "application/json";
+    if (!form) headers["Content-Type"] = "application/json"; // the browser sets the multipart boundary itself
     if (path !== "/auth/csrf") headers["X-CSRFToken"] = await csrfToken();
   }
   try {
@@ -58,7 +59,7 @@ async function send(method: Method, path: string, body?: unknown): Promise<Respo
       headers,
       credentials: "include",
       cache: "no-store",
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : form ? (body as FormData) : JSON.stringify(body),
     });
   } catch {
     throw new ApiError("Can't reach the SaysTicks server.", 0);
@@ -88,4 +89,38 @@ export async function apiRequest<T>(method: Method, path: string, body?: unknown
 
   const detail = data && typeof data === "object" && "detail" in data ? String((data as { detail: unknown }).detail) : "";
   throw new ApiError(detail || `Request failed (${res.status})`, res.status, data);
+}
+
+/** POST a multipart form (file uploads), with the same CSRF and refresh handling as apiRequest. */
+export async function apiUpload<T>(path: string, form: FormData): Promise<T> {
+  return apiRequest<T>("POST", path, form);
+}
+
+/** A file from the API (reports, pictures), with the same refresh handling. */
+export async function apiDownload(path: string): Promise<Blob> {
+  let res = await send("GET", path);
+  if (res.status === 401 && (await refresh())) res = await send("GET", path);
+  if (!res.ok) {
+    const data: unknown = await res.json().catch(() => null);
+    const detail = data && typeof data === "object" && "detail" in data ? String((data as { detail: unknown }).detail) : "";
+    throw new ApiError(detail || `Download failed (${res.status})`, res.status, data);
+  }
+  return res.blob();
+}
+
+/** The API's absolute URL for a path (for <img src>, which sends the cookies itself). */
+export function apiUrl(path: string): string {
+  return `${API_URL}${path}`;
+}
+
+/** Saves a blob as a file in the browser. */
+export function saveBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

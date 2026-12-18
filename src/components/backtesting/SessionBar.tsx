@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { MdClose, MdPause, MdPlayArrow, MdSkipNext, MdSkipPrevious } from "react-icons/md";
 import { SESSION_STEPS } from "@/lib/api/backtesting";
 import { money as fmtMoney } from "./format";
+import SnapshotButton from "./SnapshotButton";
 import { getInstrument, providerLabel } from "@/lib/market/instruments";
 import { timeframeSeconds, type Timeframe } from "@/lib/market/timeframes";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -162,6 +163,7 @@ export default function SessionBar({ hasData, loading }: Props) {
             </option>
           ))}
         </select>
+        <SnapshotButton className={button} />
         <span className="mx-1.5 shrink-0 text-xs tabular-nums text-fg-soft">{formatClock(clock)}</span>
         {reviewing && (
           <button

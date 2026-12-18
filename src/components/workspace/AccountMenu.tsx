@@ -3,7 +3,7 @@
 import clsx from "clsx";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { MdCloudDone, MdCloudOff, MdCloudQueue, MdCloudSync, MdLogout, MdOutlineAccountCircle, MdSync } from "react-icons/md";
+import { MdCloudDone, MdCloudOff, MdCloudQueue, MdCloudSync, MdLogout, MdMenuBook, MdOutlineAccountCircle, MdSync } from "react-icons/md";
 import { useAppSelector } from "@/store/hooks";
 import type { AccountState } from "@/store/slices/accountSlice";
 import { useCloudSync } from "@/store/persistence/usePersistence";
@@ -94,6 +94,9 @@ export default function AccountMenu() {
               {sync === "synced" && lastSyncedAt && <span className="block text-subtle">Last synced {timeAgo(lastSyncedAt)}</span>}
             </span>
           </div>
+          <Link href="/journal" className="flex w-full items-center gap-2 px-3 py-2 text-sm text-fg hover:bg-hover max-md:py-3">
+            <MdMenuBook size={16} /> Trading journal
+          </Link>
           <button
             type="button"
             disabled={busy || sync === "syncing"}

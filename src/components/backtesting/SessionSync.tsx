@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 import { advance, getState, updateSession } from "@/lib/api/backtesting";
 import { ApiError } from "@/lib/api/client";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { engineError, engineState } from "@/store/slices/backtestSlice";
+import { engineError, engineState, tradesChanged } from "@/store/slices/backtestSlice";
+import { importBacktesting } from "@/lib/api/journal";
 import { setReplayPlaying, setSessionClock, setSessionSymbols } from "@/store/slices/replaySlice";
 
 /** Stepping back (review) is saved at most this often. */
@@ -48,6 +49,9 @@ export default function SessionSync() {
     let live = true;
     getState(sessionId)
       .then((s) => live && dispatch(engineState(s)))
+      // Trades made before the journal existed get their journal entries (repeats change nothing).
+      .then(() => importBacktesting(sessionId))
+      .then(() => live && dispatch(tradesChanged()))
       .catch((e) => live && dispatch(engineError(message(e))));
     return () => {
       live = false;

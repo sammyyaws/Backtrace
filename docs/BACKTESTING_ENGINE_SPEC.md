@@ -4,7 +4,7 @@
 **Project:** Backtrace Trading Platform (SAYSTICKS)
 **Module:** Backtesting Engine
 **Version:** 1.0
-**Status:** Proposed — implementation status in the backend repo, `docs/BACKTESTING.md`
+**Status:** Built — how it works and what is left: backend repo `docs/BACKTESTING.md`. App: Backtesting tab (src/components/backtesting).
 **Backend:** Django + Django REST Framework
 **Frontend:** Next.js + TypeScript + React
 **Charting Library:** TradingView Lightweight Charts

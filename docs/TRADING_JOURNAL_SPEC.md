@@ -4,7 +4,7 @@
 **Project:** Backtrace Trading Platform (SAYSTICKS)
 **Module:** Trading Journal Engine
 **Version:** 1.0
-**Status:** Proposed (not built yet)
+**Status:** Built — how it works and what is left: backend repo `docs/JOURNAL.md`. App: `/journal` (src/components/journal).
 **Backend:** Django + Django REST Framework
 **Frontend:** Next.js + TypeScript + React
 **Database:** PostgreSQL
