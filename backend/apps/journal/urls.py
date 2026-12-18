@@ -37,5 +37,6 @@ urlpatterns = [
     path("sessions/<str:key>/", views.MarketSessionDetail.as_view()),
     path("analytics/<str:kind>/", views.Analytics.as_view()),
     path("imports/backtesting/", views.ImportBacktesting.as_view()),
+    path("imports/mt5/", views.ImportMT5.as_view()),
     path("reports/export/", views.ReportExport.as_view()),
 ]

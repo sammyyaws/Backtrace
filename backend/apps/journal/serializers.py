@@ -442,11 +442,14 @@ class TradeSerializer(OwnedSerializer):
 
     def validate(self, attrs):
         inst = self.instance
-        if inst is not None and inst.source == JournalTrade.Source.BACKTEST:
+        backtest = inst is not None and inst.source == JournalTrade.Source.BACKTEST
+        broker = inst is not None and inst.source != JournalTrade.Source.MANUAL and bool(inst.external_id)
+        if backtest or broker:
             fixed = self.BACKTEST_FIXED & set(attrs) | ({"instrument"} if "instrumentId" in attrs else set())
             if fixed:
+                where = "a backtest" if backtest else "your broker"
                 raise serializers.ValidationError(
-                    {"detail": "This trade comes from a backtest: its prices, size and results can't be edited here."}
+                    {"detail": f"This trade comes from {where}: its prices, size and results can't be edited here."}
                 )
         if self.instance is None:
             if attrs.get("source", "manual") not in ("manual", "imported", "live"):

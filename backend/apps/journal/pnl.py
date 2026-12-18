@@ -57,6 +57,8 @@ def recalc(trade: JournalTrade) -> None:
     """Works out prices, status and P/L from the executions (manual and imported trades)."""
     if trade.source == JournalTrade.Source.BACKTEST:
         return  # kept by the backtest sync
+    if trade.source != JournalTrade.Source.MANUAL and trade.external_id:
+        return  # imported from a broker: its P/L is the broker's
     execs = list(trade.executions.all())
     entries = [e for e in execs if e.kind == JournalExecution.Kind.ENTRY]
     exits = [e for e in execs if e.kind == JournalExecution.Kind.EXIT]

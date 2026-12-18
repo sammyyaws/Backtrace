@@ -8,6 +8,7 @@ Labels:     accounts/, strategies/, setups/, mistake-categories/, emotion-catego
 Days:       daily/, sessions/ (market sessions grouping trades)
 Analytics:  analytics/overview|equity-curve|breakdown|emotions|mistakes|risk|calendar/
 Imports:    imports/backtesting/ (bring backtest trades in; repeatable, no duplicates)
+            imports/mt5/ (an MT5 history report, HTML or Excel; preview with dryRun, no duplicates)
 Reports:    reports/export/?type=csv|xlsx|pdf
 """
 
@@ -679,6 +680,36 @@ class ImportBacktesting(APIView):
                 raise Http404
         n = sum(sync_session(s) for s in sessions)
         return Response({"trades": n})
+
+
+class ImportMT5(APIView):
+    """POST multipart {file, utcOffset (minutes, the broker server's offset from UTC), dryRun?}."""
+
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request):
+        from . import mt5
+
+        f = request.FILES.get("file")
+        if f is None:
+            raise ValidationError({"file": "Attach the MT5 report (HTML or Excel)."})
+        if f.size > mt5.MAX_BYTES:
+            raise ValidationError({"file": "The report is over 20 MB."})
+        try:
+            offset = int(request.data.get("utcOffset", 0))
+        except (TypeError, ValueError) as e:
+            raise ValidationError({"utcOffset": "Minutes from UTC, e.g. 120 for UTC+2."}) from e
+        if not -720 <= offset <= 840:
+            raise ValidationError({"utcOffset": "Between UTC-12 and UTC+14."})
+        try:
+            report = mt5.parse(f.read(), f.name or "")
+        except mt5.ReportError as e:
+            raise ValidationError({"file": str(e)}) from e
+        if not report.trades:
+            raise ValidationError({"file": "No closed trades were found in this report."})
+        dry = str(request.data.get("dryRun", "")).lower() in ("1", "true", "yes")
+        result = mt5.import_report(request.user, report, offset, dry_run=dry)
+        return Response({**result, "dryRun": dry}, status=status.HTTP_200_OK if dry else status.HTTP_201_CREATED)
 
 
 class ReportExport(APIView):

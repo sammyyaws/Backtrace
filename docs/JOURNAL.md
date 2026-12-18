@@ -43,10 +43,36 @@ TradingAccount, Strategy, Setup, MistakeCategory, EmotionCategory, DailyJournal
 | `mistake-categories/`, `emotion-categories/` | defaults + own; add, delete own |
 | `analytics/overview|equity-curve|breakdown?by=…|emotions|mistakes|risk|calendar?month=YYYY-MM/` | with the trade filters |
 | `imports/backtesting/` POST `{sessionId?}` | bring backtest trades in again (no duplicates) |
+| `imports/mt5/` POST multipart `{file, utcOffset, dryRun?}` | an MT5 history report (HTML or Excel); `dryRun` previews |
 | `reports/export/?type=csv|xlsx|pdf&title=` | with the trade filters (`type`, because DRF keeps `format`) |
 
 Analytics count closed trades with a net P/L in USD; trades in another currency are reported as left out,
 never added. Emotion and mistake figures are associations with results, not causes.
 
-Not built: live / MT5 imports (the `live` and `imported` sources and external ids are ready for them),
-stored report history (reports are generated on request).
+## MT5 history reports (`mt5.py`)
+
+The trader saves a report in MetaTrader 5 (History tab, right-click, Report, HTML or Open XML) and
+uploads it with the broker server's offset from UTC (most brokers and prop firms: UTC+2, UTC+3 in
+summer). The file is read as a grid; sections ("Positions", "Deals", ...) are found by their title row
+and columns by their header names, so builds with extra columns (Fee) still read. HTML is UTF-16 as
+MT5 saves it (UTF-8 works too); Excel through openpyxl.
+
+* Trades come from the closed Positions section (open and close in one row, with S/L and T/P). Without
+  it they're rebuilt from Deals (in / out, FIFO per symbol and side), without S/L and T/P.
+* The header gives login, server, currency and real/demo; the first deposit in Deals is the starting
+  balance. Each login gets a journal account `mt5-<login>`.
+* Profit, commission, swap and fee are the broker's (MT5 shows costs as negative numbers; the journal
+  keeps them as positive costs). Nothing is recalculated, and these figures can't be edited.
+* Risk from the stop-loss uses the trade's own money per point (profit / price move), so no contract
+  table is needed: 1R is exact for the broker's contract.
+* Symbols: broker suffixes are stripped (`EURUSD.m`, `XAUUSDm`, `US30.cash`) and index names have aliases
+  (US30/DJ30/WS30, NAS100/USTEC/US100, ...). Unmatched symbols are kept under their MT5 name.
+* Duplicates: external id `mt5:<login>:<position>`; uploading a newer report adds only new trades.
+  (A report rebuilt from Deals uses deal tickets, so don't mix the two layouts for the same account.)
+* Open positions are left out until they close.
+
+Sample reports (made up, in MT5's layout) are in `backend/tests/fixtures/mt5/`, written by
+`make_samples.py`; the tests read them. Try a real report before relying on a new broker's layout.
+
+Not built: automatic MT5 sync (an Expert Advisor posting closed trades, or a broker bridge), cTrader
+account connection (waiting for the app approval), stored report history (reports are made on request).
