@@ -4,6 +4,7 @@ import { useState } from "react";
 import { saveBlob } from "@/lib/api/client";
 import { exportReport, importBacktesting, type TradeFilters } from "@/lib/api/journal";
 import { errorMessage } from "@/lib/backtesting/useTrading";
+import Mt5Import from "./Mt5Import";
 import { button, Field, input, primary, Section } from "./ui";
 
 const DAY = 86_400;
@@ -68,10 +69,12 @@ export default function ReportsView({ filters }: { filters: TradeFilters }) {
           <button type="button" disabled={busy !== null} onClick={() => void download("csv")} className={button}>{busy === "csv" ? "Making…" : "CSV"}</button>
         </div>
       </Section>
-      <Section title="Imports">
+      <Section title="Import from MetaTrader 5">
+        <Mt5Import />
+      </Section>
+      <Section title="Backtest trades">
         <p className="text-xs text-muted">
-          Backtest trades come in by themselves. This checks every backtesting session again (nothing is duplicated). Importing from MetaTrader 5 and brokers
-          comes later.
+          Backtest trades come in by themselves. This checks every backtesting session again (nothing is duplicated).
         </p>
         <div><button type="button" disabled={busy !== null} onClick={() => void reimport()} className={button}>{busy === "import" ? "Checking…" : "Check backtest trades"}</button></div>
       </Section>

@@ -28,7 +28,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "sessions", label: "Sessions" },
   { id: "psychology", label: "Psychology" },
   { id: "notes", label: "Notes" },
-  { id: "reports", label: "Reports" },
+  { id: "reports", label: "Reports & imports" },
 ];
 const FILTERED: Tab[] = ["dashboard", "trades", "psychology", "reports"];
 

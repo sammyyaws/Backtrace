@@ -465,3 +465,27 @@ export const getCalendar = (f: TradeFilters, month?: string) => apiRequest<Calen
 export const importBacktesting = (sessionId?: string) => apiRequest<{ trades: number }>("POST", `${J}/imports/backtesting`, sessionId ? { sessionId } : {});
 export const exportReport = (type: "csv" | "xlsx" | "pdf", f: TradeFilters, title?: string) =>
   apiDownload(`${J}/reports/export${query({ ...f, type, title })}`);
+
+export interface Mt5ImportResult {
+  dryRun: boolean;
+  account: { login: string; name: string; company: string; server: string; currency: string; type: string; initialBalance: number | null };
+  newTrades: number;
+  duplicates: number;
+  openPositionsSkipped: number;
+  unmatchedSymbols: string[];
+  netProfit: number;
+  from: number | null;
+  to: number | null;
+  source: "positions" | "deals";
+  warnings: string[];
+  accountId?: string;
+}
+
+/** An MT5 history report (HTML or Excel). `utcOffset`: the broker server's minutes from UTC. */
+export function importMt5(file: File, utcOffset: number, dryRun: boolean) {
+  const form = new FormData();
+  form.append("file", file, file.name);
+  form.append("utcOffset", String(utcOffset));
+  if (dryRun) form.append("dryRun", "1");
+  return apiUpload<Mt5ImportResult>(`${J}/imports/mt5`, form);
+}

@@ -65,7 +65,13 @@ export default function Dashboard({ filters }: { filters: TradeFilters }) {
   useEffect(() => {
     let live = true;
     Promise.all([getOverview(filters), getEquity(filters), getBreakdown(filters, "month"), listTrades({ ...filters, status: "closed" }, { pageSize: 500 })])
-      .then(([o, eq, m, t]) => live && setData({ o, eq, month: m, trades: t.results }))
+      .then(([o, eq, m, t]) => {
+        if (!live) return;
+        setData({ o, eq, month: m, trades: t.results });
+        // Open the calendar on the month of the latest trade.
+        const last = eq.at(-1)?.time;
+        if (last) setMonth(new Date(last * 1000).toISOString().slice(0, 7));
+      })
       .catch((e) => live && setError(errorMessage(e)));
     return () => {
       live = false;
@@ -90,7 +96,7 @@ export default function Dashboard({ filters }: { filters: TradeFilters }) {
   const distributions = useMemo(() => {
     const trades = data?.trades ?? [];
     const buckets = ["≤-2", "-2..-1", "-1..0", "0..1", "1..2", "2..3", "≥3"];
-    const r = buckets.map((label) => ({ label, value: 0 }));
+    const r = buckets.map((label, i) => ({ label, value: 0, tone: (i < 3 ? "down" : "up") as "up" | "down" }));
     for (const t of trades) {
       if (t.rMultiple === null) continue;
       const v = t.rMultiple;

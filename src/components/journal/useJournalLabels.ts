@@ -2,16 +2,19 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import {
+  listAccounts,
   listEmotionCategories,
   listMistakeCategories,
   listSetups,
   listStrategies,
+  type Account,
   type Category,
   type Setup,
   type Strategy,
 } from "@/lib/api/journal";
 
 interface Labels {
+  accounts: Account[];
   strategies: Strategy[];
   setups: Setup[];
   mistakes: Category[];
@@ -20,7 +23,7 @@ interface Labels {
 }
 
 /** The user's strategies, setups and categories: loaded once per page, shared by every form. */
-let labels: Labels = { strategies: [], setups: [], mistakes: [], emotions: [], loaded: false };
+let labels: Labels = { accounts: [], strategies: [], setups: [], mistakes: [], emotions: [], loaded: false };
 let loading: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 
@@ -29,9 +32,9 @@ function emit() {
 }
 
 export function reloadLabels(): Promise<void> {
-  loading = Promise.all([listStrategies(), listSetups(), listMistakeCategories(), listEmotionCategories()])
-    .then(([strategies, setups, mistakes, emotions]) => {
-      labels = { strategies, setups, mistakes, emotions, loaded: true };
+  loading = Promise.all([listStrategies(), listSetups(), listMistakeCategories(), listEmotionCategories(), listAccounts()])
+    .then(([strategies, setups, mistakes, emotions, accounts]) => {
+      labels = { accounts, strategies, setups, mistakes, emotions, loaded: true };
       emit();
     })
     .catch(() => undefined)

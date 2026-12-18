@@ -53,6 +53,12 @@ export default function FilterBar({ value, onChange }: { value: TradeFilters; on
         <option value="live">Live</option>
         <option value="imported">Imported</option>
       </select>
+      {labels.accounts.length > 1 && (
+        <select aria-label="Account" value={value.account ?? ""} onChange={(e) => set({ account: e.target.value || undefined })} className={sel}>
+          <option value="">All accounts</option>
+          {labels.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+        </select>
+      )}
       <select aria-label="Strategy" value={value.strategy ?? ""} onChange={(e) => set({ strategy: e.target.value || undefined })} className={sel}>
         <option value="">All strategies</option>
         {labels.strategies.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}

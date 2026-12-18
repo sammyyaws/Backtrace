@@ -37,7 +37,8 @@ export function EquityChart({ points, height = 160 }: { points: { cumulative: nu
 
 /** Bars above / below zero with labels under them. */
 export function Bars({ data, height = 120, format = (v: number) => money(v, true) }: {
-  data: { label: string; value: number }[]; height?: number; format?: (v: number) => string;
+  /** `tone` overrides the colour (counts of losing trades are positive numbers but read as losses). */
+  data: { label: string; value: number; tone?: "up" | "down" }[]; height?: number; format?: (v: number) => string;
 }) {
   if (!data.some((d) => d.value !== 0)) return <p className="py-6 text-center text-xs text-muted">Nothing to show yet.</p>;
   const max = Math.max(1e-9, ...data.map((d) => Math.abs(d.value)));
@@ -51,7 +52,7 @@ export function Bars({ data, height = 120, format = (v: number) => money(v, true
           <div key={d.label} title={`${d.label}: ${format(d.value)}`} className="flex min-w-6 flex-1 flex-col items-center text-[10px] text-muted">
             <div className="relative w-full flex-1">
               <div
-                className={clsx("absolute inset-x-0.5 rounded-sm", d.value >= 0 ? "bg-up" : "bg-down")}
+                className={clsx("absolute inset-x-0.5 rounded-sm", (d.tone ?? (d.value >= 0 ? "up" : "down")) === "up" ? "bg-up" : "bg-down")}
                 style={anyNeg && anyPos
                   ? d.value >= 0 ? { bottom: "50%", height: `${pct}%` } : { top: "50%", height: `${pct}%` }
                   : d.value >= 0 ? { bottom: 0, height: `${pct}%` } : { top: 0, height: `${pct}%` }}  // prettier-ignore
