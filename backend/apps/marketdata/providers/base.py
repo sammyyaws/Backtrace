@@ -78,6 +78,12 @@ class ProviderAdapter:
         (Dukascopy: once a day is over), so the engine fetches the rest again later."""
         return now
 
+    def request_span(self, timeframe: str) -> int | None:
+        """How far one request with a `start` reaches (seconds), when the adapter cuts the window itself.
+        A short reply then only means "nothing more in this window", not "nothing more up to the end".
+        None: a request covers everything up to the `end` asked for."""
+        return None
+
     def __init__(self, config: ProviderConfig | None = None):
         self.config = config or ProviderConfig(code=self.adapter)
 

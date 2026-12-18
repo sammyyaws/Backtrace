@@ -109,6 +109,46 @@ def test_fetch_range_learns_where_provider_history_starts(fake_binance, monkeypa
     assert jobs.plan_preload() == 0
 
 
+def test_windowed_provider_with_a_closed_market_is_fetched_window_by_window(fake_binance, monkeypatch):
+    # Like Deriv: each request reaches `max_per_request` bars from its start, and a market closed half the
+    # time sends back fewer bars than that. The short reply must not mark the rest of the range fetched.
+    original = FakeAdapter.get_historical_data
+    per = FakeAdapter.max_per_request
+
+    def windowed(self, symbol, timeframe, *, start, end, limit):
+        end = min(end, start + (limit - 1) * 60)
+        bars = original(self, symbol, timeframe, start=start, end=end, limit=limit)
+        return [b for b in bars if (b.time // 3600) % 2 == 0]  # open every other hour
+
+    monkeypatch.setattr(FakeAdapter, "get_historical_data", windowed)
+    monkeypatch.setattr(FakeAdapter, "request_span", lambda self, tf: per * 60, raising=False)
+    end = bucket_start(NOW, "1H")
+    start = end - 3 * per * 60
+    result = fetch_range(listing(), get_adapter("binance"), "1m", start, end)
+    assert result.requests == 3
+    stored = list(Candle.objects.filter(timeframe="1m").values_list("time", flat=True))
+    assert stored and max(stored) >= end - 2 * 3600 and min(stored) < start + 2 * 3600
+    assert len(stored) == len({t for t in range(start, end, 60) if (t // 3600) % 2 == 0})
+    assert repository.get_coverage(BTC, "binance", "1m").earliest_available is None
+
+
+def test_windowed_provider_learns_where_history_starts_across_empty_windows(fake_binance, monkeypatch):
+    original = FakeAdapter.get_historical_data
+    per = FakeAdapter.max_per_request
+    end = bucket_start(NOW, "1H")
+    listed = end - 2 * per * 60
+
+    def windowed(self, symbol, timeframe, *, start, end, limit):
+        end = min(end, start + (limit - 1) * 60)
+        return [b for b in original(self, symbol, timeframe, start=start, end=end, limit=limit) if b.time >= listed]
+
+    monkeypatch.setattr(FakeAdapter, "get_historical_data", windowed)
+    monkeypatch.setattr(FakeAdapter, "request_span", lambda self, tf: per * 60, raising=False)
+    # Twelve empty windows (over a week) before the history starts.
+    fetch_range(listing(), get_adapter("binance"), "1m", listed - 12 * per * 60, end)
+    assert repository.get_coverage(BTC, "binance", "1m").earliest_available == listed
+
+
 def test_invalid_bars_are_rejected_and_recorded(fake_binance, monkeypatch):
     original = FakeAdapter.get_historical_data
 

@@ -60,6 +60,9 @@ def fetch_range(
     if store and (cov := repository.get_coverage(instrument.id, provider.code, timeframe)):
         known_first = cov.first_time
 
+    span = adapter.request_span(timeframe)
+    blank_from = None  # where a run of empty windows began
+
     while cursor < end:
         ratelimit.acquire(provider, wait=wait)
         page = adapter.max_per_request
@@ -70,15 +73,20 @@ def fetch_range(
         bars = [b.with_closed(next_bucket(b.time, timeframe) <= now) for b in bars]
         result.fetched += len(bars)
 
-        # The provider returned a short page: it has nothing more up to `end`.
-        covered_to = end if len(raw) < page or not bars else next_bucket(bars[-1].time, timeframe)
+        # A short page: the provider has nothing more up to `end`, or, for an adapter that cuts each request
+        # to a window of its own, nothing more in that window.
+        reach = end if span is None else min(end, cursor + span)
+        covered_to = reach if len(raw) < page or not bars else next_bucket(bars[-1].time, timeframe)
         if covered_to <= cursor:  # never loop on a provider that ignores `start`
-            covered_to = end
+            covered_to = reach
+        # Empty windows in a row add up to one empty stretch, measured from where it began.
+        since = cursor if blank_from is None else blank_from
         earliest = None
-        if bars and (known_first is None or cursor < known_first) and bars[0].time - cursor >= _earliest_gap(step):
+        if bars and (known_first is None or since < known_first) and bars[0].time - since >= _earliest_gap(step):
             earliest = bars[0].time
-        elif not bars and known_first is not None and end <= known_first and end - cursor >= _earliest_gap(step):
+        elif not bars and covered_to >= end and known_first is not None and end <= known_first and end - since >= _earliest_gap(step):
             earliest = end
+        blank_from = None if bars else since
 
         if store:
             written = repository.upsert(instrument.id, provider.code, timeframe, bars) if bars else None

@@ -355,6 +355,13 @@ class DerivAdapter(ProviderAdapter):
             bars = [b for b in bars if b.time <= end]
         return bars[-limit:]
 
+    def request_span(self, timeframe: str) -> int | None:
+        # Each window is cut to `max_per_request` bars (below), and a closed market (nights, weekends on
+        # stock indices) or a dropped paused bar makes the reply shorter than that without meaning the
+        # history has ended.
+        granularity = GRANULARITY.get(timeframe)
+        return granularity * self.max_per_request if granularity else None
+
     def get_historical_data(self, symbol, timeframe, *, start, end, limit):
         if timeframe == "1s":
             return self._tick_history(symbol, start=start, end=end, limit=limit)

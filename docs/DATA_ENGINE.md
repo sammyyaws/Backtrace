@@ -78,7 +78,10 @@ so quotes compare today's daily bar with yesterday's close. Seconds charts (1s, 
 are built from Deriv's ticks: history reads at most 6 windows of 5000 s per chart (recent hours), live
 data comes from a tick subscription. History windows are never wider than one Deriv reply (Deriv sends
 the newest `count` bars of a window), and closed bars in which nothing traded (Deriv's daily pause on
-stock indices) are left out.
+stock indices) are left out. Because each window is cut to 5000 bars, the adapter reports that reach
+(`request_span`): a reply with fewer bars (a closed market, dropped pause bars) only means that window
+is done, and the engine goes on to the next window instead of marking the rest of the range fetched.
+Migration `0008` clears Deriv's coverage records from before this fix so missing parts are fetched again.
 
 Adapters that can list what they offer implement `list_instruments()`. Binance lists its most traded
 USDT spot pairs (24h quote volume, `BINANCE_MAX_SYMBOLS`, default 200; stablecoin pairs left out). `python manage.py sync_symbols`
