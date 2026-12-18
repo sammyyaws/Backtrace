@@ -8,6 +8,7 @@ import {
 } from "@/lib/drawing/colors";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { addCustomColor, colorUsed, moveCustomColor, removeCustomColor, setDefaultColor } from "@/store/slices/drawingPrefsSlice";
+import { DEFAULT_DRAWING_COLOR } from "@/lib/drawing/style";
 
 /**
  * The one shared colour palette and picker (Drawing Tools Spec §3). Every drawing control that needs
@@ -151,7 +152,7 @@ interface PickerProps {
 export function ColorPicker({ color, opacity, onChange, onOpacity, onCommit }: PickerProps) {
   const dispatch = useAppDispatch();
   const { recentColors, customColors, defaultColor } = useAppSelector((s) => s.drawingPrefs);
-  const current = isHex(color) ? color.toLowerCase() : "#2962ff";
+  const current = isHex(color) ? color.toLowerCase() : DEFAULT_DRAWING_COLOR;
 
   // Hue and saturation are lost when converting grey/black back from hex, so keep HSV locally.
   const [hsv, setHsv] = useState<Hsv>(() => rgbToHsv(hexToRgb(current)));
@@ -330,7 +331,7 @@ export function ColorButton({ label, color, opacity, onChange, onOpacity, onComm
   const btnRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
-  const safe = isHex(color) ? color : "#2962ff";
+  const safe = isHex(color) ? color : DEFAULT_DRAWING_COLOR;
 
   // Place the popover next to the button, kept inside the window.
   useLayoutEffect(() => {
