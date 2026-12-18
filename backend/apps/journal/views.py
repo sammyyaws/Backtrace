@@ -551,10 +551,11 @@ class ScreenshotList(OwnedList):
         return qs
 
     def post(self, request):
-        data = request.data.copy() if hasattr(request.data, "copy") else dict(request.data)
-        # Multipart sends JSON fields as text.
         import json
 
+        # A plain dict (a QueryDict would turn the parsed lists below back into form values).
+        data = {k: request.data.get(k) for k in request.data}
+        # Multipart sends JSON fields as text.
         for k in ("chartState", "annotations"):
             if isinstance(data.get(k), str):
                 try:

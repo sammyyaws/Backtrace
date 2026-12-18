@@ -198,6 +198,11 @@ def test_screenshots_are_private_and_annotated(auth_client, make_user, market):
     assert s2["annotations"][0]["h"] == 1.0 and s2["annotations"][0]["label"] == "OB"
     assert auth_client.patch(J + f"screenshots/{shot['id']}/", {"annotations": [{"type": "rocket"}]}, format="json").status_code == 400
 
+    # Annotations sent with the upload (multipart, as JSON text)
+    body = {"image": png(), "annotations": '[{"type": "stop_zone", "x": 0.1, "y": 0.1, "w": 0.2, "h": 0.2}]', "stage": "exit"}
+    with_marks = ok(auth_client.post(J + "screenshots/", body, format="multipart"), 201)
+    assert with_marks["annotations"][0]["type"] == "stop_zone" and with_marks["stage"] == "exit"
+
     not_image = io.BytesIO(b"hello")
     not_image.name = "x.png"
     assert auth_client.post(J + "screenshots/", {"image": not_image}, format="multipart").status_code == 400
