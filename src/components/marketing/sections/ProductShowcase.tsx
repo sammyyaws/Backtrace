@@ -8,7 +8,7 @@ import Section from "../Section";
 import SectionHeading from "../SectionHeading";
 
 /**
- * Product interface preview (Homepage SRS §9): five real screenshots behind accessible tabs
+ * Product interface preview (Homepage SRS §9): real screenshots behind accessible tabs
  * (arrow keys move between tabs, Home/End jump to the ends). Only the selected image is rendered,
  * and images load lazily, so the others cost nothing until chosen.
  */

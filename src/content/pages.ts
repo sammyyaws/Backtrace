@@ -6,17 +6,18 @@
  */
 import type { ContentBlock } from "@/components/marketing/ContentPage";
 
-export const LEGAL_UPDATED = "14 December 2026";
+export const LEGAL_UPDATED = "18 December 2026";
 
 export const ABOUT = {
   title: "About SaysTicks",
-  lead: "SaysTicks is a free charting and technical analysis workspace for traders who want their tools to follow their strategy.",
+  lead: "SaysTicks is a free workspace for charting, backtesting and journaling, for traders who want their tools to follow their strategy.",
   blocks: [
     {
       heading: "Why it exists",
       paragraphs: [
         "Most charting platforms decide which drawings, indicators and settings you get, and lock the rest behind a subscription. SaysTicks takes the opposite view: the analysis is yours, so the tools should bend to it.",
         "Every drawing and indicator can be styled and saved, and the whole workspace comes back exactly as you left it.",
+        "Analysis is only half of it. SaysTicks lets you practise a strategy on past markets and keeps a journal of every trade, so you can see what actually works for you.",
       ],
     },
     {
@@ -25,13 +26,17 @@ export const ABOUT = {
         "Live candlestick, OHLC, line and Heikin Ashi charts, from 1-second to monthly timeframes",
         "79 drawing tools across 8 categories, with templates and favourites",
         "65 indicators with editable inputs and styles",
-        "Workspaces saved on your device, and installable as an app on phones and desktops",
+        "Backtesting sessions with several symbols, a simulated account, market, limit and stop orders, and full statistics",
+        "A trading journal with analytics, notes, screenshots, emotions, mistakes, reviews, strategies and daily plans",
+        "MetaTrader 5 history report import, and PDF, Excel and CSV reports",
+        "Live data for crypto (Binance) and for synthetic indices, forex and indices (Deriv), and deep history (Dukascopy) for backtesting",
+        "Workspaces that sync to your account, and installable as an app on phones and desktops",
       ],
     },
     {
       heading: "What it is not",
       paragraphs: [
-        "SaysTicks is an analysis tool. It does not give trading signals or financial advice, and it does not place trades.",
+        "SaysTicks is an analysis, practice and journaling tool. It does not give trading signals or financial advice, and it does not place trades with a broker: backtest trades are simulated on historical prices.",
       ],
     },
     {
@@ -46,7 +51,7 @@ export const TERMS: ContentBlock[] = [
   {
     heading: "The service",
     paragraphs: [
-      "SaysTicks provides charting and technical analysis tools. Features may change, and the service may be unavailable at times. Market data comes from third-party providers and may be delayed, incomplete or incorrect.",
+      "SaysTicks provides charting, technical analysis, backtesting and trade journaling tools. Features may change, and the service may be unavailable at times. Market data comes from third-party providers and may be delayed, incomplete or incorrect.",
     ],
   },
   {
@@ -78,6 +83,10 @@ export const PRIVACY: ContentBlock[] = [
     list: [
       "Account details you give us: your name, email address and a hashed password",
       "Workspace data you choose to save to your account, such as drawings, indicator settings and layouts",
+      "Backtesting sessions and their simulated orders and trades",
+      "Your journal: trades, notes, emotions, mistakes, reviews, strategies and daily journals",
+      "Chart screenshots you save or upload. They are stored privately and shown only to you",
+      "Trades read from MetaTrader 5 reports you upload. The report file itself is read and not kept; the account number, server and broker from its header are saved with the account",
       "Basic technical logs needed to run and secure the service",
     ],
   },
@@ -109,6 +118,12 @@ export const RISK: ContentBlock[] = [
     heading: "Analysis, not advice",
     paragraphs: [
       "SaysTicks provides tools for your own analysis. Drawings and indicators are calculations on past prices. They do not predict the future and are not recommendations to buy or sell.",
+    ],
+  },
+  {
+    heading: "Backtests are simulations",
+    paragraphs: [
+      "Backtest results come from simulated fills on historical prices, with the spread, commission and slippage you set. Real trading has other costs, gaps and conditions, and past results do not guarantee future ones.",
     ],
   },
   {

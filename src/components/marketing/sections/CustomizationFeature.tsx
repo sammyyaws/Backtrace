@@ -49,7 +49,7 @@ export default function CustomizationFeature() {
   return (
     <Section id="customization" labelledBy="customization-title">
       <SectionHeading id="customization-title" title={CUSTOMIZATION.title} description={CUSTOMIZATION.description} />
-      <div className="mt-12 grid gap-5 sm:grid-cols-2">
+      <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {CUSTOMIZATION.groups.map((g) => (
           <FeatureCard key={g.id} title={g.title} description={g.description} items={g.items} visual={<Visual id={g.id} />} />
         ))}

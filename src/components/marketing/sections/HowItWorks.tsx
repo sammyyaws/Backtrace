@@ -9,8 +9,8 @@ import SectionHeading from "../SectionHeading";
 export default function HowItWorks() {
   return (
     <Section id="how-it-works" labelledBy="how-title" className="border-t border-line bg-surface">
-      <SectionHeading id="how-title" title="From sign-up to your own read of the market" />
-      <ol className="relative mt-14 grid gap-10 md:grid-cols-4 md:gap-6">
+      <SectionHeading id="how-title" title="From your first chart to a strategy you trust" />
+      <ol className="relative mt-14 grid gap-10 md:grid-cols-5 md:gap-6">
         {/* The axis */}
         <span aria-hidden className="absolute left-[11px] top-0 h-full w-px bg-line-strong md:left-0 md:top-[11px] md:h-px md:w-full" />
         {STEPS.map((s, i) => (

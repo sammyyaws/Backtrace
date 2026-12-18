@@ -18,7 +18,7 @@ export const SITE = {
   /** Short positioning line (Homepage SRS "final product positioning"). */
   tagline: "Your analysis. Your rules. Your SaysTicks.",
   description:
-    "SaysTicks brings charting, 79 drawing tools and 65 technical indicators into one free workspace you can shape around your trading style.",
+    "SaysTicks brings charting, 79 drawing tools and 65 indicators together with backtesting on historical data and a trading journal with analytics and MT5 import.",
   /** Absolute site URL for metadata, sitemap and social cards. Set NEXT_PUBLIC_SITE_URL in production. */
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   /**
@@ -35,6 +35,7 @@ export const SITE = {
 export const NAV_LINKS: NavLink[] = [
   { label: "Home", href: "/", section: "top" },
   { label: "Features", href: "/#features", section: "features" },
+  { label: "Backtesting & journal", href: "/#practice", section: "practice" },
   { label: "How it works", href: "/#how-it-works", section: "how-it-works" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },

@@ -8,11 +8,14 @@ import HeroSection from "@/components/marketing/sections/HeroSection";
 import HowItWorks from "@/components/marketing/sections/HowItWorks";
 import PlatformIntroduction from "@/components/marketing/sections/PlatformIntroduction";
 import ProductShowcase from "@/components/marketing/sections/ProductShowcase";
+import MarketsSection from "@/components/marketing/sections/MarketsSection";
+import PracticeFeatures from "@/components/marketing/sections/PracticeFeatures";
+import PropFirmSection from "@/components/marketing/sections/PropFirmSection";
 import JsonLd from "@/components/marketing/JsonLd";
 
 /** Public homepage (Homepage SRS). Sections are composed from reusable components; copy lives in content/home.ts. */
 export const metadata: Metadata = {
-  title: { absolute: `${SITE.name}: technical analysis built around your trading style` },
+  title: { absolute: `${SITE.name}: charting, backtesting and a trading journal built around your trading style` },
   description: SITE.description,
   alternates: { canonical: "/" },
 };
@@ -26,6 +29,7 @@ const appJsonLd = {
   description: SITE.description,
   url: SITE.url,
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  featureList: ["Charting", "79 drawing tools", "65 indicators", "Backtesting", "Trading journal", "MetaTrader 5 report import"],
 };
 
 export default function HomePage() {
@@ -34,6 +38,9 @@ export default function HomePage() {
       <HeroSection />
       <PlatformIntroduction />
       <EngineFeatures />
+      <PracticeFeatures />
+      <PropFirmSection />
+      <MarketsSection />
       <CustomizationFeature />
       <HowItWorks />
       <ProductShowcase />
