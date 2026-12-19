@@ -83,3 +83,12 @@ describe("watchlist reducer", () => {
     expect(reducer(start(), workspaceApplied(defaultSnapshot("missing"))).activeId).toBe("a");
   });
 });
+
+describe("history-only sources stay off watchlists", () => {
+  it("drops Dukascopy symbols when lists load and refuses to add them", () => {
+    let s = reducer(undefined, watchlistsLoaded({ lists: [{ id: "a", name: "A", instrumentIds: ["binance:BTCUSDT", "dukascopy:EURUSD"] }], activeId: "a" }));
+    expect(s.lists[0].instrumentIds).toEqual(["binance:BTCUSDT"]);
+    s = reducer(s, addToWatchlist({ listId: "a", instrumentId: "dukascopy:USDJPY" }));
+    expect(s.lists[0].instrumentIds).toEqual(["binance:BTCUSDT"]);
+  });
+});

@@ -38,6 +38,11 @@ export function isPlaceholderId(id: string): boolean {
   return id.startsWith("unassigned:");
 }
 
+/** Whether an instrument can be on a watchlist: live sources only (not Dukascopy's history, not placeholders). */
+export function isWatchlistable(id: string): boolean {
+  return !isPlaceholderId(id) && !HISTORICAL_ONLY_PROVIDERS.has(id.split(":", 1)[0]);
+}
+
 /** @deprecated The seed list; read the live catalog with allInstruments(). */
 export const INSTRUMENTS = SEED_INSTRUMENTS;
 

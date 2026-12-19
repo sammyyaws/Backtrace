@@ -1,5 +1,5 @@
 import { createSlice, nanoid, type PayloadAction } from "@reduxjs/toolkit";
-import { isPlaceholderId, SEED_INSTRUMENTS } from "@/lib/market/instruments";
+import { isWatchlistable, SEED_INSTRUMENTS } from "@/lib/market/instruments";
 import { workspaceApplied } from "../actions";
 
 /** A watchlist (SRS §3.5, §7.4): an ordered list of instrument ids. */
@@ -31,7 +31,7 @@ const watchlistSlice = createSlice({
     watchlistsLoaded(state, action: PayloadAction<WatchlistState>) {
       const { activeId } = action.payload;
       // Old placeholder symbols (no data, no provider) are dropped from saved lists.
-      const lists = action.payload.lists.map((l) => ({ ...l, instrumentIds: l.instrumentIds.filter((id) => !isPlaceholderId(id)) }));
+      const lists = action.payload.lists.map((l) => ({ ...l, instrumentIds: l.instrumentIds.filter(isWatchlistable) }));
       if (lists.length === 0) return;
       state.lists = lists;
       state.activeId = lists.some((l) => l.id === activeId) ? activeId : lists[0].id;
@@ -61,7 +61,7 @@ const watchlistSlice = createSlice({
     },
     addToWatchlist(state, action: PayloadAction<{ listId: string; instrumentId: string }>) {
       const list = find(state, action.payload.listId);
-      if (list && !list.instrumentIds.includes(action.payload.instrumentId)) {
+      if (list && isWatchlistable(action.payload.instrumentId) && !list.instrumentIds.includes(action.payload.instrumentId)) {
         list.instrumentIds.push(action.payload.instrumentId);
       }
     },
