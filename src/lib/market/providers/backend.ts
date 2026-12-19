@@ -45,9 +45,17 @@ async function getJson<T>(path: string): Promise<T> {
   return body as T;
 }
 
-export async function backendCandles(instrumentId: string, timeframe: Timeframe, limit: number, start?: number): Promise<CandlesResponse> {
+export async function backendCandles(
+  instrumentId: string,
+  timeframe: Timeframe,
+  limit: number,
+  start?: number,
+  /** Only bars opening before this time (an older page when scrolling back). */
+  before?: number,
+): Promise<CandlesResponse> {
   const params = new URLSearchParams({ timeframe, limit: String(limit) });
   if (start !== undefined) params.set("start", String(Math.max(0, Math.floor(start))));
+  if (before !== undefined) params.set("before", String(Math.max(1, Math.floor(before))));
   return getJson<CandlesResponse>(`/market-data/${instrumentId}/candles?${params}`);
 }
 

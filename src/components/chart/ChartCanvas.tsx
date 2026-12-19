@@ -28,6 +28,7 @@ import { useTradeLines } from "./useTradeLines";
 import { setActiveChart } from "@/lib/chart/activeChart";
 import { useLiveCandles } from "./useLiveCandles";
 import ReplayBar from "./ReplayBar";
+import { useOlderHistory } from "./useOlderHistory";
 import SessionBar from "@/components/backtesting/SessionBar";
 import { barForDate, REPLAY_CONTEXT_BARS, replayCandles } from "@/lib/replay";
 import { timeframeSeconds } from "@/lib/market/timeframes";
@@ -65,9 +66,9 @@ export default function ChartCanvas() {
   // Replay from a date: history from shortly before that date instead of the latest bars.
   const replayFrom =
     replay.active && replay.startDate !== null ? replay.startDate - REPLAY_CONTEXT_BARS * (timeframeSeconds(timeframe) ?? 60) : undefined;
-  const { data: allCandles, currentData, isFetching, error, refetch } = useGetCandlesQuery(
-    replayFrom !== undefined ? { instrumentId, timeframe, start: replayFrom } : { instrumentId, timeframe },
-  );
+  const candleArgs = replayFrom !== undefined ? { instrumentId, timeframe, start: replayFrom } : { instrumentId, timeframe };
+  const { data: allCandles, currentData, isFetching, error, refetch } = useGetCandlesQuery(candleArgs);
+  // Scrolling back past the oldest loaded bar loads the history before it.
   // Bar replay: only the bars up to the replay cursor are shown (and fed to indicators and drawings).
   // In a backtesting session the cut comes from the session clock: only bars that had closed by then
   // (open time + timeframe <= clock), so a higher timeframe never shows a bar that is still forming.
@@ -98,6 +99,8 @@ export default function ChartCanvas() {
   const { status: live, quote: liveQuote } = useLiveCandles({ instrumentId, timeframe, ready: !!currentData, refetch });
   // The main series, as state too, so the bid/ask lines move to it whenever it is re-created.
   const [mainSeries, setMainSeries] = useState<MountedSeries["series"] | null>(null);
+  // Scrolling back past the oldest loaded bar loads the history before it.
+  const { loadingOlder, startOfHistory } = useOlderHistory(chartRef, candleArgs, allCandles, mainSeries);
 
   // Candle shown in the OHLC legend: hovered one, else the latest.
   const [hoverTime, setHoverTime] = useState<number | null>(null);
@@ -276,6 +279,12 @@ export default function ChartCanvas() {
     // so dialogs and menus always open above it.
     <div className="relative isolate h-full w-full">
       <div ref={containerRef} className="absolute inset-0" />
+
+      {(loadingOlder || startOfHistory) && (
+        <div className="pointer-events-none absolute left-3 top-9 z-10 rounded bg-panel/90 px-2 py-0.5 text-[11px] text-muted max-md:top-12">
+          {loadingOlder ? "Loading older history…" : "Start of this source's history"}
+        </div>
+      )}
 
       {/* SaysTicks watermark, where the library's TradingView logo used to sit. */}
       <BrandMark height={20} className="pointer-events-none absolute bottom-9 left-3 z-[5] opacity-60" />

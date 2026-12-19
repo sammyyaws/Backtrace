@@ -13,6 +13,8 @@ export interface LoadCandlesArgs {
   limit?: number;
   /** Unix seconds: load `limit` bars from here forward (bar replay from a date) instead of the latest. */
   start?: number;
+  /** Unix seconds: the `limit` bars opening before this time (scrolling back to older history). */
+  before?: number;
 }
 
 /**
@@ -42,13 +44,13 @@ export function isTimeframeSupported(instrumentId: string, timeframe: Timeframe)
 /** Bars per chart load: 5000 1m bars is about 3.5 days (the backend's MARKET_DATA_MAX_CANDLES). */
 export const DEFAULT_CANDLE_LIMIT = 5000;
 
-export async function loadCandles({ instrumentId, timeframe, limit = DEFAULT_CANDLE_LIMIT, start }: LoadCandlesArgs): Promise<Candle[]> {
+export async function loadCandles({ instrumentId, timeframe, limit = DEFAULT_CANDLE_LIMIT, start, before }: LoadCandlesArgs): Promise<Candle[]> {
   const instrument = getInstrument(instrumentId);
   if (!instrument) throw new Error(`Unknown instrument ${instrumentId}`);
   if (instrument.status !== "active") throw new Error(`${instrument.symbol}: no data provider configured yet`);
 
   if ((await marketSource()) === "backend") {
-    const { candles } = await backendCandles(instrumentId, timeframe, limit, start);
+    const { candles } = await backendCandles(instrumentId, timeframe, limit, start, before);
     return validateCandles(candles).candles;
   }
 
@@ -67,10 +69,12 @@ export async function loadCandles({ instrumentId, timeframe, limit = DEFAULT_CAN
       timeframe: plan.source,
       limit: Math.min(provider.maxLimit, wanted),
       ...(start !== undefined && { start }),
+      ...(before !== undefined && { end: before - 1 }),
     });
   } else {
-    raw = await fetchPaged(provider, instrument.providerSymbol, plan.source, sourceSeconds, wanted, start);
+    raw = await fetchPaged(provider, instrument.providerSymbol, plan.source, sourceSeconds, wanted, start, before);
   }
+  if (before !== undefined) raw = raw.filter((c) => c.time < before);
   // From a start date: the oldest bars; otherwise the newest.
   const keep = (list: Candle[]) => (start !== undefined ? list.slice(0, limit) : list.slice(-limit));
 
@@ -104,9 +108,12 @@ async function fetchPaged(
   wanted: number,
   /** Page forward from here (replay from a date) instead of back from the forming bar. */
   from?: number,
+  /** Page back from just before this time instead of from the forming bar. */
+  before?: number,
 ): Promise<Candle[]> {
   const span = provider.maxLimit * step;
-  const anchor = Math.floor(Date.now() / 1000 / step) * step; // the forming bar
+  const latest = Math.floor(Date.now() / 1000 / step) * step; // the forming bar
+  const anchor = before !== undefined ? Math.min(latest, Math.floor((before - 1) / step) * step) : latest;
   const first = from !== undefined ? Math.floor(from / step) * step : 0;
   const pages = Math.min(MAX_PAGES, Math.ceil(wanted / provider.maxLimit), from !== undefined ? Math.max(1, Math.ceil((anchor - first + step) / span)) : Infinity);
   const windows = Array.from({ length: pages }, (_, i) => {
