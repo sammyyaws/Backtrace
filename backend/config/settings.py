@@ -239,6 +239,14 @@ MARKET_DATA = {
     "BINANCE_MAX_SYMBOLS": int(env("BINANCE_MAX_SYMBOLS", "200")),
     # Sources only for signed-in backtesting (their candles need an account).
     "BACKTEST_ONLY_PROVIDERS": env_list("MARKET_DATA_BACKTEST_ONLY_PROVIDERS", "dukascopy"),
+    # cTrader Open API (Spotware): the app's client id and secret, and the tokens of the cTrader ID that
+    # granted access (Open API portal > Applications > Playground, scope "accounts"). The account is the
+    # ctidTraderAccountId to read prices with; empty: the first one the token can use.
+    "CTRADER_CLIENT_ID": env("CTRADER_CLIENT_ID"),
+    "CTRADER_CLIENT_SECRET": env("CTRADER_CLIENT_SECRET"),
+    "CTRADER_ACCESS_TOKEN": env("CTRADER_ACCESS_TOKEN"),
+    "CTRADER_REFRESH_TOKEN": env("CTRADER_REFRESH_TOKEN"),
+    "CTRADER_ACCOUNT_ID": env("CTRADER_ACCOUNT_ID"),
     # Dukascopy: deep history (forex, indices, metals, oil) from its public datafeed. No live data.
     "DUKASCOPY_URL": env("DUKASCOPY_URL", "https://datafeed.dukascopy.com/datafeed"),
     "TIMEOUT_SECONDS": float(env("MARKET_DATA_TIMEOUT", "8")),
