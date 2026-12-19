@@ -7,6 +7,8 @@ export interface UiState {
   theme: Theme;
   rightSidebarOpen: boolean;
   bottomPanelOpen: boolean;
+  /** The bottom panel's selected tab (an id from src/config/bottomPanel.ts); null: the first one. */
+  bottomPanelTab: string | null;
   /** Mobile only: the floating button shows/hides the tool rails (hidden by default). */
   mobileDockOpen: boolean;
   /** Mobile only: the watchlist panel opened from the right rail. */
@@ -25,6 +27,7 @@ const initialState: UiState = {
   theme: "dark", // SRS §9.1: dark by default
   rightSidebarOpen: true,
   bottomPanelOpen: false,
+  bottomPanelTab: null,
   mobileDockOpen: false,
   mobileWatchlistOpen: false,
   toolMenu: null,
@@ -46,6 +49,11 @@ const uiSlice = createSlice({
     },
     toggleRightSidebar(state) {
       state.rightSidebarOpen = !state.rightSidebarOpen;
+    },
+    /** Open the bottom panel on one of its tabs (the toolbar's Backtesting button, ...). */
+    openBottomPanelTab(state, action: PayloadAction<string>) {
+      state.bottomPanelTab = action.payload;
+      state.bottomPanelOpen = true;
     },
     setBottomPanelOpen(state, action: PayloadAction<boolean>) {
       state.bottomPanelOpen = action.payload;
@@ -81,6 +89,7 @@ export const {
   toggleRightSidebar,
   toggleBottomPanel,
   setBottomPanelOpen,
+  openBottomPanelTab,
   toggleMobileDock,
   setMobileWatchlistOpen,
   setToolMenu,

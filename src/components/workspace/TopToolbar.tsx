@@ -5,14 +5,14 @@ import BrandMark from "@/components/brand/BrandMark";
 
 import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
-import { MdArrowDropDown, MdCheck, MdDarkMode, MdInstallMobile, MdFullscreen, MdLightMode, MdOutlineDashboard, MdRedo, MdReplay, MdUndo } from "react-icons/md";
+import { MdArrowDropDown, MdCheck, MdDarkMode, MdInstallMobile, MdFullscreen, MdLightMode, MdMenuBook, MdOutlineDashboard, MdQueryStats, MdRedo, MdReplay, MdUndo } from "react-icons/md";
 import { TbMathFunction } from "react-icons/tb";
 import { CHART_TYPES } from "@/lib/chart-types";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setChartType } from "@/store/slices/chartSlice";
 import { redo, undo } from "@/store/slices/drawingsSlice";
 import { exitReplay, startReplay } from "@/store/slices/replaySlice";
-import { setIndicatorLibraryOpen } from "@/store/slices/uiSlice";
+import { openBottomPanelTab, setBottomPanelOpen, setIndicatorLibraryOpen } from "@/store/slices/uiSlice";
 import { toggleTheme } from "@/store/slices/uiSlice";
 import { useInstallPrompt } from "@/components/pwa/useInstallPrompt";
 import ChartSettings from "./ChartSettings";
@@ -42,6 +42,9 @@ export default function TopToolbar() {
       <ReplayButton />
       <Divider className="max-md:hidden" />
       <EditActions />
+      <Divider />
+      <BacktestingButton />
+      <JournalButton />
       <div className="ml-auto flex items-center gap-0.5">
         <WorkspaceActions />
       </div>
@@ -171,6 +174,36 @@ function ReplayButton() {
     <ToolButton label={active ? "Leave bar replay" : "Bar replay"} active={active} onClick={() => dispatch(active ? exitReplay() : startReplay())}>
       <MdReplay size={18} /> <span className="text-xs max-md:hidden">Replay</span>
     </ToolButton>
+  );
+}
+
+/** Opens the Backtesting tab of the bottom panel: sessions, the order ticket, statistics. */
+function BacktestingButton() {
+  const dispatch = useAppDispatch();
+  const showing = useAppSelector((s) => s.ui.bottomPanelOpen && (s.ui.bottomPanelTab ?? "backtesting") === "backtesting");
+  const inSession = useAppSelector((s) => s.replay.session !== null);
+  return (
+    <ToolButton
+      label={showing ? "Hide backtesting" : "Backtesting"}
+      active={showing || inSession}
+      onClick={() => dispatch(showing ? setBottomPanelOpen(false) : openBottomPanelTab("backtesting"))}
+    >
+      <MdQueryStats size={18} /> <span className="text-xs max-md:hidden">Backtesting</span>
+    </ToolButton>
+  );
+}
+
+/** The full trading journal (dashboard, trades, reviews, reports, MT5 import). */
+function JournalButton() {
+  return (
+    <Link
+      href="/journal"
+      title="Trading journal"
+      aria-label="Trading journal"
+      className="flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded px-1.5 text-sm text-muted transition-colors hover:bg-hover hover:text-fg max-md:h-9 max-md:min-w-9"
+    >
+      <MdMenuBook size={18} /> <span className="text-xs max-md:hidden">Journal</span>
+    </Link>
   );
 }
 

@@ -11,6 +11,11 @@ import { setInstrument, setTimeframe } from "./chartSlice";
  */
 export const REPLAY_SPEEDS = [0.25, 0.5, 1, 2, 3, 5, 10, 20, 50] as const;
 export type ReplaySpeed = (typeof REPLAY_SPEEDS)[number];
+/**
+ * A plain replay plays at most this many bars from where it started. Longer practice (any length,
+ * trading, saved progress, statistics) is what backtesting sessions are for.
+ */
+export const REPLAY_BAR_LIMIT = 300;
 
 export interface ReplayState {
   active: boolean;
@@ -18,6 +23,8 @@ export interface ReplayState {
   selecting: boolean;
   /** Open time of the last bar shown; null until a start is chosen. */
   cursor: number | null;
+  /** Where the current plain replay started (open time of its first bar): REPLAY_BAR_LIMIT counts from here. */
+  origin: number | null;
   playing: boolean;
   /** Bars per second while playing. */
   speed: ReplaySpeed;
@@ -49,6 +56,7 @@ export const initialReplayState: ReplayState = {
   active: false,
   selecting: false,
   cursor: null,
+  origin: null,
   playing: false,
   speed: 1,
   startDate: null,
@@ -71,6 +79,7 @@ const replaySlice = createSlice({
       state.playing = false;
     },
     setReplayCursor(state, action: PayloadAction<number>) {
+      if (state.selecting || state.origin === null) state.origin = action.payload; // a new start (kept across timeframes)
       state.cursor = action.payload;
       state.selecting = false;
     },
@@ -107,6 +116,7 @@ const replaySlice = createSlice({
       state.active = true;
       state.startDate = action.payload;
       state.cursor = null;
+      state.origin = null;
       state.selecting = false;
       state.playing = false;
     },

@@ -2,12 +2,14 @@
 
 import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
-import { MdClose, MdEditCalendar, MdPause, MdPlayArrow, MdSkipNext, MdSkipPrevious, MdOutlineAdsClick } from "react-icons/md";
+import { createPortal } from "react-dom";
+import { MdClose, MdEditCalendar, MdQueryStats, MdPause, MdPlayArrow, MdSkipNext, MdSkipPrevious, MdOutlineAdsClick } from "react-icons/md";
 import { atReplayEnd, defaultReplayStart, stepCursor } from "@/lib/replay";
 import type { Candle } from "@/lib/market/types";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   exitReplay,
+  REPLAY_BAR_LIMIT,
   REPLAY_SPEEDS,
   selectReplayStart,
   setReplayCursor,
@@ -16,6 +18,7 @@ import {
   setReplaySpeed,
   type ReplaySpeed,
 } from "@/store/slices/replaySlice";
+import { openBottomPanelTab } from "@/store/slices/uiSlice";
 
 interface Props {
   /** Every loaded bar (the replay shows those up to its cursor). */
@@ -80,6 +83,62 @@ function DatePicker({ initial, onStart, onClose }: { initial: number | null; onS
   );
 }
 
+/** Bars shown since the replay's start (its first bar not counted). */
+export function barsPlayed(candles: readonly Candle[], origin: number | null, cursor: number | null): number {
+  if (origin === null || cursor === null) return 0;
+  let n = 0;
+  for (const c of candles) if (c.time > origin && c.time <= cursor) n++;
+  return n;
+}
+
+/** Shown when a plain replay reaches REPLAY_BAR_LIMIT: points to backtesting sessions for the rest. */
+function LimitNotice({ onBacktest, onRestart, onClose }: { onBacktest: () => void; onRestart: () => void; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  const theme = useAppSelector((s) => s.ui.theme);
+  // In a portal (the replay bar is transformed, which would make a fixed overlay sit inside it), so it
+  // carries the theme class itself.
+  return createPortal(
+    <div className={clsx(theme, "fixed inset-0 z-40 flex items-center justify-center bg-overlay p-4 text-fg")} onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="replay-limit-title"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-sm rounded-lg border border-line bg-raised p-4 shadow-2xl"
+      >
+        <h2 id="replay-limit-title" className="flex items-center gap-2 text-sm font-semibold text-fg">
+          <MdQueryStats size={18} className="text-accent" /> Replay limit reached
+        </h2>
+        <p className="mt-2 text-sm text-fg-soft">
+          Bar replay plays up to {REPLAY_BAR_LIMIT} bars at a time. For full functionality, go to the backtesting interface:
+        </p>
+        <ul className="mt-2 list-disc space-y-0.5 pl-5 text-xs text-muted">
+          <li>Replay as long as you like, from any date</li>
+          <li>Place market, limit and stop orders with stop loss and take profit</li>
+          <li>Several symbols on one clock, with progress saved</li>
+          <li>Statistics, an equity curve and every trade in your journal</li>
+        </ul>
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <button type="button" onClick={onClose} className="h-8 rounded px-3 text-xs text-muted hover:bg-hover hover:text-fg">
+            Close
+          </button>
+          <button type="button" onClick={onRestart} className="h-8 rounded border border-line px-3 text-xs text-fg hover:bg-hover">
+            Pick another start
+          </button>
+          <button type="button" onClick={onBacktest} className="h-8 rounded bg-accent px-3 text-xs font-medium text-on-accent">
+            Go to backtesting
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 /**
  * Bar replay controls, floating at the bottom of the chart: pick a start bar, then play (1–10 bars a
  * second), step forward or back, or leave. Play from the start without picking begins 150 bars back.
@@ -92,14 +151,19 @@ export default function ReplayBar(props: Props) {
 
 function ReplayControls({ candles, precision }: Props) {
   const dispatch = useAppDispatch();
-  const { active, selecting, cursor, playing, speed, startDate } = useAppSelector((s) => s.replay);
+  const { active, selecting, cursor, origin, playing, speed, startDate } = useAppSelector((s) => s.replay);
   const [dateOpen, setDateOpen] = useState(cursor === null && startDate === null);
+  const [limitOpen, setLimitOpen] = useState(false);
+  const played = barsPlayed(candles, origin, cursor);
+  const atLimit = played >= REPLAY_BAR_LIMIT;
   const cursorRef = useRef(cursor);
   const candlesRef = useRef(candles);
+  const atLimitRef = useRef(atLimit);
   useEffect(() => {
     cursorRef.current = cursor;
     candlesRef.current = candles;
-  }, [cursor, candles]);
+    atLimitRef.current = atLimit;
+  }, [cursor, candles, atLimit]);
 
   // Playing: one bar every 1/speed seconds, stopping at the latest bar.
   useEffect(() => {
@@ -108,6 +172,11 @@ function ReplayControls({ candles, precision }: Props) {
       const list = candlesRef.current;
       if (atReplayEnd(list, cursorRef.current)) {
         dispatch(setReplayPlaying(false));
+        return;
+      }
+      if (atLimitRef.current) {
+        dispatch(setReplayPlaying(false));
+        setLimitOpen(true);
         return;
       }
       const next = stepCursor(list, cursorRef.current, 1);
@@ -126,12 +195,14 @@ function ReplayControls({ candles, precision }: Props) {
     return start;
   };
   const step = (n: number) => {
+    if (n > 0 && atLimit) return setLimitOpen(true);
     const from = ensureStart();
     const next = stepCursor(candles, from, n);
     if (next !== null) dispatch(setReplayCursor(next));
   };
   const togglePlay = () => {
     if (playing) return void dispatch(setReplayPlaying(false));
+    if (atLimit) return setLimitOpen(true);
     if (ensureStart() === null) return;
     dispatch(setReplayPlaying(true));
   };
@@ -144,6 +215,20 @@ function ReplayControls({ candles, precision }: Props) {
       aria-label="Bar replay"
       className="absolute bottom-16 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-md border border-line bg-raised px-1.5 py-1 shadow-xl max-md:bottom-24 max-md:max-w-[calc(100%-1rem)] max-md:overflow-x-auto"
     >
+      {limitOpen && (
+        <LimitNotice
+          onClose={() => setLimitOpen(false)}
+          onRestart={() => {
+            setLimitOpen(false);
+            dispatch(selectReplayStart());
+          }}
+          onBacktest={() => {
+            setLimitOpen(false);
+            dispatch(exitReplay());
+            dispatch(openBottomPanelTab("backtesting"));
+          }}
+        />
+      )}
       {dateOpen && (
         <DatePicker
           initial={cursor ?? startDate}
@@ -192,6 +277,16 @@ function ReplayControls({ candles, precision }: Props) {
               : "Press play to start 150 bars back"}
         {ended && !selecting && " · latest bar"}
       </span>
+      {cursor !== null && !selecting && (
+        <button
+          type="button"
+          title={`Bar replay plays up to ${REPLAY_BAR_LIMIT} bars. Backtesting sessions have no limit.`}
+          onClick={() => setLimitOpen(true)}
+          className={clsx("mr-1 shrink-0 rounded px-1 text-[11px] tabular-nums hover:bg-hover", atLimit ? "text-down" : "text-subtle")}
+        >
+          {Math.min(played, REPLAY_BAR_LIMIT)}/{REPLAY_BAR_LIMIT}
+        </button>
+      )}
       <button type="button" title="Leave replay" aria-label="Leave replay" onClick={() => dispatch(exitReplay())} className={button}>
         <MdClose size={18} />
       </button>

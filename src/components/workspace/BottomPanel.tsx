@@ -1,18 +1,17 @@
 "use client";
 
 import clsx from "clsx";
-import { useState } from "react";
 import { MdExpandLess, MdExpandMore } from "react-icons/md";
 import { BOTTOM_PANEL_TABS } from "@/config/bottomPanel";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { toggleBottomPanel } from "@/store/slices/uiSlice";
+import { openBottomPanelTab, toggleBottomPanel } from "@/store/slices/uiSlice";
 import ToolButton from "./ToolButton";
 
 /** Bottom panel (SRS §3.1.5). Tabs come from src/config/bottomPanel.ts. */
 export default function BottomPanel() {
   const dispatch = useAppDispatch();
   const open = useAppSelector((s) => s.ui.bottomPanelOpen);
-  const [activeId, setActiveId] = useState(BOTTOM_PANEL_TABS[0]?.id);
+  const activeId = useAppSelector((s) => s.ui.bottomPanelTab) ?? BOTTOM_PANEL_TABS[0]?.id;
   const active = BOTTOM_PANEL_TABS.find((t) => t.id === activeId);
   const Content = active?.component;
 
@@ -31,10 +30,7 @@ export default function BottomPanel() {
             key={t.id}
             type="button"
             title={t.component ? t.label : `${t.label} (${t.phase})`}
-            onClick={() => {
-              setActiveId(t.id);
-              if (!open) dispatch(toggleBottomPanel());
-            }}
+            onClick={() => dispatch(openBottomPanelTab(t.id))}
             className={clsx(
               "rounded px-2 py-1 text-xs hover:bg-hover",
               t.id === activeId && open ? "text-accent" : "text-muted",
