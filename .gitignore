@@ -19,3 +19,6 @@ dump.rdb
 
 # Uploaded files (journal screenshots)
 backend/media/
+
+# Editor settings
+.vscode/
