@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { MdClose, MdExpandMore, MdSearch } from "react-icons/md";
 import {
+  BACKTESTING_PROVIDERS,
   ASSET_CLASS_LABELS,
   catalogAssetClasses,
   catalogProviders,
@@ -27,7 +28,7 @@ interface Props {
   autoFocus?: boolean;
   /** Shown when nothing matches the typed text (default: "No symbols match …"). */
   emptyText?: (query: string) => string;
-  /** Backtesting session setup: also offer backtesting-only sources (Dukascopy's deep history). */
+  /** Backtesting session setup: only backtesting sources (Dukascopy); the others are listed as disabled. */
   backtesting?: boolean;
 }
 
@@ -58,9 +59,9 @@ export default function SymbolPicker({
   const listId = useId();
 
   const classes = useMemo(
-    () => catalogAssetClasses(),
+    () => catalogAssetClasses(backtesting),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- recompute when the catalog changes
-    [catalog],
+    [catalog, backtesting],
   );
   const providers = useMemo(
     () => catalogProviders(backtesting),
@@ -155,7 +156,34 @@ export default function SymbolPicker({
               {c ? ASSET_CLASS_LABELS[c] : "All"}
             </button>
           ))}
-          {providers.length > 1 && (
+          {backtesting ? (
+            <span className="relative inline-flex shrink-0">
+              <select
+                aria-label="Source"
+                value={provider ?? ""}
+                onChange={(e) => {
+                  setProvider(e.target.value || null);
+                  setActive(0);
+                }}
+                title="Backtesting uses sources with deep history from any date"
+                className={clsx(
+                  "h-7 cursor-pointer appearance-none rounded-full border border-accent bg-accent pl-3 pr-7 text-xs font-medium text-on-accent outline-none max-md:h-8",
+                  "[&>option]:bg-raised [&>option]:text-fg",
+                )}
+              >
+                {BACKTESTING_PROVIDERS.size > 1 && <option value="">Source: All</option>}
+                {providers.map((p) => {
+                  const ok = BACKTESTING_PROVIDERS.has(p);
+                  return (
+                    <option key={p} value={ok ? (BACKTESTING_PROVIDERS.size > 1 ? p : "") : p} disabled={!ok}>
+                      {ok ? `Source: ${providerLabel(p)}` : `${providerLabel(p)} (not for backtesting)`}
+                    </option>
+                  );
+                })}
+              </select>
+              <MdExpandMore size={16} aria-hidden className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-on-accent" />
+            </span>
+          ) : providers.length > 1 && (
             // Source: a chip with a dropdown of the data sources (Deriv, Dukascopy, ...).
             <span className="relative inline-flex shrink-0">
               <select
@@ -224,8 +252,12 @@ export default function SymbolPicker({
             </li>
           );
         })}
-        {results.length === 0 && <li className="px-3 py-2 text-sm text-muted">{query ? emptyText(query) : "No symbols"}</li>}
-        {results.length < 5 && !hasProviderCatalog() && (
+        {results.length === 0 && (
+          <li className="px-3 py-2 text-sm text-muted">
+            {query ? emptyText(query) : backtesting ? "No Dukascopy symbols yet: the server adds them when it starts (sync_symbols)." : "No symbols"}
+          </li>
+        )}
+        {results.length < 5 && !backtesting && !hasProviderCatalog() && (
           <li className="px-3 py-2 text-xs text-muted">
             Forex, indices and synthetics appear once the SaysTicks server has loaded Deriv&apos;s symbols (run the backend; see its log for
             &quot;deriv: … symbols&quot;).

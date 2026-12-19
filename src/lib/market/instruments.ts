@@ -71,6 +71,12 @@ export function providerLabel(provider: ProviderId | string): string {
  */
 export const HISTORICAL_ONLY_PROVIDERS: ReadonlySet<string> = new Set(["dukascopy"]);
 
+/**
+ * Sources a backtesting session can use: deep history from a fixed date (the backend's
+ * BACKTESTING_PROVIDERS says the same). The others are shown in session setup, but disabled.
+ */
+export const BACKTESTING_PROVIDERS: ReadonlySet<string> = new Set(["dukascopy"]);
+
 // ------------------------------------------------------------------ the live catalog
 
 let list: Instrument[] = [...SEED_INSTRUMENTS];
@@ -128,7 +134,7 @@ export interface SearchOptions {
   assetClass?: AssetClass | null;
   /** Only this data source (deriv, dukascopy, binance, ...). */
   provider?: string | null;
-  /** Include backtesting-only sources (Dukascopy): only in backtesting session setup. */
+  /** Backtesting session setup: only the sources in BACKTESTING_PROVIDERS. */
   backtesting?: boolean;
   /** Leave out these ids (e.g. what a watchlist already holds). */
   exclude?: readonly string[];
@@ -164,7 +170,7 @@ export function searchInstruments(query: string, options: SearchOptions = {}): I
     if (skip?.has(i.id)) return;
     if (assetClass && i.assetClass !== assetClass) return;
     if (provider && i.provider !== provider) return;
-    if (!backtesting && HISTORICAL_ONLY_PROVIDERS.has(i.provider)) return;
+    if (backtesting ? !BACKTESTING_PROVIDERS.has(i.provider) : HISTORICAL_ONLY_PROVIDERS.has(i.provider)) return;
     const s = q ? score(i, q) : 0;
     if (s >= 0) hits.push({ i, s, order });
   });
@@ -177,7 +183,8 @@ export function hasProviderCatalog(): boolean {
   return list.length > SEED_INSTRUMENTS.length || list.some((i) => !SEED_INSTRUMENTS.some((s) => s.id === i.id));
 }
 
-/** Data sources present in the catalog, ordered by name (for the search's Source filter). */
+/** Data sources present in the catalog, ordered by name (for the search's Source filter). With
+ * `backtesting`, every source is listed (session setup shows the ones it can't use, disabled). */
 export function catalogProviders(backtesting = false): string[] {
   const present = new Set(
     list.filter((i) => i.provider !== "unassigned" && (backtesting || !HISTORICAL_ONLY_PROVIDERS.has(i.provider))).map((i) => i.provider),
@@ -186,7 +193,7 @@ export function catalogProviders(backtesting = false): string[] {
 }
 
 /** Asset classes present in the catalog, in display order (for the search filter chips). */
-export function catalogAssetClasses(): AssetClass[] {
-  const present = new Set(list.map((i) => i.assetClass));
+export function catalogAssetClasses(backtesting = false): AssetClass[] {
+  const present = new Set(list.filter((i) => !backtesting || BACKTESTING_PROVIDERS.has(i.provider)).map((i) => i.assetClass));
   return (Object.keys(ASSET_CLASS_LABELS) as AssetClass[]).filter((c) => present.has(c));
 }

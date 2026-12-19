@@ -188,6 +188,7 @@ export default function SessionBar({ hasData, loading }: Props) {
             ) : null}
           </span>
         )}
+        {!hasData && loading && <span className="shrink-0 text-[11px] text-muted">Downloading history for this date…</span>}
         {!hasData && !loading && <span className="shrink-0 text-[11px] text-warning">No data from this source at this date</span>}
         <button type="button" title="Save and leave the session" aria-label="Leave session" onClick={() => dispatch(exitReplay())} className={clsx(button, "ml-auto")}>
           <MdClose size={18} />

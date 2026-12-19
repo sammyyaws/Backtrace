@@ -38,6 +38,9 @@ import { reanchorSession, setReplayCursor } from "@/store/slices/replaySlice";
  * Hosts the Lightweight Charts instance. Chart types come from the registry in
  * lib/chart-types, so this file doesn't change when new types are added.
  */
+/** Times an empty session chart asks for its history again (every 4 s) before saying there is none. */
+const SESSION_RETRIES = 15;
+
 export default function ChartCanvas() {
   const dispatch = useAppDispatch();
   const store = useAppStore();
@@ -75,6 +78,22 @@ export default function ChartCanvas() {
     () => (replaying && allCandles ? (replayCandles(allCandles, cut) as typeof allCandles) : allCandles),
     [replaying, allCandles, cut],
   );
+  // A session on history that is still downloading (an older date the server hasn't stored yet): ask
+  // again every few seconds, for about a minute, instead of saying there is no data.
+  const sessionEmpty = inSession && !isFetching && !error && (candles?.length ?? 0) === 0;
+  // Counted per symbol, timeframe and load date, so a new load starts the count again.
+  const retryKey = `${instrumentId}|${timeframe}|${replay.startDate ?? ""}`;
+  const [retry, setRetry] = useState({ key: retryKey, n: 0 });
+  const retries = retry.key === retryKey ? retry.n : 0;
+  useEffect(() => {
+    if (!sessionEmpty || retries >= SESSION_RETRIES) return;
+    const timer = setTimeout(() => {
+      setRetry({ key: retryKey, n: retries + 1 });
+      refetch();
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [sessionEmpty, retries, retryKey, refetch]);
+
   // Live updates are merged into the cached candles above, so everything below redraws from one list.
   const { status: live, quote: liveQuote } = useLiveCandles({ instrumentId, timeframe, ready: !!currentData, refetch });
   // The main series, as state too, so the bid/ask lines move to it whenever it is re-created.
@@ -263,7 +282,7 @@ export default function ChartCanvas() {
 
       <OhlcLegend instrument={instrument} timeframe={timeframe} candle={legendCandle} palette={palette} live={replay.active ? null : live} />
       {replay.session ? (
-        <SessionBar hasData={(candles?.length ?? 0) > 0} loading={isFetching} />
+        <SessionBar hasData={(candles?.length ?? 0) > 0} loading={isFetching || (sessionEmpty && retries < SESSION_RETRIES)} />
       ) : (
         <ReplayBar candles={allCandles ?? []} precision={instrument?.pricePrecision ?? 2} />
       )}
