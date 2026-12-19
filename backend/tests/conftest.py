@@ -130,6 +130,9 @@ def market(monkeypatch, db):
                 "trading_session": "24x7", "status": "active",
             },
         )  # fmt: skip
+    from django.conf import settings
+
+    monkeypatch.setattr(settings, "BACKTESTING_PROVIDERS", sorted({i.split(":")[0] for i in (BTC, ETH, USDJPY)}))
     fake = FakeMarket()
     monkeypatch.setattr(engine.market, "get_candles", fake.get_candles)
     monkeypatch.setattr(engine.market, "max_candles", lambda: 5000)

@@ -89,6 +89,21 @@ def test_validation(auth_client, market):
     assert "No history" in errors()["startTime"][0]
 
 
+@pytest.mark.django_db
+def test_only_backtesting_sources_can_be_added(auth_client, market, settings):
+    sid = make(auth_client)
+    settings.BACKTESTING_PROVIDERS = ["dukascopy"]
+    res = new_session(auth_client)
+    assert res.status_code == 400 and "Backtesting uses Dukascopy data" in res.json()["symbols"][0]
+    # A session made earlier keeps its symbols (and its settings can still be saved).
+    res = auth_client.patch(f"{API}{sid}/", {"symbols": [{"instrumentId": BTC}]}, format="json")
+    assert res.status_code == 200, res.content
+    res = auth_client.patch(f"{API}{sid}/", {"symbols": [{"instrumentId": BTC}, {"instrumentId": USDJPY}]}, format="json")
+    assert res.status_code == 200, res.content  # USDJPY is a Dukascopy symbol
+    res = auth_client.patch(f"{API}{sid}/", {"symbols": [{"instrumentId": BTC}, {"instrumentId": ETH}]}, format="json")
+    assert res.status_code == 400  # ETH was removed, so it would be newly added
+
+
 def test_sessions_are_private(auth_client, make_user, market):
     sid = make(auth_client)
     other = make_user(email="other@example.com", name="Other")

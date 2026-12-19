@@ -1,5 +1,6 @@
 """Data Engine: REST API and the repository-first read path."""
 
+import time
 from decimal import Decimal
 
 import pytest
@@ -147,6 +148,15 @@ def test_large_missing_range_returns_partially_and_queues_a_backfill(client, fak
     cache.clear()
     full = client.get(URL + "?timeframe=1m&limit=1000").json()
     assert full["partial"] is False and len(full["candles"]) == 1000
+
+
+def test_large_read_from_a_start_date_fetches_the_oldest_part_first(client, fake_binance, settings):
+    # Replay and backtesting read forward from a date: the bars at that date must come first.
+    settings.MARKET_DATA = {**settings.MARKET_DATA, "SYNC_FETCH_MAX_BARS": 100}
+    start = (int(time.time()) // 60 - 5000) * 60
+    data = client.get(URL + f"?timeframe=1m&limit=1000&start={start}").json()
+    assert data["partial"] is True
+    assert data["candles"][0]["time"] == start and len(data["candles"]) == 100
 
 
 def test_provider_without_storage_rights_is_read_through(client, fake_binance):

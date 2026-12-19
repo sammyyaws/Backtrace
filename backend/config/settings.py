@@ -338,6 +338,8 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # Object storage (S3 and alike) can replace the default backend here without code changes.
 MEDIA_ROOT = Path(env("MEDIA_ROOT", str(BASE_DIR / "media")))
 MEDIA_URL = "/media/"
+# Sources new backtesting sessions may use (deep history; live-only sources don't reach far enough back).
+BACKTESTING_PROVIDERS = env_list("BACKTESTING_PROVIDERS", "dukascopy")
 JOURNAL_MAX_IMAGE_BYTES = int(env("JOURNAL_MAX_IMAGE_BYTES", str(8 * 1024 * 1024)))
 DATA_UPLOAD_MAX_MEMORY_SIZE = JOURNAL_MAX_IMAGE_BYTES + 1024 * 1024
 STORAGES = {

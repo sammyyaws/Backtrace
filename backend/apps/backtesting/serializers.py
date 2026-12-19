@@ -1,6 +1,7 @@
 import time
 from datetime import UTC, datetime
 
+from django.conf import settings
 from django.db import transaction
 from rest_framework import serializers
 
@@ -157,6 +158,12 @@ class BacktestSessionSerializer(serializers.ModelSerializer):
         unavailable = [i for i in ids if found[i].status != Instrument.Status.ACTIVE]
         if unavailable:
             raise serializers.ValidationError(f"No data for: {', '.join(unavailable)}.")
+        kept = set(self.instance.symbols.values_list("instrument_id", flat=True)) if self.instance is not None else set()
+        allowed = set(settings.BACKTESTING_PROVIDERS)
+        other = [i for i in ids if i not in kept and i.split(":", 1)[0] not in allowed]
+        if other:
+            names = ", ".join(p.capitalize() for p in sorted(allowed))
+            raise serializers.ValidationError(f"Backtesting uses {names} data. Not available: {', '.join(other)}.")
         if self.instance is not None:
             busy = set(self.instance.positions.filter(status="open").values_list("instrument_id", flat=True)) | set(
                 self.instance.orders.filter(status="pending").values_list("instrument_id", flat=True)

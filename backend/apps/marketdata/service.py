@@ -137,7 +137,7 @@ def get_candles(
     meta = {"partial": False, "backfill": None, "source": "repository"}
     use_repository = listing.provider.allow_storage and source_tf in stored_timeframes()
     if use_repository:
-        bars = _from_repository(listing, adapter, source_tf, a, b, now, meta)
+        bars = _from_repository(listing, adapter, source_tf, a, b, now, meta, forward=start is not None)
     else:
         meta["source"] = "provider"
         wanted = limit * factor + factor
@@ -165,7 +165,8 @@ def get_candles(
         "candles": [c.as_dict() for c in bars],
         **meta,
     }
-    ttl = 3600 if historical and not meta["partial"] else cache_seconds(timeframe)
+    # Partial (the rest is still downloading): cached briefly, so asking again soon gets more.
+    ttl = 3 if meta["partial"] else 3600 if historical else cache_seconds(timeframe)
     cache.set(key, data, ttl)
     return data
 
@@ -212,7 +213,7 @@ def _fetch_pages(adapter, symbol: str, tf: str, a: int, b: int, *, newest_first:
     return [by_time[t] for t in sorted(by_time)]
 
 
-def _from_repository(listing, adapter, tf: str, a: int, b: int, now: int, meta: dict) -> list[Candle]:
+def _from_repository(listing, adapter, tf: str, a: int, b: int, now: int, meta: dict, *, forward: bool = False) -> list[Candle]:
     instrument_id, provider = listing.instrument_id, listing.provider_id
     step = seconds(tf)
     forming = bucket_start(now, tf)
@@ -227,14 +228,17 @@ def _from_repository(listing, adapter, tf: str, a: int, b: int, now: int, meta: 
             for m_a, m_b in missing:
                 fetch_range(listing, adapter, tf, m_a, m_b, now=now)
         else:
-            # Fetch the part nearest the newest requested bar now; queue the rest.
+            # Fetch the part the chart shows first now and queue the rest: the newest bars, or, for a read
+            # from a start date (replay, backtesting), the oldest ones, so the bars at that date arrive.
             now_part, later, budget = [], [], sync_budget
-            for m_a, m_b in reversed(missing):
+            for m_a, m_b in missing if forward else reversed(missing):
                 take = min(budget, m_b - m_a)
                 if take > 0:
-                    now_part.append([m_b - take, m_b])
+                    now_part.append([m_a, m_a + take] if forward else [m_b - take, m_b])
                     budget -= take
-                if m_b - take > m_a:
+                if forward and m_a + take < m_b:
+                    later.append([m_a + take, m_b])
+                elif not forward and m_b - take > m_a:
                     later.append([m_a, m_b - take])
             for m_a, m_b in now_part:
                 fetch_range(listing, adapter, tf, m_a, m_b, now=now)
