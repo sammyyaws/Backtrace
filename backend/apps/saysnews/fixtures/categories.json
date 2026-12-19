@@ -1,0 +1,17 @@
+[
+  {"kind": "event", "slug": "monetary-policy", "name": "Monetary policy", "default_importance": "high", "display_order": 10},
+  {"kind": "event", "slug": "inflation", "name": "Inflation", "default_importance": "high", "display_order": 20},
+  {"kind": "event", "slug": "employment", "name": "Employment", "default_importance": "high", "display_order": 30},
+  {"kind": "event", "slug": "growth", "name": "Economic growth", "default_importance": "medium", "display_order": 40},
+  {"kind": "event", "slug": "business-activity", "name": "Business activity", "default_importance": "medium", "display_order": 50},
+  {"kind": "event", "slug": "consumer", "name": "Consumer activity", "default_importance": "medium", "display_order": 60},
+  {"kind": "event", "slug": "housing", "name": "Housing", "default_importance": "low", "display_order": 70},
+  {"kind": "event", "slug": "trade-government", "name": "Trade and government", "default_importance": "low", "display_order": 80},
+  {"kind": "news", "slug": "monetary-policy", "name": "Monetary policy", "default_importance": "high", "display_order": 10},
+  {"kind": "news", "slug": "economic-data", "name": "Economic data", "default_importance": "medium", "display_order": 20},
+  {"kind": "news", "slug": "forex", "name": "Forex", "default_importance": "medium", "display_order": 30},
+  {"kind": "news", "slug": "commodities", "name": "Commodities", "default_importance": "medium", "display_order": 40},
+  {"kind": "news", "slug": "geopolitics", "name": "Geopolitics", "default_importance": "medium", "display_order": 50},
+  {"kind": "news", "slug": "markets", "name": "Financial markets", "default_importance": "low", "display_order": 60},
+  {"kind": "news", "slug": "crypto", "name": "Cryptocurrency", "default_importance": "low", "display_order": 70}
+]

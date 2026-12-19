@@ -74,6 +74,7 @@ INSTALLED_APPS = [
     "apps.marketdata",
     "apps.backtesting",
     "apps.journal",
+    "apps.saysnews",
 ]
 
 MIDDLEWARE = [
@@ -270,6 +271,19 @@ MARKET_DATA = {
     "WS_REQUIRE_AUTH": env_bool("MARKET_DATA_WS_REQUIRE_AUTH", False),
     # A close-to-close move larger than this fraction is flagged as an outlier (kept, not dropped).
     "OUTLIER_THRESHOLDS": {"crypto": 0.25, "forex": 0.05, "commodity": 0.1, "index": 0.1, "stock": 0.25, "synthetic": 0.25},
+}
+
+# --------------------------------------------------------------------------- SaysNews (apps/saysnews)
+# Defaults only: sources, events and per-source or per-event polling windows are rows in the admin.
+
+SAYSNEWS = {
+    "HTTP_TIMEOUT_SECONDS": float(env("SAYSNEWS_HTTP_TIMEOUT_SECONDS", "10")),
+    # Used for a release whose event and source have no PollingWindow row.
+    "DEFAULT_WINDOW": {
+        "lead_seconds": int(env("SAYSNEWS_WINDOW_LEAD_SECONDS", "60")),
+        "interval_seconds": int(env("SAYSNEWS_WINDOW_INTERVAL_SECONDS", "3")),
+        "timeout_seconds": int(env("SAYSNEWS_WINDOW_TIMEOUT_SECONDS", str(30 * 60))),
+    },
 }
 
 # --------------------------------------------------------------------------- live (Channels) and jobs (Celery)

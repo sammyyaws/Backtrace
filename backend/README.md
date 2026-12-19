@@ -33,6 +33,17 @@ celery -A config beat -l info                           # schedules preloads, ga
 python manage.py preload --run                          # fill the preload universe now
 ```
 
+SaysNews (economic calendar, central banks, news; `apps/saysnews`) starts from seed data, then lives in the admin:
+
+```bash
+python manage.py seed_saysnews                          # countries, currencies, institutions, sources, events
+python manage.py seed_saysnews --update                 # also overwrite rows with the fixture values
+python manage.py reprocess_saysnews --source fred       # parse stored raw documents again (after an adapter fix)
+```
+
+Sources, events, categories, instrument links and polling windows are rows under *SaysNews* in `/admin/`.
+API keys go in environment variables; a Source row names the variable (e.g. `FRED_API_KEY`).
+
 `runserver` doesn't serve WebSockets. For live updates in development use
 `uvicorn config.asgi:application --reload --port 8000` instead.
 

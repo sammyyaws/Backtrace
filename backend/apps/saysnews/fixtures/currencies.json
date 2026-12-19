@@ -1,0 +1,12 @@
+[
+  {"code": "USD", "name": "US dollar", "display_order": 10},
+  {"code": "EUR", "name": "Euro", "display_order": 20},
+  {"code": "GBP", "name": "Pound sterling", "display_order": 30},
+  {"code": "JPY", "name": "Japanese yen", "display_order": 40},
+  {"code": "CHF", "name": "Swiss franc", "display_order": 50},
+  {"code": "CAD", "name": "Canadian dollar", "display_order": 60},
+  {"code": "AUD", "name": "Australian dollar", "display_order": 70},
+  {"code": "NZD", "name": "New Zealand dollar", "display_order": 80},
+  {"code": "CNY", "name": "Chinese yuan", "display_order": 90},
+  {"code": "GHS", "name": "Ghanaian cedi", "display_order": 100}
+]

@@ -1,0 +1,17 @@
+[
+  {"code": "fed", "name": "Federal Reserve", "abbreviation": "Fed", "kind": "central_bank", "country": "US", "currency": "USD", "website": "https://www.federalreserve.gov/"},
+  {"code": "ecb", "name": "European Central Bank", "abbreviation": "ECB", "kind": "central_bank", "country": "EU", "currency": "EUR", "website": "https://www.ecb.europa.eu/"},
+  {"code": "boe", "name": "Bank of England", "abbreviation": "BoE", "kind": "central_bank", "country": "GB", "currency": "GBP", "website": "https://www.bankofengland.co.uk/"},
+  {"code": "boj", "name": "Bank of Japan", "abbreviation": "BoJ", "kind": "central_bank", "country": "JP", "currency": "JPY", "website": "https://www.boj.or.jp/en/"},
+  {"code": "snb", "name": "Swiss National Bank", "abbreviation": "SNB", "kind": "central_bank", "country": "CH", "currency": "CHF", "website": "https://www.snb.ch/en/"},
+  {"code": "boc", "name": "Bank of Canada", "abbreviation": "BoC", "kind": "central_bank", "country": "CA", "currency": "CAD", "website": "https://www.bankofcanada.ca/"},
+  {"code": "rba", "name": "Reserve Bank of Australia", "abbreviation": "RBA", "kind": "central_bank", "country": "AU", "currency": "AUD", "website": "https://www.rba.gov.au/"},
+  {"code": "rbnz", "name": "Reserve Bank of New Zealand", "abbreviation": "RBNZ", "kind": "central_bank", "country": "NZ", "currency": "NZD", "website": "https://www.rbnz.govt.nz/"},
+  {"code": "pboc", "name": "People's Bank of China", "abbreviation": "PBoC", "kind": "central_bank", "country": "CN", "currency": "CNY", "website": "http://www.pbc.gov.cn/en/"},
+  {"code": "bog", "name": "Bank of Ghana", "abbreviation": "BoG", "kind": "central_bank", "country": "GH", "currency": "GHS", "website": "https://www.bog.gov.gh/"},
+  {"code": "bls", "name": "Bureau of Labor Statistics", "abbreviation": "BLS", "kind": "statistics", "country": "US", "website": "https://www.bls.gov/"},
+  {"code": "bea", "name": "Bureau of Economic Analysis", "abbreviation": "BEA", "kind": "statistics", "country": "US", "website": "https://www.bea.gov/"},
+  {"code": "census", "name": "US Census Bureau", "abbreviation": "Census", "kind": "statistics", "country": "US", "website": "https://www.census.gov/"},
+  {"code": "dol", "name": "US Department of Labor", "abbreviation": "DOL", "kind": "government", "country": "US", "website": "https://www.dol.gov/"},
+  {"code": "stlfed", "name": "Federal Reserve Bank of St. Louis", "abbreviation": "St. Louis Fed", "kind": "central_bank", "country": "US", "website": "https://fred.stlouisfed.org/"}
+]

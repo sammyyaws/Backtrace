@@ -1,0 +1,11 @@
+[
+  {"currency": "USD", "symbols": ["EURUSD", "GBPUSD", "USDJPY", "USDCHF", "USDCAD", "AUDUSD", "NZDUSD", "XAUUSD"]},
+  {"currency": "EUR", "symbols": ["EURUSD", "EURGBP", "EURJPY", "EURCHF"]},
+  {"currency": "GBP", "symbols": ["GBPUSD", "EURGBP", "GBPJPY"]},
+  {"currency": "JPY", "symbols": ["USDJPY", "EURJPY", "GBPJPY"]},
+  {"currency": "CHF", "symbols": ["USDCHF", "EURCHF"]},
+  {"currency": "CAD", "symbols": ["USDCAD"]},
+  {"currency": "AUD", "symbols": ["AUDUSD"]},
+  {"currency": "NZD", "symbols": ["NZDUSD"]},
+  {"category": "news:commodities", "symbols": ["XAUUSD", "XAGUSD"]}
+]
