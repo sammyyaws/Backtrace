@@ -253,7 +253,7 @@ def test_timeframes_and_providers(client, fake_binance):
     tfs = {t["id"]: t for t in client.get("/api/market-data/timeframes/").json()["timeframes"]}
     assert tfs["1H"]["stored"] and tfs["45m"]["builtFrom"] == "15m" and not tfs["1s"]["stored"]
     providers = client.get("/api/market-data/providers/").json()["providers"]
-    assert [p["code"] for p in providers] == ["binance", "deriv", "dukascopy"]  # mock is disabled
+    assert [p["code"] for p in providers] == ["binance", "ctrader", "deriv", "dukascopy"]  # mock is disabled
     assert "credentials" not in str(providers).lower()
     status = client.get("/api/market-data/providers/status/").json()
     assert status["workerRunning"] is False and status["providers"][0]["code"] == "binance"

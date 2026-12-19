@@ -324,3 +324,20 @@ Changes made to fit the existing project or to close gaps in the spec:
 - **Tick storage.** The schema has `supports_ticks`; no tick table yet (wait for a backtesting need).
 - **Partitioning.** Ready (time is in the key); worth doing past tens of millions of rows.
 - **Licensing review** for Binance and Deriv before public launch, recorded on their Provider rows.
+
+
+## cTrader (Spotware Open API)
+
+`providers/ctrader.py` (with `ctrader_client.py`, JSON over WebSocket on port 5036). For now prices come
+from one cTrader account set in `backend/.env` (`CTRADER_CLIENT_ID`, `CTRADER_CLIENT_SECRET`,
+`CTRADER_ACCESS_TOKEN`, `CTRADER_REFRESH_TOKEN`, optional `CTRADER_ACCOUNT_ID`); each user connecting their
+own account comes later. `sync_symbols` adds the broker's forex, metals, energy, indices and crypto as
+`ctrader:<symbol>` (single stocks with `CTRADER_STOCKS=true`).
+
+- History: trendbars (bid) on 1m, 5m, 15m, 30m and 1H, years back (1m to at least 2015 on a demo
+  account). Each request is cut to `SPANS[tf]` (cTrader silently drops the older part of a too-long
+  range); `probe_ctrader --spans` checks those windows. 4H and 1D are built from 1H, because cTrader's
+  daily bars open at the broker's day start, not 00:00 UTC.
+- Live: spot events (bid/ask) and the forming 1m bar per subscribed symbol.
+- Allowed in backtesting (`BACKTESTING_PROVIDERS`, default `dukascopy,ctrader`).
+- `probe_ctrader` checks the set-up and history depth; `--refresh` renews the tokens (about 30 days).

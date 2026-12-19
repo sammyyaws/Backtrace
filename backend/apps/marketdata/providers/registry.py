@@ -16,12 +16,14 @@ from django.conf import settings
 from ..models import Provider, ProviderInstrument
 from .base import ProviderAdapter, ProviderConfig, ProviderError
 from .binance import BinanceAdapter
+from .ctrader import CTraderAdapter
 from .deriv import DerivAdapter
 from .dukascopy import DukascopyAdapter
 from .mock import MockAdapter
 
 ADAPTERS: dict[str, type[ProviderAdapter]] = {
     "binance": BinanceAdapter,
+    "ctrader": CTraderAdapter,
     "deriv": DerivAdapter,
     "dukascopy": DukascopyAdapter,
     "mock": MockAdapter,

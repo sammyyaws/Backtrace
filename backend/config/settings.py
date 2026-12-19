@@ -247,6 +247,8 @@ MARKET_DATA = {
     "CTRADER_ACCESS_TOKEN": env("CTRADER_ACCESS_TOKEN"),
     "CTRADER_REFRESH_TOKEN": env("CTRADER_REFRESH_TOKEN"),
     "CTRADER_ACCOUNT_ID": env("CTRADER_ACCOUNT_ID"),
+    # Single stocks too (brokers list thousands; off by default: forex, metals, energy, indices, crypto).
+    "CTRADER_STOCKS": env("CTRADER_STOCKS", "false").lower() in ("1", "true", "yes"),
     # Dukascopy: deep history (forex, indices, metals, oil) from its public datafeed. No live data.
     "DUKASCOPY_URL": env("DUKASCOPY_URL", "https://datafeed.dukascopy.com/datafeed"),
     "TIMEOUT_SECONDS": float(env("MARKET_DATA_TIMEOUT", "8")),
@@ -347,7 +349,7 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_ROOT = Path(env("MEDIA_ROOT", str(BASE_DIR / "media")))
 MEDIA_URL = "/media/"
 # Sources new backtesting sessions may use (deep history; live-only sources don't reach far enough back).
-BACKTESTING_PROVIDERS = env_list("BACKTESTING_PROVIDERS", "dukascopy")
+BACKTESTING_PROVIDERS = env_list("BACKTESTING_PROVIDERS", "dukascopy,ctrader")
 JOURNAL_MAX_IMAGE_BYTES = int(env("JOURNAL_MAX_IMAGE_BYTES", str(8 * 1024 * 1024)))
 DATA_UPLOAD_MAX_MEMORY_SIZE = JOURNAL_MAX_IMAGE_BYTES + 1024 * 1024
 STORAGES = {

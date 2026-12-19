@@ -5,6 +5,7 @@ Check the cTrader Open API set-up and how far back its history goes (nothing is 
   manage.py probe_ctrader --symbol GER40 --symbol BTCUSD
   manage.py probe_ctrader --list               every symbol the account offers
   manage.py probe_ctrader --refresh            new tokens from CTRADER_REFRESH_TOKEN (put them in .env)
+  manage.py probe_ctrader --spans              check the request window used per timeframe comes back whole
 
 Needs CTRADER_CLIENT_ID, CTRADER_CLIENT_SECRET and CTRADER_ACCESS_TOKEN in backend/.env.
 """
@@ -43,6 +44,7 @@ class Command(BaseCommand):
         parser.add_argument("--timeframes", nargs="+", default=["1m", "1H", "1D"], choices=sorted(WINDOW))
         parser.add_argument("--list", action="store_true", help="List the account's symbols and stop.")
         parser.add_argument("--refresh", action="store_true", help="Get new tokens with the refresh token.")
+        parser.add_argument("--spans", action="store_true", help="Check that each request window SaysTicks uses comes back whole.")
 
     def handle(self, *args, **options):
         conf = settings.MARKET_DATA
@@ -92,6 +94,9 @@ class Command(BaseCommand):
                 symbols = [s for s in c.symbols(account_id) if s.get("enabled", True)]
                 by_name = {s["symbolName"].upper(): s for s in symbols if s.get("symbolName")}
                 self.stdout.write(f"{len(symbols)} symbols on this account.")
+                if options["spans"]:
+                    self.check_spans(c, account_id, by_name.get("EURUSD") or symbols[0])
+                    return
                 if options["list"]:
                     for name in sorted(by_name):
                         self.stdout.write(f"  {name}  {by_name[name].get('description', '')}")
@@ -105,6 +110,26 @@ class Command(BaseCommand):
                     self.probe(c, account_id, symbol, options["timeframes"])
         except ProviderError as exc:
             raise CommandError(str(exc)) from exc
+
+    def check_spans(self, c, account_id, symbol):
+        """A full window per timeframe from a Monday: the first bar must be at its start (cTrader
+        silently drops the older part of a range that is too long)."""
+        from apps.marketdata.providers.ctrader import SPANS
+
+        start = int(datetime(2024, 1, 8, tzinfo=UTC).timestamp())
+        self.stdout.write(self.style.MIGRATE_HEADING(f"Request windows, {symbol['symbolName']} from 2024-01-08"))
+        for tf, span in SPANS.items():
+            try:
+                bars, more = c.trendbars(account_id, symbol["symbolId"], tf, start, start + span)
+            except ProviderError as exc:
+                self.stdout.write(f"  {tf} ({span // 86400} days): error: {exc}")
+                continue
+            ok = bool(bars) and bars[0]["time"] - start < 86400 and not more
+            label = self.style.SUCCESS("whole") if ok else self.style.ERROR("CUT SHORT")
+            first = fmt(bars[0]["time"]) if bars else "-"
+            last = fmt(bars[-1]["time"]) if bars else "-"
+            self.stdout.write(f"  {tf} ({span // 86400} days): {len(bars)} bars, {first} .. {last}  {label}")
+            time.sleep(0.5)
 
     def probe(self, c, account_id, symbol, timeframes):
         for tf in timeframes:
