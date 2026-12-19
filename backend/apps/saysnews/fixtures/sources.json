@@ -1,8 +1,22 @@
 [
   {
-    "code": "fred", "name": "FRED (St. Louis Fed)", "adapter": "fred", "kind": "rest", "institution": "stlfed",
-    "base_url": "https://api.stlouisfed.org/fred/", "auth_env": "FRED_API_KEY", "requests_per_minute": 100,
-    "collection_interval_seconds": 3600, "content": "official", "terms_url": "https://fred.stlouisfed.org/docs/api/terms_of_use.html",
-    "is_active": false
+    "code": "fred",
+    "name": "FRED (St. Louis Fed)",
+    "adapter": "fred",
+    "kind": "rest",
+    "institution": "stlfed",
+    "base_url": "https://api.stlouisfed.org/fred/",
+    "auth_env": "FRED_API_KEY",
+    "requests_per_minute": 100,
+    "collection_interval_seconds": 3600,
+    "content": "official",
+    "terms_url": "https://fred.stlouisfed.org/docs/api/terms_of_use.html",
+    "is_active": false,
+    "options": {
+      "release_time": "08:30",
+      "release_tz": "America/New_York",
+      "lookback_days": 400,
+      "history_start": "2000-01-01"
+    }
   }
 ]

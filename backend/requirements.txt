@@ -23,3 +23,5 @@ pillow==13.0.0
 XlsxWriter==3.2.9
 reportlab==5.0.1
 openpyxl==3.1.5  # reading MT5 Excel reports
+# SaysNews: release times in their local zone (zoneinfo), also on images without system tz data
+tzdata==2026.6

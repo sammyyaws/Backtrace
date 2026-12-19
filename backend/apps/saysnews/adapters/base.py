@@ -42,6 +42,7 @@ class SourceConfig:
     options: dict = field(default_factory=dict)
     api_key: str = ""
     timeout: float = 10.0
+    requests_per_minute: int = 60
 
 
 @dataclass
@@ -90,6 +91,8 @@ class SourceAdapter:
 
     def __init__(self, config: SourceConfig):
         self.config = config
+        #: Problems that did not stop the run (one event misconfigured); the pipeline marks the source degraded.
+        self.warnings: list[str] = []
 
     def fetch_schedule(self, events: Iterable, start: datetime, end: datetime) -> list[Document]:
         raise SourceError(f"{self.adapter} does not publish a release calendar.")
@@ -112,4 +115,5 @@ def config_for(source, timeout: float) -> SourceConfig:
         options=dict(source.options or {}),
         api_key=os.environ.get(source.auth_env, "") if source.auth_env else "",
         timeout=timeout,
+        requests_per_minute=source.requests_per_minute,
     )

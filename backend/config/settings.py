@@ -278,6 +278,9 @@ MARKET_DATA = {
 
 SAYSNEWS = {
     "HTTP_TIMEOUT_SECONDS": float(env("SAYSNEWS_HTTP_TIMEOUT_SECONDS", "10")),
+    # Release calendars: how far ahead to load, and how often to refresh them.
+    "SCHEDULE_DAYS_AHEAD": int(env("SAYSNEWS_SCHEDULE_DAYS_AHEAD", "90")),
+    "SCHEDULE_REFRESH_SECONDS": int(env("SAYSNEWS_SCHEDULE_REFRESH_SECONDS", str(6 * 60 * 60))),
     # Used for a release whose event and source have no PollingWindow row.
     "DEFAULT_WINDOW": {
         "lead_seconds": int(env("SAYSNEWS_WINDOW_LEAD_SECONDS", "60")),
@@ -310,6 +313,9 @@ CELERY_BEAT_SCHEDULE = {
     "marketdata-refresh-coverage": {"task": "marketdata.refresh_coverage", "schedule": 60 * 60.0},
     "marketdata-retention": {"task": "marketdata.apply_retention", "schedule": 24 * 60 * 60.0},
     "marketdata-sync-symbols": {"task": "marketdata.sync_symbols", "schedule": 24 * 60 * 60.0},
+    # SaysNews: each source's own interval decides when it is due (Source.collection_interval_seconds).
+    "saysnews-dispatch-latest": {"task": "saysnews.dispatch_latest", "schedule": 60.0},
+    "saysnews-refresh-schedules": {"task": "saysnews.refresh_schedules", "schedule": float(SAYSNEWS["SCHEDULE_REFRESH_SECONDS"])},
 }
 # Without a broker, queued jobs wait for `manage.py run_jobs`.
 MARKET_DATA["USE_CELERY"] = bool(CELERY_BROKER_URL) and not env_bool("MARKET_DATA_DISABLE_CELERY", False)
@@ -346,6 +352,8 @@ LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "formatters": {"plain": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"}},
-    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
+    # Secrets in request URLs (FRED's api_key) are masked before anything is written.
+    "filters": {"redact_secrets": {"()": "apps.core.logfilters.RedactSecrets"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain", "filters": ["redact_secrets"]}},
     "root": {"handlers": ["console"], "level": env("LOG_LEVEL", "INFO")},
 }

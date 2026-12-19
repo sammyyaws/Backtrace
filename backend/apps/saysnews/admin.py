@@ -7,6 +7,7 @@ in its history with the admin's name (Django's admin log keeps the rest).
 from datetime import timedelta
 
 from django import forms
+from django.conf import settings
 from django.contrib import admin, messages
 from django.utils import timezone
 
@@ -115,7 +116,9 @@ class SourceAdmin(admin.ModelAdmin):
 
     def _run(self, request, queryset, kind):
         for source in queryset:
-            result = pipeline.collect(source, kind, start=timezone.now(), end=timezone.now() + timedelta(days=31))
+            result = pipeline.collect(
+                source, kind, start=timezone.now(), end=timezone.now() + timedelta(days=settings.SAYSNEWS["SCHEDULE_DAYS_AHEAD"])
+            )
             level = messages.SUCCESS if result.outcome != CollectionLog.Outcome.FAILED else messages.ERROR
             detail = f" ({result.errors[0]})" if result.errors else ""
             self.message_user(request, f"{source}: {result.outcome}, {result.changes} change(s){detail}", level)
@@ -124,7 +127,7 @@ class SourceAdmin(admin.ModelAdmin):
     def collect_latest(self, request, queryset):
         self._run(request, queryset, CollectionLog.Kind.LATEST)
 
-    @admin.action(description="Fetch the release calendar (next 31 days) now")
+    @admin.action(description="Fetch the release calendar now")
     def collect_schedule(self, request, queryset):
         self._run(request, queryset, CollectionLog.Kind.SCHEDULE)
 

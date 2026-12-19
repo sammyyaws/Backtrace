@@ -39,6 +39,12 @@ SaysNews (economic calendar, central banks, news; `apps/saysnews`) starts from s
 python manage.py seed_saysnews                          # countries, currencies, institutions, sources, events
 python manage.py seed_saysnews --update                 # also overwrite rows with the fixture values
 python manage.py reprocess_saysnews --source fred       # parse stored raw documents again (after an adapter fix)
+
+# FRED (US data): set FRED_API_KEY in .env, tick "Is active" on the FRED source in the admin, then
+python manage.py backfill_saysnews --source fred        # history since 2000, with every revision (re-run to resume)
+python manage.py collect_saysnews --source fred --kind schedule   # release calendar, next 90 days
+python manage.py collect_saysnews --source fred         # latest values and revisions
+python manage.py collect_saysnews --loop                # keep collecting without Celery (beat does this with Celery)
 ```
 
 Sources, events, categories, instrument links and polling windows are rows under *SaysNews* in `/admin/`.

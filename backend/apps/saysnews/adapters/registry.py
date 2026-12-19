@@ -9,9 +9,10 @@ in the admin that name an adapter id.
 from django.conf import settings
 
 from .base import SourceAdapter, SourceError, config_for
+from .fred import FredAdapter
 
 ADAPTERS: dict[str, type[SourceAdapter]] = {
-    # Phase 2 registers the first real adapters here, e.g. "fred": FredAdapter.
+    "fred": FredAdapter,
 }
 
 

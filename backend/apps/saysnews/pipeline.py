@@ -42,6 +42,7 @@ class CollectionResult:
     documents: int = 0
     changes: int = 0
     failed_documents: int = 0
+    warning_count: int = 0
     errors: list[str] = field(default_factory=list)
 
 
@@ -240,6 +241,8 @@ def collect(source: Source, kind: str, *, start: datetime | None = None, end: da
         _finish(source, entry, result, now)
         return result
 
+    result.errors.extend(adapter.warnings)
+    result.warning_count = len(adapter.warnings)
     for document in documents:
         result.documents += 1
         try:
@@ -254,7 +257,7 @@ def collect(source: Source, kind: str, *, start: datetime | None = None, end: da
 
     if result.failed_documents and result.failed_documents == result.documents:
         result.outcome = CollectionLog.Outcome.FAILED
-    elif not result.changes and not result.failed_documents:
+    elif not result.changes and not result.failed_documents and not result.warning_count:
         result.outcome = CollectionLog.Outcome.EMPTY
     _finish(source, entry, result, now)
     return result
@@ -273,10 +276,43 @@ def _finish(source: Source, entry: CollectionLog, result: CollectionResult, star
         fields.update(
             status=Source.Status.FAILING, status_detail=(result.errors[0] if result.errors else "")[:300], last_failure_at=finished
         )
-    elif result.failed_documents:
-        fields.update(
-            status=Source.Status.DEGRADED, status_detail=f"{result.failed_documents} document(s) failed", last_success_at=finished
-        )
+    elif result.failed_documents or result.warning_count:
+        problems = result.failed_documents + result.warning_count
+        detail = f"{problems} problem(s): {result.errors[0]}" if result.errors else f"{problems} problem(s)"
+        fields.update(status=Source.Status.DEGRADED, status_detail=detail[:300], last_success_at=finished)
     else:
         fields.update(status=Source.Status.OK, status_detail="", last_success_at=finished)
     Source.objects.filter(pk=source.pk).update(**fields)
+
+
+# --------------------------------------------------------------------------- scheduling
+
+
+def due_sources(kind: str, now: datetime | None = None) -> list[Source]:
+    """Active sources whose normal interval has passed (latest values), or every active source that
+    publishes a calendar (schedules: the beat schedule sets that pace)."""
+    now = now or timezone.now()
+    out = []
+    for source in Source.objects.filter(is_active=True):
+        try:
+            cls = registry.ADAPTERS[source.adapter]
+        except KeyError:
+            continue
+        if kind == CollectionLog.Kind.SCHEDULE:
+            if cls.supports_schedule:
+                out.append(source)
+        elif cls.supports_latest:
+            last = source.last_attempt_at
+            if last is None or (now - last).total_seconds() >= source.collection_interval_seconds:
+                out.append(source)
+    return out
+
+
+def backfill(source: Source, events=None, start: datetime | None = None, end: datetime | None = None) -> dict[str, CollectionResult]:
+    """History for each event of a source, one run per event. Safe to repeat: stored values are not duplicated."""
+    events = (
+        list(events)
+        if events is not None
+        else list(source.events.filter(is_active=True).exclude(frequency=EconomicEvent.Frequency.MEETING))
+    )
+    return {event.code: collect(source, CollectionLog.Kind.HISTORY, event=event, start=start, end=end) for event in events}
