@@ -254,7 +254,7 @@ export default function SymbolPicker({
         })}
         {results.length === 0 && (
           <li className="px-3 py-2 text-sm text-muted">
-            {query ? emptyText(query) : backtesting ? "No Dukascopy symbols yet: the server adds them when it starts (sync_symbols)." : "No symbols"}
+            {query ? emptyText(query) : backtesting ? "No backtesting symbols yet: the server adds Dukascopy and cTrader symbols when it starts (sync_symbols)." : "No symbols"}
           </li>
         )}
         {results.length < 5 && !backtesting && !hasProviderCatalog() && (

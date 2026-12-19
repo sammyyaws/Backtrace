@@ -80,7 +80,7 @@ export const HISTORICAL_ONLY_PROVIDERS: ReadonlySet<string> = new Set(["dukascop
  * Sources a backtesting session can use: deep history from a fixed date (the backend's
  * BACKTESTING_PROVIDERS says the same). The others are shown in session setup, but disabled.
  */
-export const BACKTESTING_PROVIDERS: ReadonlySet<string> = new Set(["dukascopy"]);
+export const BACKTESTING_PROVIDERS: ReadonlySet<string> = new Set(["dukascopy", "ctrader"]);
 
 // ------------------------------------------------------------------ the live catalog
 
